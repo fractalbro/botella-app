@@ -1,0 +1,19 @@
+{
+  "campana": { "nombre": "Botella · Lima · Prueba 1", "objetivo": "OUTCOME_LEADS", "presupuesto_diario_soles": 43 },
+  "publico": {
+    "pais": "PE", "ciudad_key": "LIMA_CITY_KEY_PENDIENTE", "radio_km": 25,
+    "edad_min": 20, "edad_max": 34,
+    "horario": "19:00-23:30 America/Lima",
+    "nota": "Meta Advantage+ decide intereses. Sin segmentar por género."
+  },
+  "evento_optimizacion": "CompleteRegistration",
+  "enlace_base": "https://botella-app.vercel.app/nueva/",
+  "piezas": [
+    { "id": 1, "codigo": "META-PREGUNTA", "imagen": "pieza-1.png", "texto": "Alguien de Lima lanzó esta pregunta al mar: “¿Qué canción te devuelve a tus 15 años?”. Escucha su voz y respóndele con la tuya.", "titulo": "Respóndele con tu voz", "boton": "LEARN_MORE" },
+    { "id": 2, "codigo": "META-SINFOTO", "imagen": "pieza-2.png", "texto": "Aquí nadie te ve. Te escuchan. Sin fotos ni perfiles: solo tu voz y lo que tienes que decir.", "titulo": "Te escuchan antes de verte", "boton": "LEARN_MORE" },
+    { "id": 3, "codigo": "META-NOSOLO", "imagen": "pieza-3.png", "texto": "Una de cada seis personas se siente sola. O sea: hay muchísima gente con ganas de conversar. Tu voz puede llegarle hoy.", "titulo": "Nadie está tan solo como cree", "boton": "LEARN_MORE" },
+    { "id": 4, "codigo": "META-MAREA", "imagen": "pieza-4.png", "texto": "Cada noche, a las 21:00, llegan botellas nuevas de gente de Lima. Una puede ser para ti.", "titulo": "La marea sube a las 21:00", "boton": "LEARN_MORE" },
+    { "id": 5, "codigo": "META-RESPONDIO", "imagen": "pieza-5.png", "texto": "Le mandé un audio a un desconocido de Lima. Me respondió. Así de simple funciona Botella.", "titulo": "Tu voz siempre encuentra a alguien", "boton": "LEARN_MORE" },
+    { "id": 6, "codigo": "META-TANDA", "imagen": "pieza-6.png", "texto": "Abrimos Botella por tandas para que cada voz reciba respuesta. Esta semana hay 100 lugares en Lima.", "titulo": "100 lugares esta semana", "boton": "SIGN_UP" }
+  ]
+}

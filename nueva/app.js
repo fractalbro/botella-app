@@ -7,7 +7,7 @@ const app = $('#app'), tabs = $('#tabs'), sheetRoot = $('#sheet-root');
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // Telemetría (plan en docs/ux-discovery): se guarda local; al conectar Supabase se envía a una tabla de eventos.
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); window.__bip = e; });
-const track = (ev, props = {}) => { try { const k = 'bn.ev', a = JSON.parse(localStorage.getItem(k) || '[]'); a.push({ ev, t: Date.now(), ...props }); localStorage.setItem(k, JSON.stringify(a.slice(-500))); } catch (e) {} };
+const track = (ev, props = {}) => { try { const k = 'bn.ev', a = JSON.parse(localStorage.getItem(k) || '[]'); a.push({ ev, t: Date.now(), ...props }); localStorage.setItem(k, JSON.stringify(a.slice(-500))); } catch (e) {} try { window.medir && window.medir(ev, props); } catch (e) {} };
 (() => { try { const l = +localStorage.getItem('bn.last') || 0, now = Date.now(); track('sesion_iniciada', { dias_desde_ultima: l ? Math.floor((now - l) / 864e5) : null }); localStorage.setItem('bn.last', now); } catch (e) {} })();
 const AUD = (() => { const mem = {}; let dbp;
   const db = () => dbp || (dbp = new Promise((ok, ko) => { try { const q = indexedDB.open('bn-voz', 1); q.onupgradeneeded = () => q.result.createObjectStore('a'); q.onsuccess = () => ok(q.result); q.onerror = () => ko(q.error); } catch (e) { ko(e); } }));

@@ -1,0 +1,71 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@200;300;400;500;600&family=Geist+Mono:wght@400&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0}
+:root{--bg:#05121F;--fg:#F4EFE7;--fg2:rgba(244,239,231,.66);--ac:#7FD8C9;--paper:#F3E6C8;--ink:#2A2016;--ink2:rgba(42,32,22,.58)}
+body{background:#000;font-family:Geist,Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased}
+.ad{width:1080px;height:1920px;position:relative;overflow:hidden;background:var(--bg);color:var(--fg)}
+.ph{position:absolute;inset:0;background-size:cover;background-position:center}
+.fade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(5,18,31,.0) 30%,rgba(5,18,31,.85) 62%,var(--bg) 80%)}
+.top{position:absolute;left:84px;right:84px;top:150px;display:flex;justify-content:space-between;align-items:center;font-size:30px;color:var(--fg2);letter-spacing:.01em}
+.logo{display:flex;align-items:center;gap:14px;color:var(--fg);font-weight:500;font-size:34px;letter-spacing:-.02em}
+.logo i{width:14px;height:40px;border-radius:7px 7px 5px 5px;background:var(--ac);display:block;box-shadow:0 0 24px rgba(127,216,201,.6)}
+.snd{display:flex;gap:12px;align-items:center}
+.snd b{width:10px;height:10px;border-radius:50%;background:var(--ac);box-shadow:0 0 14px var(--ac)}
+.h{font-weight:300;letter-spacing:-.045em;line-height:.98}
+.paper{background:var(--paper);color:var(--ink);border-radius:36px;padding:52px 56px 46px;box-shadow:0 60px 120px -50px rgba(0,0,0,.9)}
+.paper .who{font-size:28px;color:var(--ink2);display:flex;justify-content:space-between}
+.paper .q{font-size:66px;letter-spacing:-.04em;line-height:1.04;font-weight:400;margin:26px 0 34px}
+.wave{display:flex;align-items:center;gap:7px;height:70px}
+.wave i{display:block;width:8px;border-radius:4px;background:currentColor;opacity:.85}
+.play{display:flex;align-items:center;gap:26px}
+.pb{width:84px;height:84px;border-radius:50%;background:var(--ink);display:grid;place-items:center;flex:none}
+.pb:after{content:"";border-left:26px solid var(--paper);border-top:16px solid transparent;border-bottom:16px solid transparent;margin-left:8px}
+.cta{position:absolute;left:84px;right:84px;bottom:330px;height:132px;border-radius:66px;background:var(--ac);color:#04221E;display:flex;align-items:center;justify-content:center;gap:22px;font-size:42px;font-weight:500;letter-spacing:-.02em}
+.mic{width:30px;height:46px;border:5px solid currentColor;border-radius:16px;position:relative}
+.mic:after{content:"";position:absolute;left:50%;bottom:-20px;width:5px;height:14px;background:currentColor;transform:translateX(-50%)}
+.foot{position:absolute;left:84px;right:84px;bottom:250px;text-align:center;font-size:28px;color:var(--fg2)}
+.sub{font-size:40px;color:var(--fg2);letter-spacing:-.01em;line-height:1.3;font-weight:300}
+.mono{font-family:"Geist Mono",monospace;letter-spacing:.08em;text-transform:uppercase}
+</style></head><body>
+<div id="root"></div>
+<script>
+const wave=(n,seed=3)=>{let s='';for(let i=0;i<n;i++){const h=18+Math.abs(Math.sin(i*0.9+seed)*Math.cos(i*0.37+seed*2))*52;s+=`<i style="height:${h|0}px"></i>`}return `<div class="wave">${s}</div>`};
+const hdr=(r='Con sonido')=>`<div class="top"><div class="logo"><i></i>Botella</div><div class="snd"><b></b>${r}</div></div>`;
+const cta=(t='Responder con tu voz',f='Gratis · Lima')=>`<div class="cta"><span class="mic"></span>${t}</div><div class="foot">${f}</div>`;
+const A={
+1:`<div class="ph" style="background-image:url(../../nueva/img/hero.jpg);background-position:center 0%;height:1150px"></div><div class="fade"></div>${hdr()}
+<div style="position:absolute;left:84px;right:84px;top:640px">
+<div class="paper"><div class="who"><span>Alguien que ama la música</span><span>0:14</span></div>
+<div class="q">“¿Qué canción te devuelve a tus 15 años?”</div>
+<div class="play"><div class="pb"></div>${wave(40,2)}</div></div>
+<p class="sub" style="margin-top:56px">Alguien de Lima lanzó esta pregunta al mar. Tú puedes ser quien le responda.</p></div>${cta()}`,
+2:`<div class="ph" style="background-image:url(../../nueva/img/abrir.jpg);background-position:center 10%;height:1250px"></div><div class="fade"></div>${hdr()}
+<div style="position:absolute;left:84px;right:84px;top:880px"><h1 class="h" style="font-size:150px">Aquí nadie<br>te ve.<br><span style="color:var(--ac)">Te escuchan.</span></h1>
+<p class="sub" style="margin-top:48px">Sin fotos ni perfiles. Vales por lo que dices.</p></div>${cta('Escuchar una botella')}`,
+3:`<div style="position:absolute;inset:0;background:radial-gradient(110% 60% at 50% 30%,#123552 0%,#081B2D 45%,var(--bg) 75%)"></div>${hdr('Dato de la OMS')}
+<div style="position:absolute;left:84px;right:84px;top:330px">
+<div style="display:flex;gap:26px;margin-bottom:64px">${[0,1,2,3,4,5].map(i=>`<div style="width:110px;height:110px;border-radius:50%;${i==3?'background:var(--ac);box-shadow:0 0 60px rgba(127,216,201,.55)':'box-shadow:inset 0 0 0 3px rgba(244,239,231,.3)'}"></div>`).join('')}</div>
+<h1 class="h" style="font-size:100px">Una de cada seis personas se siente sola.</h1>
+<h2 class="h" style="font-size:100px;color:var(--ac);margin-top:32px">O sea: nadie está tan solo como cree.</h2>
+<p class="sub" style="margin-top:56px">En Botella, tu voz llega a gente de Lima que también quiere conversar.</p></div>${cta('Lanzar mi primera botella')}`,
+4:`<div class="ph" style="background-image:url(../../nueva/img/lanzada.jpg);background-position:center 0%;height:1200px"></div><div class="fade"></div>${hdr('Esta noche')}
+<div style="position:absolute;left:84px;right:84px;top:860px"><div class="mono" style="font-size:30px;color:var(--ac);margin-bottom:28px">Hoy · 21:00</div><h1 class="h" style="font-size:112px">Cada noche, a las 21:00, sube la marea.</h1>
+<p class="sub" style="margin-top:44px">Llegan botellas nuevas de gente de Lima. Una puede ser para ti.</p></div>${cta('Estar en la marea de hoy')}`,
+5:`<div style="position:absolute;inset:0;background:#0B1622"></div>${hdr('Así funciona')}
+<div style="position:absolute;left:84px;right:84px;top:290px"><h1 class="h" style="font-size:96px;font-weight:400;letter-spacing:-.04em">Le mandé un audio a un desconocido de Lima.</h1></div>
+<div style="position:absolute;left:84px;right:240px;top:680px" class="paper"><div class="who"><span>Tú</span><span>0:21</span></div><div style="height:24px"></div><div class="play"><div class="pb"></div>${wave(30,5)}</div></div>
+<div style="position:absolute;left:240px;right:84px;top:960px;border-radius:36px;padding:44px 56px;background:rgba(127,216,201,.13);box-shadow:inset 0 0 0 3px rgba(127,216,201,.5);color:var(--fg)"><div style="font-size:28px;color:var(--fg2);display:flex;justify-content:space-between"><span>Alguien que ama el cine</span><span>0:34</span></div><div style="height:24px"></div><div class="play" style="color:var(--ac)"><div class="pb" style="background:var(--ac)"></div>${wave(30,9)}</div></div>
+<div style="position:absolute;left:84px;right:84px;top:1250px"><h2 class="h" style="font-size:96px;color:var(--ac);font-weight:400;letter-spacing:-.04em">Me respondió.</h2></div>${cta('Probar Botella')}`,
+6:`<div class="ph" style="background-image:url(../../nueva/img/hero.jpg);background-position:center 0%;height:1100px;opacity:.55"></div><div class="fade"></div>${hdr('Solo en Lima')}
+<div style="position:absolute;left:84px;right:84px;top:380px;border-radius:40px;padding:56px 64px;background:rgba(5,18,31,.72);backdrop-filter:blur(20px);box-shadow:inset 0 0 0 2px rgba(244,239,231,.18)">
+<div class="mono" style="font-size:28px;color:var(--fg2);display:flex;justify-content:space-between"><span>Lima</span><span>Tanda 1</span></div>
+<div class="h" style="font-size:240px;font-weight:200;margin:30px 0 0;letter-spacing:-.07em">100</div>
+<div style="font-size:52px;letter-spacing:-.02em">lugares esta semana</div>
+<div style="height:3px;background:rgba(244,239,231,.15);margin:44px 0 28px;border-radius:2px"><div style="width:38%;height:3px;background:var(--ac)"></div></div>
+<div class="sub" style="font-size:34px">Abrimos por tandas para que cada voz reciba respuesta.</div></div>
+<div style="position:absolute;left:84px;right:84px;top:1120px"><h1 class="h" style="font-size:84px;font-weight:400;letter-spacing:-.035em">Entra con tu voz, no con tu foto.</h1></div>${cta('Guardar mi lugar')}`
+};
+const n=location.hash.slice(1)||1;
+document.getElementById('root').innerHTML=`<div class="ad">${A[n]}</div>`;
+</script></body></html>
