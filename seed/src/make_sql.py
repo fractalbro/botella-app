@@ -32,7 +32,10 @@ for j, (k, name, place, dow, hm, cap, descr) in enumerate(outs, 1):
     L.append(f"insert into public.outings(id, owner, name, place, starts_at, cap, descr, weekly) values ('5a5a0e00-0000-4000-8000-{j:012d}', '{uid}', {q(name)}, {q(place)}, ((date_trunc('week', now() at time zone 'America/Lima') + interval '{dow - 1} days' + time '{hm}') at time zone 'America/Lima'), {cap}, {q(descr)}, true) on conflict (id) do update set name = excluded.name, place = excluded.place, descr = excluded.descr;")
 L.append('-- ========== FIN PERSONAS DE EJEMPLO ==========')
 f = os.path.join(root, 'supabase/schema.sql'); s = open(f).read()
-a = s.find('-- ========== PERSONAS DE EJEMPLO ==========')
-if a >= 0: s = s[:a] + s[s.index('-- ========== FIN PERSONAS DE EJEMPLO ==========') + 47:].lstrip('\n')
-open(f, 'w').write(s.rstrip('\n') + '\n\n' + '\n'.join(L) + '\n')
+A, Z = '-- ========== PERSONAS DE EJEMPLO ==========', '-- ========== FIN PERSONAS DE EJEMPLO =========='
+a = s.find(A)
+# Reemplaza el bloque en su sitio (antes lo movía al final y dejaba un "=" suelto); si no existe, lo agrega al final.
+if a >= 0: s = s[:a] + '\n'.join(L) + s[s.index(Z) + len(Z):]
+else: s = s.rstrip('\n') + '\n\n' + '\n'.join(L) + '\n'
+open(f, 'w').write(s)
 print(len(L), 'líneas')

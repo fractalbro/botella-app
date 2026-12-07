@@ -1,0 +1,35 @@
+# Genera las voces de las personas de ejemplo con MAI-Voice-2.1 de Microsoft y las sube a la misma rama.
+# Necesita UNO de estos secretos del repositorio (Settings > Secrets and variables > Actions):
+#   AZURE_SPEECH_KEY (+ la variable o secreto AZURE_SPEECH_REGION, ej. eastus)  o  AI_GATEWAY_API_KEY (Vercel).
+# Sin secreto, no hace nada. Se corre al cambiar seed/src/ en una rama claude/** o a mano desde Actions.
+name: Voces de ejemplo (Microsoft)
+on:
+  push:
+    branches: ['claude/**']
+    paths: [seed/src/personas.json, seed/src/make_voices_mai.py, seed/src/voces.txt, .github/workflows/voces.yml]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  voces:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Generar voces
+        env:
+          AZURE_SPEECH_KEY: ${{ secrets.AZURE_SPEECH_KEY }}
+          AZURE_SPEECH_REGION: ${{ secrets.AZURE_SPEECH_REGION || vars.AZURE_SPEECH_REGION || 'eastus' }}
+          AI_GATEWAY_API_KEY: ${{ secrets.AI_GATEWAY_API_KEY }}
+        run: |
+          if [ -z "$AZURE_SPEECH_KEY$AI_GATEWAY_API_KEY" ]; then echo "Falta AZURE_SPEECH_KEY o AI_GATEWAY_API_KEY: no se generó nada."; exit 0; fi
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null
+          pip install -q numpy
+          python3 seed/src/make_voices_mai.py --peru
+      - name: Subir los audios a la rama
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898699+github-actions[bot]@users.noreply.github.com"
+          git add -A seed pixel nueva supabase/schema.sql
+          if git diff --cached --quiet; then echo "Sin cambios."; exit 0; fi
+          git commit -m "Voces de ejemplo con MAI-Voice-2.1 (generadas por Actions)"
+          git push
