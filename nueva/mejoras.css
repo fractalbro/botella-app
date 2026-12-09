@@ -245,3 +245,7 @@
 .sea.dense .fb .vbot{height:min(9.6vh,76px)}
 .sea.dense .fb .lbl{font-size:11px;padding:3px 8px 3px 7px}
 .sea.dense .fb.moon .mmoon{width:min(7vh,52px)}
+
+/* Salida a la cuenta (o a entrar) siempre a la vista, arriba a la derecha, sin competir con el botón principal. */
+.toplink{background:rgba(244,239,231,.08);color:var(--fg);font-size:14px;font-weight:500;padding:0 16px;min-height:40px;border-radius:999px;border:1px solid rgba(244,239,231,.14);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);white-space:nowrap;transition:background .2s,transform .2s var(--out,ease)}
+.toplink:active{transform:scale(.96);background:rgba(244,239,231,.16)}
