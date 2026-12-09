@@ -39,6 +39,8 @@ svg.px,.px svg{shape-rendering:crispEdges;image-rendering:pixelated;image-render
 #v-bienvenida .sp{flex:0 0 24px}
 .wtop{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .link.toplink{margin:0;flex:none;padding:0 4px}
+/* pantallas bajas (iPhone SE): la isla manda; el título y el texto se ajustan para que quepa grande */
+@media (max-height:640px){#v-bienvenida .hx{font-size:30px}#v-bienvenida .wlong{display:none}#v-bienvenida .wsub{margin:8px 0 16px!important;font-size:15px!important}#v-bienvenida .sp{flex-basis:8px}#v-bienvenida .link{margin-top:4px}}
 
 /* ---------- bloques: borde grueso, bisel interno de pantalla CRT y sombra sólida ---------- */
 .box{background:var(--paper);border:3px solid var(--ink);box-shadow:inset 2px 2px 0 #fff,inset -2px -2px 0 #E6DAC0,4px 4px 0 var(--ink)}
@@ -949,7 +951,7 @@ function renderBienvenida() {
     <div class="hero"><div class="stage">${scene()}${bottlesOn(deco, { deco: 1 })}</div></div>
     <div class="sp"></div>
     <h1 class="hx">Aquí la gente te escucha antes de verte.</h1>
-    <p class="mute" style="margin:12px 0 24px;font-size:16px;max-width:34ch">Graba algo que quieras contar o preguntar. Tu voz llega a gente que ama lo mismo que tú, y alguien responde.</p>
+    <p class="mute wsub" style="margin:12px 0 24px;font-size:16px;max-width:34ch"><span class="wlong">Graba algo que quieras contar o preguntar. </span>Tu voz llega a gente que ama lo mismo que tú, y alguien responde.</p>
     <button class="push btn blue" id="mk">Crear mi cuenta</button>
     <button class="link" id="first">Escuchar una botella primero</button>`;
   fitHero();
