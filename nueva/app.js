@@ -285,11 +285,11 @@ const cineLive = (host, key, tint) => {
 // Bienvenida: una frase, un botón. (La imagen se rehace en estilo cinematográfico cuando llegue la referencia.)
 R.bienvenida = () => ({ cls: 'clear cine', html: `
   <div class="cineimg" aria-hidden="true"></div>
-  <div class="top"><span class="wm">${I.logo}botella</span></div>
+  <div class="top wm-top"><span class="wm">${I.logo}botella</span><span class="wm-cat">App para conversar por voz</span></div>
   <div class="grow"></div>
-  <h1 class="display">Aquí te conocen<br><span class="light">primero por tu voz.</span></h1>
-  <p class="sub mt2 mb3">Escucha la voz de alguien que ama lo mismo que tú y respóndele con la tuya.</p>
-  <div class="row-btns"><button class="btn btn-a" data-go="abrir" data-p='{"id":"majo","first":true}'>Abrir mi primera botella</button>
+  <h1 class="display" style="text-wrap:balance">Conversa por audios <span class="light">con gente nueva de Lima.</span></h1>
+  <p class="sub mt2 mb3">Eliges tus temas, como cine o fútbol, y escuchas a personas con esos mismos gustos. Respondes con tu voz. Sin fotos.</p>
+  <div class="row-btns"><button class="btn btn-a" data-go="abrir" data-p='{"id":"majo","first":true}'>Escuchar un audio</button>
   <button class="btn btn-q" data-go="entrar">Ya tengo cuenta</button></div>`,
   bind(el) { cineLive($('.cineimg', el), 'hero'); } });
 

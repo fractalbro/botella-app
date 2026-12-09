@@ -944,11 +944,12 @@ const center = el => { const r = el.getBoundingClientRect(); return [r.left + r.
 function renderBienvenida() {
   const deco = WB.map(b => ({ ...b }));
   $('#v-bienvenida').innerHTML = `<div class="wm xl" aria-label="Botella">${[...'BOTELLA'].map((ch, i) => `<span style="animation-delay:${i * .12}s">${ch}</span>`).join('')}</div>
+    <p class="mute" style="margin:6px 0 0;font-size:14px">App para conversar por voz</p>
     <div class="hero"><div class="stage">${scene()}${bottlesOn(deco, { deco: 1 })}</div></div>
     <div class="sp"></div>
-    <h1 class="hx">Aquí la gente te escucha antes de verte.</h1>
-    <p class="mute" style="margin:12px 0 24px;font-size:16px;max-width:34ch">Graba algo que quieras contar o preguntar. Tu voz llega a gente que ama lo mismo que tú, y alguien responde.</p>
-    <button class="push btn blue" id="first">Abrir mi primera botella</button>
+    <h1 class="hx">Conversa por audios con gente nueva de Lima.</h1>
+    <p class="mute" style="margin:12px 0 24px;font-size:16px;max-width:34ch">Eliges tus temas, como cine o fútbol, y escuchas a personas con esos mismos gustos. Respondes con tu voz. Sin fotos.</p>
+    <button class="push btn blue" id="first">Escuchar un audio</button>
     <button class="link" data-go="entrar">Ya tengo cuenta</button>`;
   fitHero();
   $('#first').onclick = () => ev('destapo') || uncork(WB[0], tap => go('primera', { i: 0, auto: tap }), 'Alguien que ama el cine te dejó una botella');
