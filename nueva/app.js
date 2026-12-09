@@ -282,15 +282,16 @@ const cineLive = (host, key, tint) => {
   return { boost: v => { boost = v; }, flash: () => { flash = .9; } };
 };
 
-// Bienvenida: una frase, un botón. (La imagen se rehace en estilo cinematográfico cuando llegue la referencia.)
+// Bienvenida: dos puertas del mismo tamaño de importancia. Quien ya quiere su cuenta la crea al toque;
+// quien quiere probar primero escucha una botella. Entrar con una cuenta que ya existe va arriba, aparte.
 R.bienvenida = () => ({ cls: 'clear cine', html: `
   <div class="cineimg" aria-hidden="true"></div>
-  <div class="top"><span class="wm">${I.logo}botella</span></div>
+  <div class="top"><span class="wm">${I.logo}botella</span><button class="toplink" data-go="entrar">Ya tengo cuenta</button></div>
   <div class="grow"></div>
   <h1 class="display">Aquí te conocen<br><span class="light">primero por tu voz.</span></h1>
   <p class="sub mt2 mb3">Escucha la voz de alguien que ama lo mismo que tú y respóndele con la tuya.</p>
-  <div class="row-btns"><button class="btn btn-a" data-go="abrir" data-p='{"id":"majo","first":true}'>Abrir mi primera botella</button>
-  <button class="btn btn-q" data-go="entrar">Ya tengo cuenta</button></div>`,
+  <div class="row-btns"><button class="btn btn-a" data-go="cuenta" data-p='{"i":0,"fresh":1}'>Crear mi cuenta</button>
+  <button class="btn btn-q" data-go="abrir" data-p='{"id":"majo","first":true}'>Escuchar una botella primero</button></div>`,
   bind(el) { cineLive($('.cineimg', el), 'hero'); } });
 
 // Los pasos de entrada: los dos primeros ya están hechos cuando llegas a la cuenta (se siente avanzado, porque lo está).
@@ -300,7 +301,7 @@ const onbBar = now => `<div class="onbp" aria-label="Paso ${now + 1} de ${ONB.le
 // Abrir: mantener para descorchar → papel crema con la voz.
 R.abrir = ({ id = 'majo', first = false, zin = 0 }) => { const b = B[id]; return { cls: 'clear cine' + (zin ? ' zin' : ''), html: `
   <div class="cineimg" aria-hidden="true"></div>
-  <div class="top"><button class="ib edge" data-go="${first ? 'bienvenida' : 'mar'}" aria-label="Cerrar">${I.x}</button><span></span><span style="width:44px"></span></div>
+  <div class="top"><button class="ib edge" data-go="${first ? 'bienvenida' : 'mar'}" aria-label="Cerrar">${I.x}</button>${first ? `<button class="toplink" data-go="cuenta" data-p='{"i":0,"fresh":1}'>Crear mi cuenta</button>` : '<span></span><span style="width:44px"></span>'}</div>
   <div class="grow center" id="fallback"></div>
   <div id="stage">
     <p class="center" style="margin:0"><span class="rtag" style="--c:${b.c}"><i></i>${esc(b.tag)}</span></p>
@@ -329,7 +330,7 @@ R.abrir = ({ id = 'majo', first = false, zin = 0 }) => { const b = B[id]; return
 
 // Grabar una respuesta.
 R.grabar = ({ id = 'majo', first = false }) => { const b = B[id]; return { cls: 'nightbg', html: `
-  <div class="top"><button class="ib edge" id="x" aria-label="Cerrar">${I.x}</button><span class="cap">Tu respuesta</span><span style="width:44px"></span></div>
+  <div class="top"><button class="ib edge" id="x" aria-label="Cerrar">${I.x}</button>${first ? `<button class="toplink" data-go="cuenta" data-p='{"i":0,"fresh":1}'>Crear mi cuenta</button>` : '<span class="cap">Tu respuesta</span><span style="width:44px"></span>'}</div>
   <div class="ficha"><p class="q" style="margin:0">${esc(b.q)}</p></div>
   <div class="grow"></div>
   <div class="rec-wrap" id="rw"></div>
@@ -380,9 +381,9 @@ const CQ = [
   { k: 'n', q: '¿Cómo te llamas?', h: 'Nadie lo ve hasta que tú quieras.', t: 'text', ac: 'given-name', ph: 'Tu nombre' },
   { k: 'e', q: '¿Cuál es tu correo?', h: 'Solo para entrar y avisarte cuando te respondan.', t: 'email', ac: 'email', ph: 'nombre@correo.com' },
   { k: 'p', q: 'Crea una contraseña.', h: 'Al menos 6 caracteres.', t: 'password', ac: 'new-password', ph: '••••••', min: 6 }];
-R.cuenta = ({ i = 0 } = {}) => { const p = store.get('pending'), f = CQ[i], v = store.get('cta', {}), last = i === CQ.length - 1; return { cls: 'cta', html: `
+R.cuenta = ({ i = 0, fresh = 0 } = {}) => { if (fresh) store.set('pending', null); const p = store.get('pending'), f = CQ[i], v = store.get('cta', {}), last = i === CQ.length - 1; return { cls: 'cta', html: `
   <div class="top"><button class="ib edge" id="bk" aria-label="Atrás">${I.back}</button><span class="cdots" aria-label="Paso ${i + 1} de ${CQ.length}">${CQ.map((_, x) => `<i class="${x <= i ? 'on' : ''}"></i>`).join('')}</span><span style="width:44px"></span></div>
-  ${p && i === 0 ? `<p class="csaved">${I.check}Tu respuesta está guardada. Crea tu cuenta para enviarla.</p>` : '<div class="csaved-sp"></div>'}
+  ${p && i === 0 ? `<p class="csaved">${I.check}Tu respuesta está guardada. Crea tu cuenta para enviarla.</p>` : i === 0 ? `<p class="csaved">${['Dos', 'Tres', 'Cuatro', 'Cinco'][CQ.length - 2] || CQ.length} preguntas cortas y entras al mar.</p>` : '<div class="csaved-sp"></div>'}
   <form id="f" class="cform" autocomplete="on">
     <label class="cq" for="ci">${f.q}</label>
     <input class="cin" id="ci" name="${f.k}" type="${f.t}" autocomplete="${f.ac}" placeholder="${f.ph}" required ${f.min ? `minlength="${f.min}"` : ''} value="${f.t === 'password' ? '' : esc(v[f.k] || '')}">
@@ -413,7 +414,7 @@ R.temas = ({ edit = false } = {}) => { const T = TEMAS; return { html: `
     const dq = $('#dq', el), ds = $('#dsug', el), norm = x => x.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
     dq.oninput = () => { const q = norm(dq.value.trim()); ds.innerHTML = q && !DIST.includes(dq.value) ? DIST.filter(d => norm(d).includes(q)).slice(0, 4).map(d => `<button type="button" class="dsg">${d}</button>`).join('') : ''; $$('.dsg', ds).forEach(b => b.onclick = () => { dq.value = b.textContent; store.set('dist', dq.value); ds.innerHTML = ''; navigator.vibrate && navigator.vibrate(5); }); };
     const sel = () => $$('.chip[aria-pressed=true]', el).length; $$('.chip', el).forEach(c => c.onclick = () => { if (c.getAttribute('aria-pressed') === 'false' && sel() >= 3) return; c.setAttribute('aria-pressed', c.getAttribute('aria-pressed') === 'false'); const ok = sel() === 3; $('#go', el).disabled = !ok; $('#go', el).style.opacity = ok ? 1 : .4; });
-    $('#go', el).onclick = () => { S.temas = $$('.chip[aria-pressed=true]', el).map(c => c.textContent); save(); if (window.LV) return LV.temas(edit, $('#go', el)); if (edit) { go('perfil'); toast('Temas guardados'); return; } const p = store.get('pending'); if (p) { const b = B[p.id]; S.shore = S.shore.filter(x => x !== p.id); S.convs[p.id] = { stage: 0, when: 'Ahora', msgs: [{ f: 'them', v: b.v }, { f: 'me', v: p.url || 'answer-1', s: p.secs }] }; store.set('pending', null); save(); } store.set('onb', 1); track('temas_elegidos', { temas: S.temas }); go('mar'); toast(p ? 'Tu voz va en camino. Te avisamos cuando te responda.' : 'Bienvenido al mar.'); }; } }; };
+    $('#go', el).onclick = () => { S.temas = $$('.chip[aria-pressed=true]', el).map(c => c.textContent); save(); if (window.LV) return LV.temas(edit, $('#go', el)); if (edit) { go('perfil'); toast('Temas guardados'); return; } const p = store.get('pending'); if (p) { const b = B[p.id]; S.shore = S.shore.filter(x => x !== p.id); S.convs[p.id] = { stage: 0, when: 'Ahora', msgs: [{ f: 'them', v: b.v }, { f: 'me', v: p.url || 'answer-1', s: p.secs }] }; store.set('pending', null); save(); } store.set('onb', 1); track('temas_elegidos', { temas: S.temas }); go('mar'); toast(p ? 'Tu voz va en camino. Te avisamos cuando te responda.' : 'Ya estás en el mar. Abre la primera botella.'); }; } }; };
 
 // Entrar y recuperar contraseña.
 const EQ = [{ k: 'e', q: '¿Cuál es tu correo?', h: 'El mismo con el que creaste tu cuenta.', t: 'email', ac: 'email', ph: 'nombre@correo.com' }, { k: 'p', q: 'Tu contraseña.', h: '', t: 'password', ac: 'current-password', ph: '••••••' }];
