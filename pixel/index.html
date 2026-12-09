@@ -639,6 +639,7 @@ details.fin summary{list-style:none;cursor:pointer;justify-content:center}
 details.fin summary::-webkit-details-marker{display:none}
 details.fin .card{opacity:.7}
 </style>
+<link rel="stylesheet" href="entrada.css">
 </head>
 <body>
 <div class="loader" id="loader" aria-label="Cargando"><div class="lw"><span class="lb" id="lb"></span><span class="lwave" id="lwv"></span><span class="k">Buscando botellas</span></div></div>
@@ -969,12 +970,13 @@ const QS = [
 ];
 const pendBanner = () => store.get('pend', null) ? `<div class="banner box" style="${cvars(CAT[store.get('pend').cat])}"><span class="tile">${bottle(store.get('pend').cat)}</span><span><b>Tu respuesta está guardada.</b><small>Crea tu cuenta y la enviamos.</small></span></div>` : '';
 function renderCuenta({ i = 0 } = {}) {
+  S.ci = i;
   const QL = LIVE && !store.get('codeok', false) ? [QCODE, ...QS] : QS;
   if (i >= QL.length) i = QL.length - 1;
   const Q = QL[i], val = Q.type === 'password' ? (R.pass || '') : store.get('c.' + Q.k, Q.k === 'codigo' ? store.get('code', '') : ''), n = QL.length;
   const v = $('#v-cuenta'), q = s => v.querySelector(s);
   let okBox = store.get('c.normas', false);
-  v.innerHTML = `<div class="top"><button class="push sq" id="cb" aria-label="Volver">${ico('back')}</button><span class="steps" role="img" aria-label="Paso ${i + 1} de ${n}">${QL.map((_, j) => `<i class="${j <= i ? 'on' : ''}"></i>`).join('')}</span><span class="k mute3">${i + 1}/${n}</span></div>
+  v.innerHTML = `<div class="top"><button class="push sq" id="cb" aria-label="Volver">${ico('back')}</button><span class="steps" role="img" aria-label="Paso ${i + 1} de ${n}">${QL.map((_, j) => `<i class="${j <= i ? 'on' : ''}${j === i ? ' now' : ''}"></i>`).join('')}</span><span class="k mute3">${i + 1}/${n}</span></div>
     ${i === 0 ? pendBanner() : ''}
     <div class="ask pop" ${i === 0 && store.get('pend', null) ? 'style="margin-top:32px"' : ''}><h1 class="hx">${Q.q}</h1>
     <input class="field${Q.type === 'email' ? ' em' : ''}" id="fi" type="${Q.type}" inputmode="${Q.type === 'number' ? 'numeric' : Q.type === 'email' ? 'email' : 'text'}" autocomplete="${Q.ac}" ${Q.k === 'codigo' ? 'autocapitalize="characters" spellcheck="false"' : ''} placeholder="${Q.ph}" value="${esc(val)}" aria-label="${Q.q}">
@@ -2480,6 +2482,7 @@ function longLabels(name) { document.querySelectorAll(`#v-${name} .btn, #v-${nam
 function go(name, p = {}) {
   if (!VIEWS[name]) name = 'playa';
   stop(); $('#ov').innerHTML = '';
+  if (cur === 'cuenta' && name === 'cuenta') { const v = $('#v-cuenta'), fwd = (p.i || 0) > (S.ci || 0); show(name, p); v.classList.remove('fwd', 'bwd'); void v.offsetWidth; v.classList.add(fwd ? 'fwd' : 'bwd'); return; }
   if (!cur || name === 'lanzada' || (NAVV.includes(cur) && NAVV.includes(name))) show(name, p); else wipe(() => show(name, p));
 }
 document.addEventListener('click', e => {
