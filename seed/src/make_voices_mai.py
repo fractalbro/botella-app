@@ -18,10 +18,12 @@ V = P['mai_voices']
 MODEL = 'mai-voice-2.1'
 if '--model' in sys.argv: MODEL = sys.argv[sys.argv.index('--model') + 1]
 PERU = '--peru' in sys.argv
+EDGE = '--edge' in sys.argv  # voces neuronales gratis del lector de Edge (es-PE Camila y Alex, y otras latinas); no necesita clave
 AZ_KEY, AZ_REGION, GW_KEY = os.environ.get('AZURE_SPEECH_KEY'), os.environ.get('AZURE_SPEECH_REGION', 'eastus'), os.environ.get('AI_GATEWAY_API_KEY')
-if not (AZ_KEY or GW_KEY): sys.exit('Falta AZURE_SPEECH_KEY (con AZURE_SPEECH_REGION) o AI_GATEWAY_API_KEY.')
+if not (AZ_KEY or GW_KEY or EDGE): sys.exit('Falta AZURE_SPEECH_KEY (con AZURE_SPEECH_REGION) o AI_GATEWAY_API_KEY.')
+if EDGE: AZ_KEY = GW_KEY = None; MODEL = 'edge'
 if PERU and not AZ_KEY: print('Aviso: las voces es-PE solo salen con la clave de Azure; se omiten.'); PERU = False
-SUFFIX = {'mai-voice-2.1': 'MAI-Voice-2.1', 'mai-voice-2.1-flash': 'MAI-Voice-2.1-Flash'}[MODEL]
+SUFFIX = {'mai-voice-2.1': 'MAI-Voice-2.1', 'mai-voice-2.1-flash': 'MAI-Voice-2.1-Flash', 'edge': ''}[MODEL]
 
 
 def post(url, data, headers, tries=5):
@@ -56,8 +58,25 @@ def gateway(text, voice, style=None):
     return base64.b64decode(json.loads(r)['audio'])
 
 
+def edge(text, voice):
+    import asyncio, edge_tts
+    async def go():
+        out = b''
+        async for ch in edge_tts.Communicate(text, voice).stream():
+            if ch['type'] == 'audio': out += ch['data']
+        return out
+    for i in range(5):
+        try:
+            out = asyncio.run(go())
+            if out: return out
+        except Exception as e: print('reintento', voice, e)
+        time.sleep(2 ** i * 2)
+    sys.exit('No se pudo generar con Edge: ' + voice)
+
+
 def synth(text, cast, peru=False):
     v = V[cast]
+    if EDGE: return edge(text, v['edge'])
     if peru: return azure(text, v['pe'], None, 'es-PE')
     if AZ_KEY: return azure(text, f"{v['mai']}:{SUFFIX}", v.get('style'))
     return gateway(text, v['mai'], v.get('style'))

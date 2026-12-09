@@ -284,47 +284,56 @@
   "valeria_alegre": {
    "mai": "es-MX-Valeria",
    "style": "joyful",
-   "pe": "es-PE-CamilaNeural"
+   "pe": "es-PE-CamilaNeural",
+   "edge": "es-PE-CamilaNeural"
   },
   "valeria_suave": {
    "mai": "es-MX-Valeria",
    "style": "softvoice",
-   "pe": "es-PE-CamilaNeural"
+   "pe": "es-PE-CamilaNeural",
+   "edge": "es-CO-SalomeNeural"
   },
   "valeria_ilusion": {
    "mai": "es-MX-Valeria",
    "style": "hopeful",
-   "pe": "es-PE-CamilaNeural"
+   "pe": "es-PE-CamilaNeural",
+   "edge": "es-PE-CamilaNeural"
   },
   "harper": {
    "mai": "es-MX-Harper",
    "style": "neutral",
-   "pe": "es-PE-CamilaNeural"
+   "pe": "es-PE-CamilaNeural",
+   "edge": "es-MX-DaliaNeural"
   },
   "harper_narra": {
    "mai": "es-MX-Harper",
    "style": "narrator",
-   "pe": "es-PE-CamilaNeural"
+   "pe": "es-PE-CamilaNeural",
+   "edge": "es-US-PalomaNeural"
   },
   "alejo_alegre": {
    "mai": "es-MX-Alejo",
    "style": "happy",
-   "pe": "es-PE-AlexNeural"
+   "pe": "es-PE-AlexNeural",
+   "edge": "es-PE-AlexNeural"
   },
   "alejo_suave": {
    "mai": "es-MX-Alejo",
    "style": "softvoice",
-   "pe": "es-PE-AlexNeural"
+   "pe": "es-PE-AlexNeural",
+   "edge": "es-CO-GonzaloNeural"
   },
   "alejo_ilusion": {
    "mai": "es-MX-Alejo",
    "style": "hopeful",
-   "pe": "es-PE-AlexNeural"
+   "pe": "es-PE-AlexNeural",
+   "edge": "es-MX-JorgeNeural"
   },
   "grant": {
    "mai": "es-MX-Grant",
    "style": "neutral",
-   "pe": "es-PE-AlexNeural"
+   "pe": "es-PE-AlexNeural",
+   "edge": "es-US-AlonsoNeural"
   }
  },
  "pixel": [
