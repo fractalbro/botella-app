@@ -459,9 +459,20 @@ R.mar = () => {
   const shore = [...S.shore].sort((a, b) => (B[b] && B[b].gold ? 1 : 0) - (B[a] && B[a].gold ? 1 : 0)), gtag = b => b.gold ? `Dorada · ${b.tag}` : b.tag;
   const reels = shore.map(id => ({ t: 'voz', id, b: B[id] })); const mode = store.get('marv', 'uno');
   // La pregunta de hoy va después de las tres primeras botellas, para que no quede al final de todo.
-  const hi = Math.min(3, reels.length); reels.splice(hi, 0, { t: 'hoy' }); if (S.mine) reels.push({ t: 'mine' });
+  let hi = Math.min(3, reels.length); reels.splice(hi, 0, { t: 'hoy' }); if (S.mine) reels.push({ t: 'mine' });
+  // La primera vez, una tarjeta dice en tres frases qué es Botella (la gente no lo entendía al presentarlo).
+  const como = !store.get('como') && reels.length > 1; if (como) { reels.unshift({ t: 'como' }); hi++; }
   const nv = S.shore.length, SHOWN = 10, more = Math.max(0, shore.length - SHOWN);
   const reel = (r, i) => {
+    if (r.t === 'como') return `<section class="reel como" style="--c:#7FD8C9" data-i="${i}">
+        <div class="cover"><ol class="como3" aria-label="Así funciona Botella">
+          <li><span class="cn">${I.play}</span><span><b>Escuchas</b> la voz de alguien que ama lo mismo que tú.</span></li>
+          <li><span class="cn">${I.mic}</span><span><b>Respondes</b> con tu voz, cuando quieras.</span></li>
+          <li><span class="cn">${I.phone}</span><span><b>Si conectan,</b> siguen hablando y pueden llamarse.</span></li></ol></div>
+        <div class="rtx"><h2 class="rq">Aquí la gente se conoce por lo que dice, no por cómo se ve.</h2>
+          <p class="rmeta">Los nombres aparecen solo cuando los dos quieren compartirlos.</p>
+          <div class="ract"><button class="btn rbtn" data-next>Escuchar la primera voz</button></div>
+          <p class="rhint">${I.chev}O desliza hacia arriba</p></div></section>`;
     if (r.t === 'voz') { const b = r.b, secs = (PK[b.v] || [12])[0];
       return `<section class="reel" style="--c:${b.c}" data-i="${i}">
         <div class="cover">${voiceBottle(b.c, PK[b.v] && PK[b.v][1], corkOf(b))}</div>
@@ -469,7 +480,7 @@ R.mar = () => {
           <h2 class="rq">${esc(b.q)}</h2>
           <p class="rmeta">Alguien que ama ${esc(b.theme)} · ${fmt(secs)}</p>
           <div class="ract"><button class="btn rbtn" data-open="${r.id}"><span class="pl">${I.play}</span>Escuchar</button></div>
-          ${i === 0 && reels.length > 1 ? `<p class="rhint">${I.chev}Desliza hacia arriba</p>` : ''}</div></section>`; }
+          ${i === 0 && !como && reels.length > 1 ? `<p class="rhint">${I.chev}Desliza hacia arriba</p>` : ''}</div></section>`; }
     if (r.t === 'hoy') return `<section class="reel" style="--c:#FFE7B0" data-i="${i}">
         <div class="cover moonc"><span class="bigmoon"></span></div>
         <div class="rtx"><span class="rtag"><i></i>Pregunta de hoy · para todos</span>
@@ -495,7 +506,7 @@ R.mar = () => {
       return all.map((x, i) => { const [px, py] = x.k === 'hoy' ? moonAt : spots[i], rot = [-14, 10, -6, 16, -10, 8, -4][i % 7];
         if (x.k === 'hoy') return `<button class="fb moon" style="--x:${px}%;--y:${py};--d:${i * -.7}s" data-k="hoy"><span class="art"><span class="mmoon"></span></span><span class="lbl"><i style="background:#FFE7B0"></i>Pregunta de hoy</span></button>`;
         if (x.k === 'mine') return `<button class="fb mine" style="--x:${px}%;--y:${py};--d:${i * -.7}s;--r:${rot}deg;--c:${tc(S.mine.tema)}" data-k="mine"><span class="rip" aria-hidden="true"></span><span class="art">${voiceBottle(tc(S.mine.tema))}</span><span class="lbl"><i></i>La tuya</span></button>`;
-        return `<button class="fb" style="--x:${px}%;--y:${py};--d:${i * -.7}s;--r:${rot}deg;--c:${x.b.c}" data-k="voz" data-id="${x.id}" data-i="${reels.findIndex(r => r.id === x.id)}"><span class="rip" aria-hidden="true"></span><span class="art">${voiceBottle(x.b.c, PK[x.b.v] && PK[x.b.v][1])}</span><span class="lbl"><i></i>${esc(gtag(x.b))}</span></button>`; }).join(''); })()}
+        return `<button class="fb" style="--x:${px}%;--y:${py};--d:${i * -.7}s;--r:${rot}deg;--c:${x.b.c}" data-k="voz" data-id="${x.id}" data-i="${reels.findIndex(r => r.id === x.id)}"><span class="rip" aria-hidden="true"></span><span class="art">${voiceBottle(x.b.c, PK[x.b.v] && PK[x.b.v][1])}</span><span class="lbl"><i></i>${esc(x.b.tag)}</span></button>`; }).join(''); })()}
     ${more ? `<button class="seamore" id="seamore">Ver las otras ${more}${I.chev}</button>` : ''}
   </div>
   <div class="feed" id="feed">${nv ? '' : `<section class="reel calm" style="--c:#7FD8C9"><div class="cover">${voiceBottle('#7FD8C9')}</div><div class="rtx"><h2 class="rq">Vienen más botellas en camino.</h2><p class="rmeta">Ya escuchaste todas las de ahora. Mientras llegan otras, lanza la tuya: llega a todas las personas que aman tu tema.</p><div class="ract"><button class="btn rbtn" data-go="lanzar">${I.mic}Grabar mi botella</button></div></div></section>`}${reels.map(reel).join('')}</div>
@@ -513,6 +524,7 @@ R.mar = () => {
       const id = b.dataset.id, x = B[id], i = +b.dataset.i, secs = (PK[x.v] || [12])[0];
       sheet(`<p class="rtag" style="--c:${x.c}"><i></i>${esc(gtag(x))} · ${esc(x.kind)}</p><h2 class="title mt2">${esc(x.q)}</h2><p class="sub mt1">Alguien que ama ${esc(x.theme)} · ${fmt(secs)}</p><div class="row-btns"><button class="btn btn-a" id="go"><span class="pl">${I.play}</span>Escuchar</button><button class="btn btn-q" id="one">Verla en grande</button></div>`, (s2, close) => { $('#go', s2).onclick = () => { close(); go('abrir', { id }); }; $('#one', s2).onclick = () => { close(); toReel(i); }; }); });
     rs[0] && rs[0].classList.add('on');
+    if (como) { const nx = $('[data-next]', el); nx && (nx.onclick = () => f.scrollTo({ top: f.clientHeight, behavior: 'smooth' })); f.addEventListener('scroll', () => { if (f.scrollTop > f.clientHeight * .5) store.set('como', 1); }, { passive: true }); }
     const sm = $('#seamore', el); if (sm) sm.onclick = () => sheet(`<h2 class="title">Las otras ${more} botellas</h2><p class="sub mt1">No caben en el dibujo, pero también te llegaron.</p>
       <div class="slist mt2">${shore.slice(SHOWN).map(id => { const x = B[id]; return `<button class="srow" style="--c:${x.c}" data-sid="${id}"><span class="rtag"><i></i>${esc(gtag(x))} · ${esc(x.kind)}</span><b>${esc(x.q)}</b><span class="sgo">${I.play}Escuchar</span></button>`; }).join('')}</div>`,
       (s2, close) => $$('[data-sid]', s2).forEach(r => r.onclick = () => { close(); go('abrir', { id: r.dataset.sid }); }));
