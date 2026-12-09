@@ -154,13 +154,17 @@ function recorder(onTick) {
 // ---------- deslizar para lanzar ----------
 function slider(el, label, done) {
   el.innerHTML = `<div class="fill"></div><div class="lbl"><em>${esc(label)}</em></div><div class="knob" role="button" tabindex="0" aria-label="${esc(label)}">${I.knob}</div>`;
-  const k = $('.knob', el), fill = $('.fill', el); let x0 = 0, x = 0, drag = false, max = 0;
+  const k = $('.knob', el), fill = $('.fill', el); let x0 = 0, x = 0, drag = false, max = 0, vx = 0, lt = 0, lx = 0;
   const set = v => { x = v; k.style.transform = `translateX(${v}px)`; fill.style.width = (v + 60) + 'px'; $('.lbl', el).style.opacity = 1 - v / max * 1.4; };
-  const end = () => { if (!drag) return; drag = false; if (x > max * .82) { set(max); el.classList.add('done'); navigator.vibrate && navigator.vibrate(18); setTimeout(done, 180); } else { k.style.transition = fill.style.transition = 'transform .45s cubic-bezier(.34,1.56,.64,1),width .45s cubic-bezier(.34,1.56,.64,1)'; set(0); setTimeout(() => k.style.transition = fill.style.transition = '', 460); } };
-  k.addEventListener('pointerdown', e => { drag = true; max = el.clientWidth - 64; x0 = e.clientX - x; k.setPointerCapture(e.pointerId); });
-  k.addEventListener('pointermove', e => { if (!drag) return; let v = e.clientX - x0; if (v < 0) v = v / 4; if (v > max) v = max + (v - max) / 4; set(Math.max(-12, v)); });
+  // Llega al final: la botella se aplasta un instante al chocar (squash and stretch) y el texto avisa que se está enviando (Doherty).
+  const finish = (anim) => { if (anim) { k.style.transition = fill.style.transition = 'transform .22s cubic-bezier(.16,1,.3,1),width .22s cubic-bezier(.16,1,.3,1)'; } set(max); el.classList.add('done'); navigator.vibrate && navigator.vibrate(18);
+    setTimeout(() => { k.style.transition = fill.style.transition = ''; el.classList.add('hit'); $('.lbl em', el).textContent = 'Enviando…'; }, anim ? 200 : 0); setTimeout(done, anim ? 380 : 180); };
+  // Al soltar: si pasó el 82 %, o si la lanzaste rápido desde más de un tercio (fling), se completa. Si no, vuelve con un rebote.
+  const end = () => { if (!drag) return; drag = false; const fast = vx > .55 && x > max * .3; if (x > max * .82 || fast) finish(fast && x < max * .82); else { k.style.transition = fill.style.transition = 'transform .45s cubic-bezier(.34,1.56,.64,1),width .45s cubic-bezier(.34,1.56,.64,1)'; set(0); setTimeout(() => k.style.transition = fill.style.transition = '', 460); } };
+  k.addEventListener('pointerdown', e => { if (el.classList.contains('done')) return; drag = true; max = el.clientWidth - 64; k.style.transition = fill.style.transition = ''; const m = getComputedStyle(k).transform; x = m && m !== 'none' ? new DOMMatrix(m).m41 : x; x0 = e.clientX - x; vx = 0; lt = e.timeStamp; lx = e.clientX; k.setPointerCapture(e.pointerId); });
+  k.addEventListener('pointermove', e => { if (!drag) return; const dt = e.timeStamp - lt; if (dt > 0) { vx = vx * .4 + ((e.clientX - lx) / dt) * .6; lt = e.timeStamp; lx = e.clientX; } let v = e.clientX - x0; if (v < 0) v = v / 4; if (v > max) v = max + (v - max) / 4; set(Math.max(-12, v)); });
   k.addEventListener('pointerup', end); k.addEventListener('pointercancel', end);
-  k.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); max = el.clientWidth - 64; set(max); el.classList.add('done'); setTimeout(done, 180); } });
+  k.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); max = el.clientWidth - 64; finish(true); } });
 }
 
 // ---------- hojas y avisos ----------
@@ -168,34 +172,74 @@ let killSheet = null;
 function sheet(html, bind) {
   killSheet && killSheet();
   sheetRoot.innerHTML = `<div class="scrim"></div><div class="sheet" role="dialog" aria-modal="true">${html}</div>`;
-  let close = () => { const s = $('.sheet', sheetRoot), c = $('.scrim', sheetRoot); if (!s) return; s.classList.add('out'); c.classList.add('out'); setTimeout(() => sheetRoot.innerHTML = '', 200); };
+  let close = () => { const s = $('.sheet', sheetRoot), c = $('.scrim', sheetRoot); if (!s) return; if (s._flung) { s._flung(); } else { s.classList.add('out'); c.classList.add('out'); } setTimeout(() => s.isConnected && (sheetRoot.innerHTML = ''), 200); };
   const prev = document.activeElement, sh = $('.sheet', sheetRoot); sh.tabIndex = -1;
   const key = e => { if (e.key === 'Escape') { close(); } else if (e.key === 'Tab') { const f = $$('button,input,select,a[href]', sh); if (!f.length) return; const a = f[0], z = f[f.length - 1]; if (e.shiftKey && document.activeElement === a) { e.preventDefault(); z.focus(); } else if (!e.shiftKey && document.activeElement === z) { e.preventDefault(); a.focus(); } } };
   document.addEventListener('keydown', key); const shut = close; close = () => { document.removeEventListener('keydown', key); killSheet = null; shut(); if (prev && prev.focus) prev.focus(); };
   killSheet = () => { document.removeEventListener('keydown', key); killSheet = null; sheetRoot.innerHTML = ''; };
   setTimeout(() => ($('button,input', sh) || sh).focus(), 30);
+  dragSheet(sh, $('.scrim', sheetRoot), () => close());
   $('.scrim', sheetRoot).onclick = close; $$('[data-close]', sheetRoot).forEach(b => b.onclick = close);
   bind && bind($('.sheet', sheetRoot), close);
+}
+// Hojas que se arrastran con el dedo: siguen al dedo desde donde estén (aunque sigan entrando), hacia arriba ceden
+// con resistencia (rubber banding) y, si las lanzas hacia abajo o las bajas un tercio, se cierran con esa misma velocidad (fling).
+function dragSheet(sh, scrim, close) {
+  const grab = document.createElement('div'); grab.className = 'grab'; grab.setAttribute('aria-hidden', 'true'); sh.prepend(grab);
+  let y0 = 0, y = 0, on = false, v = 0, lt = 0, ly = 0, H = 0;
+  const put = t => { sh.style.transform = `translate(-50%,${t}px)`; scrim.style.opacity = Math.max(0, 1 - Math.max(0, t) / (H * .9)); };
+  const band = d => -(1 - 1 / (-d * .55 / 60 + 1)) * 60;
+  const ty = () => { const m = getComputedStyle(sh).transform; return m && m !== 'none' ? new DOMMatrix(m).m42 : 0; };
+  const start = e => { if (e.button > 0) return; const r = sh.getBoundingClientRect(); if (e.target !== grab && (e.clientY - r.top > 64 || sh.scrollTop > 0 || e.target.closest('button,input,a,select,textarea'))) return;
+    H = sh.offsetHeight; const cur = ty(); sh.style.animation = 'none'; scrim.style.animation = 'none'; put(cur); y0 = e.clientY - Math.max(0, cur); on = true; v = 0; lt = e.timeStamp; ly = e.clientY; sh.setPointerCapture(e.pointerId); sh.classList.add('dragging'); e.preventDefault(); };
+  sh.addEventListener('pointerdown', start);
+  sh.addEventListener('pointermove', e => { if (!on) return; const dt = e.timeStamp - lt; if (dt > 0) { v = v * .4 + ((e.clientY - ly) / dt) * .6; lt = e.timeStamp; ly = e.clientY; } const d = e.clientY - y0; put(d < 0 ? band(d) : d); });
+  const end = () => { if (!on) return; on = false; sh.classList.remove('dragging'); const t = ty();
+    if (t > H * .33 || v > .5) { sh._flung = () => { const left = H - t, ms = Math.max(120, Math.min(260, left / Math.max(v, 1.2))); sh.style.transition = `transform ${ms}ms cubic-bezier(.2,.7,.4,1)`; scrim.style.transition = `opacity ${ms}ms`; put(H + 20); }; close(); }
+    else { sh.style.transition = 'transform .38s cubic-bezier(.34,1.3,.64,1)'; scrim.style.transition = 'opacity .25s'; put(0); setTimeout(() => { sh.style.transition = scrim.style.transition = ''; }, 400); } };
+  sh.addEventListener('pointerup', end); sh.addEventListener('pointercancel', end);
 }
 let tt; function toast(t, c = '#7FD8C9', undo) { $$('.toast').forEach(x => x.remove()); const d = document.createElement('div'); d.className = 'toast'; d.setAttribute('role', 'status'); d.innerHTML = `<i class="orb" style="background:${c}"></i>${esc(t)}${undo ? '<button class="undo">Deshacer</button>' : ''}`; document.body.append(d); const bye = () => { d.classList.add('out'); setTimeout(() => d.remove(), 220); }; if (undo) $('.undo', d).onclick = () => { clearTimeout(tt); bye(); undo(); }; clearTimeout(tt); tt = setTimeout(bye, undo ? 5000 : 2600); }
 
 // ---------- navegación ----------
 const R = {}; let cur = null, curName = '', curPar = {};
 const TABBED = { mar: 'mar', charlas: 'charlas' };
+const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+// Números que ruedan como un cuentakilómetros: cada cifra sube por su columna, la de la derecha gira más (rolling numbers).
+function roll(el, n, { ms = 900 } = {}) {
+  const txt = String(n); if (still()) { el.textContent = txt; return; }
+  if (!el.classList.contains('odo') || el.dataset.len !== String(txt.length)) { el.classList.add('odo'); el.dataset.len = txt.length;
+    el.innerHTML = [...txt].map(() => `<span class="od" aria-hidden="true"><span>${'0123456789'.split('').map(d => `<i>${d}</i>`).join('')}</span></span>`).join(''); }
+  const cols = $$('.od>span', el), L = txt.length; el.setAttribute('aria-label', txt);
+  [...txt].forEach((d, i) => { const c = cols[i]; c.style.transitionDuration = ms + 'ms'; c.style.transitionDelay = ((L - 1 - i) * 40) + 'ms'; c.style.transform = `translateY(${-d * 10}%)`; });
+}
 function go(name, p = {}) {
   if (!R[name]) name = 'mar';
   if (window.LV) name = LV.guard(name);
+  // Elemento compartido: de una conversación de la lista a su chat (y de vuelta), la tarjeta se transforma en la ficha
+  // y la marca de voz viaja a la cabecera. Usa View Transitions donde existen; donde no, todo sigue igual.
+  const vt = document.startViewTransition && !still() && cur && ((curName === 'charlas' && name === 'chat') || (curName === 'chat' && name === 'charlas'));
+  if (vt && !p._vt) { const id = curName === 'chat' ? curPar.id : p.id, row = curName === 'charlas' ? $(`.conv[data-p*='"${id}"']`, cur) : null;
+    const nm = (e, n) => e && (e.style.viewTransitionName = n);
+    if (row) { nm(row, 'vt-card'); nm($('.vmark', row), 'vt-mark'); } else { nm($('.ficha', cur), 'vt-card'); nm($('.chead .vmark', cur), 'vt-mark'); }
+    const t = document.startViewTransition(() => { go(name, { ...p, _vt: 1 }); const n = cur;
+      if (name === 'chat') { nm($('.ficha', n), 'vt-card'); nm($('.chead .vmark', n), 'vt-mark'); }
+      else { const r = $(`.conv[data-p*='"${id}"']`, n); if (r) { nm(r, 'vt-card'); nm($('.vmark', r), 'vt-mark'); } } });
+    t.finished.finally(() => $$('[style*="view-transition-name"]').forEach(e => e.style.viewTransitionName = '')); return; }
+  const fromVT = !!p._vt; if (fromVT) { p = { ...p }; delete p._vt; }
   stopAudio(); killSheet && killSheet(); const old = cur;
-  const el = document.createElement('section'); el.className = 'scr enter'; el.dataset.s = name;
+  const el = document.createElement('section'); el.className = 'scr' + (fromVT ? '' : ' enter'); el.dataset.s = name;
   const r = R[name](p); el.innerHTML = r.html; if (r.cls) el.className += ' ' + r.cls;
   app.append(el); cur = el; curName = name; curPar = p; window.__snap = null;
-  if (old) { old.classList.add('leave'); setTimeout(() => old.remove(), 190); }
+  if (old) { if (fromVT) old.remove(); else { old.classList.add('leave'); setTimeout(() => old.remove(), 190); } }
   tabs.hidden = !TABBED[name]; $$('.tab', tabs).forEach(t => t.dataset.go === TABBED[name] ? t.setAttribute('aria-current', 'page') : t.removeAttribute('aria-current'));
-  $('#unread').hidden = !Object.values(S.convs).some(c => c.unread);
+  // Ceguera al cambio: si aparece una conversación nueva mientras miras otra cosa, el punto no solo se prende: salta.
+  const un = $('#unread'), was = un.hidden; un.hidden = !Object.values(S.convs).some(c => c.unread); if (was && !un.hidden && !tabs.hidden) { un.classList.remove('pop'); void un.offsetWidth; un.classList.add('pop'); }
   window.Mar && Mar.set(r.mar || 'off');
   $$('[data-go]', el).forEach(b => b.addEventListener('click', () => go(b.dataset.go, b.dataset.p ? JSON.parse(b.dataset.p) : {})));
   r.bind && r.bind(el);
-  $$('.cnt[data-n]', el).forEach(b => { const n = +b.dataset.n, t0 = performance.now(); if (!n || matchMedia('(prefers-reduced-motion: reduce)').matches) return; b.textContent = '0'; const f = t => { const q = Math.min(1, (t - t0) / 900); b.textContent = Math.round(n * (1 - Math.pow(1 - q, 3))); if (q < 1 && document.body.contains(b)) requestAnimationFrame(f); }; requestAnimationFrame(f); });
+  $$('.cnt[data-n]', el).forEach(b => { const n = +b.dataset.n; if (!n || still()) return; roll(b, 0, { ms: 0 }); requestAnimationFrame(() => requestAnimationFrame(() => roll(b, n))); });
+  if (name === 'cargando') return;
   if (location.hash.slice(1) !== name && !p.nohash) history.replaceState(null, '', '#' + name);
   const { nohash, ...keep } = p; store.set('route', { n: name, p: keep });
   window.LV && LV.on(name, p);
@@ -545,6 +589,13 @@ const seaWater = cv => {
     const run = on => { cancelAnimationFrame(raf); raf = 0; if (!on) return; if (!G.length) size(); raf = requestAnimationFrame(loop); };
   run.reset = () => { G = []; }; return run; };
 
+// Esqueleto mientras llegan tus datos del servidor: la forma del mar aparece al instante y se llena sola (skeleton screen).
+R.cargando = () => ({ cls: 'skel', html: `
+  <div class="rtop"><span class="sk sk-pill"></span><span class="sk sk-seg"></span><span class="sk sk-dot"></span></div>
+  <div class="grow"></div><span class="sk sk-bot" aria-hidden="true"></span><div class="grow"></div>
+  <span class="sk sk-tag"></span><span class="sk sk-l1"></span><span class="sk sk-l2"></span><span class="sk sk-l3"></span><span class="sk sk-btn"></span>
+  <p class="sr">Cargando tus botellas</p>` });
+
 // Lanzar: tipo → grabar (lo principal) → ideas solo si las pides → deslizar.
 R.lanzar = ({ idea = '', dorada = false } = {}) => { const LZ = store.get('lzd', {}); let kind = LZ.kind || 'Pregunta', tema = S.temas.includes(LZ.tema) ? LZ.tema : S.temas[0]; idea = idea || LZ.idea || ''; const P = { Pregunta: '¿Qué quieres preguntar?', Confesión: '¿Qué quieres confesar?', Historia: '¿Qué quieres contar?' };
   if (S.left <= 0) return { html: `
@@ -599,15 +650,20 @@ R.hoy = () => { const done = store.get('hoy'); const A = [['answer-1', 'el cine'
   bind(el) { if (!done) recUI(el, 'Desliza para enviar', () => { store.set('hoy', 1); go('hoy'); toast('Respuesta enviada'); }); } }; };
 
 // Lanzada: el momento alto. El número de personas que la reciben sube en vivo.
-R.lanzada = () => { const t = S.mine ? S.mine.tema : S.temas[0]; return { cls: 'clear cine', html: `
+R.lanzada = () => { const t = S.mine ? S.mine.tema : S.temas[0], ama = esc(AMA[t] || t.toLowerCase()); return { cls: 'clear cine', html: `
   <div class="cineimg" aria-hidden="true"></div>
   <div class="grow"></div>
   <h1 class="display center">Va en camino.</h1>
-  <div class="bignum mt2" aria-live="polite"><b id="rb">0</b><span>personas que aman ${esc(AMA[t] || t.toLowerCase())} ya la recibieron</span></div>
+  <div class="bignum mt2 seek" aria-live="polite"><b id="rb">0</b><span id="rs"><em class="lab">Buscando personas que aman ${ama}…</em><em class="got">personas que aman ${ama} ya la recibieron</em></span></div>
   <p class="sub center mt2">Y sigue llegando a más gente hasta que alguien te responda.</p>
   <button class="btn btn-2 mt3" data-go="mar">Volver al mar</button>`,
-  bind(el) { const tc = TC[t] || '#7FD8C9'; cineLive($('.cineimg', el), 'lanzada', tc); el.style.setProperty('--a', tc); const b = $('#rb', el), goal = S.mine ? (window.LV ? S.mine.reached || 0 : baseOf(S.mine)) : 12; let n = 0; const t0 = (window.Mar && Mar.ok ? 2400 : 400);
-    setTimeout(() => { const iv = setInterval(() => { if (!document.body.contains(b)) return clearInterval(iv); n += n < goal ? 1 : (!window.LV && Math.random() < .04 ? 1 : 0); b.textContent = n; if (S.mine) { S.mine.reached = n; } }, n < goal ? 70 : 70); setTimeout(() => { if (S.mine) { const m = S.sent[0]; if (m) m.reached = n; saveX(); } }, 4000); }, t0); } }; };
+  bind(el) { const tc = TC[t] || '#7FD8C9'; cineLive($('.cineimg', el), 'lanzada', tc); el.style.setProperty('--a', tc); const b = $('#rb', el), bn = $('.bignum', el), goal = S.mine ? (window.LV ? S.mine.reached || 0 : baseOf(S.mine)) : 12; let n = 0; const t0 = (window.Mar && Mar.ok ? 2400 : 400);
+    // Ilusión de trabajo: mientras la botella cae al agua, la pantalla dice qué está pasando (buscando personas),
+    // y después el número rueda hasta las personas que ya la recibieron.
+    roll(b, 0, { ms: 0 });
+    setTimeout(() => { if (!document.body.contains(b)) return; bn.classList.remove('seek'); bn.classList.add('found');
+      const iv = setInterval(() => { if (!document.body.contains(b)) return clearInterval(iv); const add = n < goal ? Math.max(1, Math.round((goal - n) / 4)) : (!window.LV && Math.random() < .03 ? 1 : 0); if (!add) return; n += add; roll(b, n, { ms: 420 }); if (S.mine) { S.mine.reached = n; } }, 160);
+      setTimeout(() => { if (S.mine) { const m = S.sent[0]; if (m) m.reached = n; saveX(); } }, 4000); }, t0); } }; };
 
 // Conversaciones.
 const stepsHTML = (st, cls = '') => `<span class="steps ${cls}">${[0, 1, 2, 3].map(i => `<i class="${i <= st ? 'on' : ''}"></i>`).join('')}</span>`;
@@ -661,7 +717,8 @@ R.chat = ({ id = 'leo' }) => { const b = B[id], c = S.convs[id]; c.unread = fals
     const counts = () => ({ them: c.msgs.filter(m => m.f === 'them').length, me: c.msgs.filter(m => m.f === 'me').length });
     el.style.setProperty('--c', b.c);
     const msgHTML = m => m.f === 'sys' ? `<p class="sys">${m.t}</p>` : m.f === 'intro' ? `<div class="plan introm"><small>La presentación de ${esc(b.name)}</small>${player(m.v, { secs: m.s })}</div>` : m.f === 'plan' ? `<div class="plan"><small>${m.ok ? 'Plan aceptado' : 'Propusiste'}</small><b>${esc(m.t)}</b></div>` : `<div class="msg ${m.f}">${player(m.v, { mine: m.f === 'me', secs: m.s })}</div>`;
-    const draw = () => {
+    let lastSt = c.stage; const draw = () => {
+      const bump = c.stage > lastSt; lastSt = c.stage;
       th.innerHTML = c.msgs.map(msgHTML).join(''); $('#who', el).textContent = who();
       const k = counts(), need = Math.max(0, 2 - k.them) + Math.max(0, 2 - k.me);
       const N = [
@@ -669,6 +726,8 @@ R.chat = ({ id = 'leo' }) => { const b = B[id], c = S.convs[id]; c.unread = fals
         [`${I.phone}Pedir una llamada`, askCall], [`${I.plan}Proponer un plan`, askPlan], [`${I.check}Plan listo`, null]][c.stage];
       next.innerHTML = N[0]; next.disabled = !N[1]; next.onclick = N[1]; next.hidden = !N[1];
       st.innerHTML = stepRing(c.stage, N[1] ? ['Ya pueden compartir sus nombres, si los dos quieren.', 'Ya saben sus nombres. ¿Se escuchan en vivo?', 'Ya hablaron. ¿Se ven en un lugar público?'][c.stage] : c.stage === 3 ? 'Tienen un plan. Disfrútenlo.' : N[0]);
+      // Ceguera al cambio: cuando suben de paso, la ficha se ilumina y el anillo avanza. En el último paso, un momento final (peak-end).
+      if (bump && !still()) { const f = $('.ficha', el); f.classList.remove('bump', 'fin'); void f.offsetWidth; f.classList.add(c.stage === 3 ? 'fin' : 'bump'); const C = 2 * Math.PI * 17, o = $('.sring circle.on', st); if (o) { const to = o.getAttribute('stroke-dashoffset'); o.setAttribute('stroke-dashoffset', C * (1 - c.stage / 4)); requestAnimationFrame(() => requestAnimationFrame(() => o.setAttribute('stroke-dashoffset', to))); } navigator.vibrate && navigator.vibrate(c.stage === 3 ? [16, 50, 30] : 10); }
       requestAnimationFrame(() => el.scrollTop = el.scrollHeight);
     };
     const push = m => { c.msgs.push(m); save(); draw(); };

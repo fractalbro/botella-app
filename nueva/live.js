@@ -304,6 +304,7 @@ window.LVsrc = () => {
       try { const { data } = await sb.auth.getSession(); D.ses = data && data.session; } catch (e) {}
       const h = location.hash.slice(1), rt = store.get('route'), par = rt && rt.n === h ? rt.p : {};
       if (D.ses) {
+        go('cargando', { nohash: true });   // el esqueleto del mar aparece al instante mientras llegan tus datos
         try { await loadAll(); } catch (e) { go('bienvenida'); toast('Sin señal. Revisa tu internet e intenta de nuevo.', '#FF7B7E'); return; }
         if (D.me) { subscribe(); store.set('onb', 1); const ok = R[h] && !['bienvenida', 'cuenta', 'entrar', 'temas', 'abrir', 'grabar', 'respondio', 'lanzada', 'llamada'].includes(h); return go(ok ? h : 'mar', ok ? par : {}); }
         return go('temas');   // la cuenta se creó pero falta elegir los temas
