@@ -466,7 +466,7 @@ R.mar = () => {
   const reel = (r, i) => {
     if (r.t === 'como') return `<section class="reel como" style="--c:#7FD8C9" data-i="${i}">
         <div class="cover"><ol class="como3" aria-label="Así funciona Botella">
-          <li><span class="cn">${I.play}</span><span><b>Escuchas</b> la voz de alguien que ama lo mismo que tú.</span></li>
+          <li><span class="cn">${I.play}</span><span><b>Escuchas</b> la voz de alguien que comparte tus gustos.</span></li>
           <li><span class="cn">${I.mic}</span><span><b>Respondes</b> con tu voz, cuando quieras.</span></li>
           <li><span class="cn">${I.phone}</span><span><b>Si conectan,</b> siguen hablando y pueden llamarse.</span></li></ol></div>
         <div class="rtx"><h2 class="rq">Aquí la gente se conoce por lo que dice, no por cómo se ve.</h2>
