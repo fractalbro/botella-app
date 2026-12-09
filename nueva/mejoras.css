@@ -248,4 +248,4 @@
 
 /* Mensaje: la categoría debajo del logo, para que nadie piense que es una bebida. */
 .wm-top{flex-direction:column;align-items:flex-start;justify-content:center;gap:2px}
-.wm-cat{font-size:13px;font-weight:400;letter-spacing:0;color:var(--fg-2)}
+.wm-cat{font-size:14px;font-weight:400;letter-spacing:0;color:var(--fg-2)}

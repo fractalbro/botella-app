@@ -947,8 +947,8 @@ function renderBienvenida() {
     <p class="mute" style="margin:6px 0 0;font-size:14px">App para conversar por voz</p>
     <div class="hero"><div class="stage">${scene()}${bottlesOn(deco, { deco: 1 })}</div></div>
     <div class="sp"></div>
-    <h1 class="hx">Conversa por audios con gente nueva de Lima.</h1>
-    <p class="mute" style="margin:12px 0 24px;font-size:16px;max-width:34ch">Eliges tus temas, como cine o fútbol, y escuchas a personas con esos mismos gustos. Respondes con tu voz. Sin fotos.</p>
+    <h1 class="hx">Conversa por voz con gente que comparte tus gustos.</h1>
+    <p class="mute" style="margin:12px 0 24px;font-size:16px;max-width:34ch">Eliges tus temas, como cine o fútbol, y respondes con tu voz lo que preguntan otras personas.</p>
     <button class="push btn blue" id="first">Escuchar un audio</button>
     <button class="link" data-go="entrar">Ya tengo cuenta</button>`;
   fitHero();
@@ -1758,7 +1758,7 @@ addEventListener('resize', () => { fitShore(); fitHero(); });
 function fitHero() {
   const v = $('#v-bienvenida'), h = v && v.querySelector('.hero'); if (!h || cur !== 'bienvenida') return;
   let rest = 0; for (let n = h.nextElementSibling; n; n = n.nextElementSibling) { const cs = getComputedStyle(n); rest += n.offsetHeight + parseFloat(cs.marginTop) + parseFloat(cs.marginBottom); }
-  h.style.height = Math.max(200, Math.min(520, innerHeight - (h.getBoundingClientRect().top + scrollY) - rest - 32)) + 'px';
+  h.style.height = Math.max(168, Math.min(520, innerHeight - (h.getBoundingClientRect().top + scrollY) - rest - 32)) + 'px';
 }
 function renderMar(p = {}) {
   if (p.v) S.marV = p.v; const mv = S.marV || 'mapa', v = $('#v-mar');
