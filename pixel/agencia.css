@@ -1,0 +1,17 @@
+/* Botella pixel · pulido de agencia (9/12/2026). Se carga al final; se quita con una línea de index.html.
+   1 Lo que pasa por detrás de la barra de abajo se desvanece en la arena, en vez de chocar con ella.
+   2 Muelle: un solo botón azul por pantalla; "Lanzar" en cada fila pasa a ser secundario.
+   3 Todo el mar (lista): sin la etiqueta "Nueva" repetida dentro de la sección Nuevas.
+   4 "Falta 1 día" (antes decía "Faltan 1 día").
+   5 Cabecera del chat: el nombre un poco más chico, para que quepa sin apretar los botones. */
+
+/* 1 · fundido detrás de la barra */
+#app:not(.bare)::after{content:"";position:fixed;left:0;right:0;bottom:0;height:calc(var(--safe-b) + 118px);z-index:9;pointer-events:none;
+  background:linear-gradient(to bottom,rgba(250,246,238,0),var(--bg) 62%)}
+
+/* 2 · Muelle: Lanzar secundario */
+#v-muelle .btn.sm{min-width:84px}
+
+/* 5 · cabecera del chat */
+.chead b{font-size:14px;line-height:1.2}
+.chead small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
