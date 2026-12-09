@@ -457,8 +457,6 @@ R.mar = () => {
   if (!S.shore.length && !window.LV) { const all = Object.keys(B); let nx = all.filter(id => !S.convs[id]); if (!nx.length) nx = all; S.shore = nx.slice(0, 3); save(); setTimeout(() => toast(S.shore.length === 1 ? 'Llegó una botella nueva' : `Llegaron ${S.shore.length} botellas nuevas`), 400); }
   // Las doradas salen primero: llegan a todas las orillas, sin importar el tema.
   const shore = [...S.shore].sort((a, b) => (B[b] && B[b].gold ? 1 : 0) - (B[a] && B[a].gold ? 1 : 0)), gtag = b => b.gold ? `Dorada · ${b.tag}` : b.tag;
-  // Premium (9/12): quién dice qué, en una frase. "Alguien que ama la ciudad pregunta:" en vez de una etiqueta encima.
-  const VERB = { Pregunta: 'pregunta', Confesión: 'confiesa', Historia: 'cuenta' }, said = b => `Alguien que ama ${esc(b.theme)} ${VERB[b.kind] || 'dice'}:`;
   const reels = shore.map(id => ({ t: 'voz', id, b: B[id] })); const mode = store.get('marv', 'uno');
   // La pregunta de hoy va después de las tres primeras botellas, para que no quede al final de todo.
   let hi = Math.min(3, reels.length); reels.splice(hi, 0, { t: 'hoy' }); if (S.mine) reels.push({ t: 'mine' });
@@ -469,7 +467,7 @@ R.mar = () => {
     if (r.t === 'como') return `<section class="reel como" style="--c:#7FD8C9" data-i="${i}">
         <div class="cover"><ol class="como3" aria-label="Así funciona Botella">
           <li><span class="cn">${I.play}</span><span><b>Escuchas</b> la voz de alguien que ama lo mismo que tú.</span></li>
-          <li><span class="cn">${I.mic}</span><span><b>Respondes</b> con tu voz. Sin fotos ni perfiles.</span></li>
+          <li><span class="cn">${I.mic}</span><span><b>Respondes</b> con tu voz, cuando quieras.</span></li>
           <li><span class="cn">${I.phone}</span><span><b>Si conectan,</b> siguen hablando y pueden llamarse.</span></li></ol></div>
         <div class="rtx"><h2 class="rq">Aquí la gente se conoce por lo que dice, no por cómo se ve.</h2>
           <p class="rmeta">Los nombres aparecen solo cuando los dos quieren compartirlos.</p>
@@ -478,20 +476,20 @@ R.mar = () => {
     if (r.t === 'voz') { const b = r.b, secs = (PK[b.v] || [12])[0];
       return `<section class="reel" style="--c:${b.c}" data-i="${i}">
         <div class="cover">${voiceBottle(b.c, PK[b.v] && PK[b.v][1], corkOf(b))}</div>
-        <div class="rtx"><p class="rwho"><i></i>${said(b)}</p>
+        <div class="rtx"><span class="rtag"><i></i>${esc(gtag(b))} · ${esc(b.kind)}</span>
           <h2 class="rq">${esc(b.q)}</h2>
-          <p class="rmeta">${b.gold ? '<span class="rgold">Botella dorada</span> · ' : ''}Nota de voz de <span class="num">${fmt(secs)}</span></p>
-          <div class="ract"><button class="btn rbtn" data-open="${r.id}"><span class="pl">${I.play}</span>Escuchar su voz</button></div>
+          <p class="rmeta">Alguien que ama ${esc(b.theme)} · ${fmt(secs)}</p>
+          <div class="ract"><button class="btn rbtn" data-open="${r.id}"><span class="pl">${I.play}</span>Escuchar</button></div>
           ${i === 0 && !como && reels.length > 1 ? `<p class="rhint">${I.chev}Desliza hacia arriba</p>` : ''}</div></section>`; }
     if (r.t === 'hoy') return `<section class="reel" style="--c:#FFE7B0" data-i="${i}">
         <div class="cover moonc"><span class="bigmoon"></span></div>
-        <div class="rtx"><p class="rwho"><i></i>Hoy todo Botella responde lo mismo:</p>
+        <div class="rtx"><span class="rtag"><i></i>Pregunta de hoy · para todos</span>
           <h2 class="rq">${esc(HOY.q)}</h2>
           <p class="rmeta">${HOY.done() ? 'Ya respondiste. Escucha lo que dijeron otros.' : 'Responde con tu voz y escucha a otros.'}</p>
           <div class="ract"><button class="btn rbtn" data-go="hoy">${I.mic}${HOY.done() ? 'Escuchar respuestas' : 'Responder'}</button></div></div></section>`;
     return `<section class="reel" style="--c:${tc(S.mine.tema)}" data-i="${i}">
         <div class="cover">${voiceBottle(tc(S.mine.tema), null, corkOf(S.mine))}</div>
-        <div class="rtx"><p class="rwho"><i></i>Tu ${esc(S.mine.kind.toLowerCase())} para quienes aman ${esc(AMA[S.mine.tema] || S.mine.tema)}:</p>
+        <div class="rtx"><span class="rtag"><i></i>Tu ${esc(S.mine.kind.toLowerCase())} · ${esc(S.mine.tema)}</span>
           <h2 class="rq">${`Ya llegó a ${reachOf(S.mine)} personas.`}</h2>
           <p class="rmeta">Y sigue viajando hasta que alguien te responda.</p>
           <div class="ract"><button class="btn rbtn" data-go="botellas">${I.bottle}Ver mis botellas</button></div></div></section>`;
