@@ -282,15 +282,16 @@ const cineLive = (host, key, tint) => {
   return { boost: v => { boost = v; }, flash: () => { flash = .9; } };
 };
 
-// Bienvenida: una frase, un botón. (La imagen se rehace en estilo cinematográfico cuando llegue la referencia.)
+// Bienvenida: dos puertas del mismo tamaño de importancia. Quien ya quiere su cuenta la crea al toque;
+// quien quiere probar primero escucha una botella. Entrar con una cuenta que ya existe va arriba, aparte.
 R.bienvenida = () => ({ cls: 'clear cine', html: `
   <div class="cineimg" aria-hidden="true"></div>
-  <div class="top"><span class="wm">${I.logo}botella</span></div>
+  <div class="top"><span class="wm">${I.logo}botella</span><button class="toplink" data-go="entrar">Ya tengo cuenta</button></div>
   <div class="grow"></div>
   <h1 class="display">Aquí te conocen<br><span class="light">primero por tu voz.</span></h1>
   <p class="sub mt2 mb3">Escucha la voz de alguien que ama lo mismo que tú y respóndele con la tuya.</p>
-  <div class="row-btns"><button class="btn btn-a" data-go="abrir" data-p='{"id":"majo","first":true}'>Abrir mi primera botella</button>
-  <button class="btn btn-q" data-go="entrar">Ya tengo cuenta</button></div>`,
+  <div class="row-btns"><button class="btn btn-a" data-go="cuenta" data-p='{"i":0,"fresh":1}'>Crear mi cuenta</button>
+  <button class="btn btn-q" data-go="abrir" data-p='{"id":"majo","first":true}'>Escuchar una botella primero</button></div>`,
   bind(el) { cineLive($('.cineimg', el), 'hero'); } });
 
 // Los pasos de entrada: los dos primeros ya están hechos cuando llegas a la cuenta (se siente avanzado, porque lo está).
@@ -300,7 +301,7 @@ const onbBar = now => `<div class="onbp" aria-label="Paso ${now + 1} de ${ONB.le
 // Abrir: mantener para descorchar → papel crema con la voz.
 R.abrir = ({ id = 'majo', first = false, zin = 0 }) => { const b = B[id]; return { cls: 'clear cine' + (zin ? ' zin' : ''), html: `
   <div class="cineimg" aria-hidden="true"></div>
-  <div class="top"><button class="ib edge" data-go="${first ? 'bienvenida' : 'mar'}" aria-label="Cerrar">${I.x}</button><span></span><span style="width:44px"></span></div>
+  <div class="top"><button class="ib edge" data-go="${first ? 'bienvenida' : 'mar'}" aria-label="Cerrar">${I.x}</button>${first ? `<button class="toplink" data-go="cuenta" data-p='{"i":0,"fresh":1}'>Crear mi cuenta</button>` : '<span></span><span style="width:44px"></span>'}</div>
   <div class="grow center" id="fallback"></div>
   <div id="stage">
     <p class="center" style="margin:0"><span class="rtag" style="--c:${b.c}"><i></i>${esc(b.tag)}</span></p>
@@ -329,7 +330,7 @@ R.abrir = ({ id = 'majo', first = false, zin = 0 }) => { const b = B[id]; return
 
 // Grabar una respuesta.
 R.grabar = ({ id = 'majo', first = false }) => { const b = B[id]; return { cls: 'nightbg', html: `
-  <div class="top"><button class="ib edge" id="x" aria-label="Cerrar">${I.x}</button><span class="cap">Tu respuesta</span><span style="width:44px"></span></div>
+  <div class="top"><button class="ib edge" id="x" aria-label="Cerrar">${I.x}</button>${first ? `<button class="toplink" data-go="cuenta" data-p='{"i":0,"fresh":1}'>Crear mi cuenta</button>` : '<span class="cap">Tu respuesta</span><span style="width:44px"></span>'}</div>
   <div class="ficha"><p class="q" style="margin:0">${esc(b.q)}</p></div>
   <div class="grow"></div>
   <div class="rec-wrap" id="rw"></div>
@@ -380,9 +381,9 @@ const CQ = [
   { k: 'n', q: '¿Cómo te llamas?', h: 'Nadie lo ve hasta que tú quieras.', t: 'text', ac: 'given-name', ph: 'Tu nombre' },
   { k: 'e', q: '¿Cuál es tu correo?', h: 'Solo para entrar y avisarte cuando te respondan.', t: 'email', ac: 'email', ph: 'nombre@correo.com' },
   { k: 'p', q: 'Crea una contraseña.', h: 'Al menos 6 caracteres.', t: 'password', ac: 'new-password', ph: '••••••', min: 6 }];
-R.cuenta = ({ i = 0 } = {}) => { const p = store.get('pending'), f = CQ[i], v = store.get('cta', {}), last = i === CQ.length - 1; return { cls: 'cta', html: `
+R.cuenta = ({ i = 0, fresh = 0 } = {}) => { if (fresh) store.set('pending', null); const p = store.get('pending'), f = CQ[i], v = store.get('cta', {}), last = i === CQ.length - 1; return { cls: 'cta', html: `
   <div class="top"><button class="ib edge" id="bk" aria-label="Atrás">${I.back}</button><span class="cdots" aria-label="Paso ${i + 1} de ${CQ.length}">${CQ.map((_, x) => `<i class="${x <= i ? 'on' : ''}"></i>`).join('')}</span><span style="width:44px"></span></div>
-  ${p && i === 0 ? `<p class="csaved">${I.check}Tu respuesta está guardada. Crea tu cuenta para enviarla.</p>` : '<div class="csaved-sp"></div>'}
+  ${p && i === 0 ? `<p class="csaved">${I.check}Tu respuesta está guardada. Crea tu cuenta para enviarla.</p>` : i === 0 ? `<p class="csaved">${['Dos', 'Tres', 'Cuatro', 'Cinco'][CQ.length - 2] || CQ.length} preguntas cortas y entras al mar.</p>` : '<div class="csaved-sp"></div>'}
   <form id="f" class="cform" autocomplete="on">
     <label class="cq" for="ci">${f.q}</label>
     <input class="cin" id="ci" name="${f.k}" type="${f.t}" autocomplete="${f.ac}" placeholder="${f.ph}" required ${f.min ? `minlength="${f.min}"` : ''} value="${f.t === 'password' ? '' : esc(v[f.k] || '')}">
@@ -413,7 +414,7 @@ R.temas = ({ edit = false } = {}) => { const T = TEMAS; return { html: `
     const dq = $('#dq', el), ds = $('#dsug', el), norm = x => x.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
     dq.oninput = () => { const q = norm(dq.value.trim()); ds.innerHTML = q && !DIST.includes(dq.value) ? DIST.filter(d => norm(d).includes(q)).slice(0, 4).map(d => `<button type="button" class="dsg">${d}</button>`).join('') : ''; $$('.dsg', ds).forEach(b => b.onclick = () => { dq.value = b.textContent; store.set('dist', dq.value); ds.innerHTML = ''; navigator.vibrate && navigator.vibrate(5); }); };
     const sel = () => $$('.chip[aria-pressed=true]', el).length; $$('.chip', el).forEach(c => c.onclick = () => { if (c.getAttribute('aria-pressed') === 'false' && sel() >= 3) return; c.setAttribute('aria-pressed', c.getAttribute('aria-pressed') === 'false'); const ok = sel() === 3; $('#go', el).disabled = !ok; $('#go', el).style.opacity = ok ? 1 : .4; });
-    $('#go', el).onclick = () => { S.temas = $$('.chip[aria-pressed=true]', el).map(c => c.textContent); save(); if (window.LV) return LV.temas(edit, $('#go', el)); if (edit) { go('perfil'); toast('Temas guardados'); return; } const p = store.get('pending'); if (p) { const b = B[p.id]; S.shore = S.shore.filter(x => x !== p.id); S.convs[p.id] = { stage: 0, when: 'Ahora', msgs: [{ f: 'them', v: b.v }, { f: 'me', v: p.url || 'answer-1', s: p.secs }] }; store.set('pending', null); save(); } store.set('onb', 1); track('temas_elegidos', { temas: S.temas }); go('mar'); toast(p ? 'Tu voz va en camino. Te avisamos cuando te responda.' : 'Bienvenido al mar.'); }; } }; };
+    $('#go', el).onclick = () => { S.temas = $$('.chip[aria-pressed=true]', el).map(c => c.textContent); save(); if (window.LV) return LV.temas(edit, $('#go', el)); if (edit) { go('perfil'); toast('Temas guardados'); return; } const p = store.get('pending'); if (p) { const b = B[p.id]; S.shore = S.shore.filter(x => x !== p.id); S.convs[p.id] = { stage: 0, when: 'Ahora', msgs: [{ f: 'them', v: b.v }, { f: 'me', v: p.url || 'answer-1', s: p.secs }] }; store.set('pending', null); save(); } store.set('onb', 1); track('temas_elegidos', { temas: S.temas }); go('mar'); toast(p ? 'Tu voz va en camino. Te avisamos cuando te responda.' : 'Ya estás en el mar. Abre la primera botella.'); }; } }; };
 
 // Entrar y recuperar contraseña.
 const EQ = [{ k: 'e', q: '¿Cuál es tu correo?', h: 'El mismo con el que creaste tu cuenta.', t: 'email', ac: 'email', ph: 'nombre@correo.com' }, { k: 'p', q: 'Tu contraseña.', h: '', t: 'password', ac: 'current-password', ph: '••••••' }];
@@ -459,9 +460,20 @@ R.mar = () => {
   const shore = [...S.shore].sort((a, b) => (B[b] && B[b].gold ? 1 : 0) - (B[a] && B[a].gold ? 1 : 0)), gtag = b => b.gold ? `Dorada · ${b.tag}` : b.tag;
   const reels = shore.map(id => ({ t: 'voz', id, b: B[id] })); const mode = store.get('marv', 'uno');
   // La pregunta de hoy va después de las tres primeras botellas, para que no quede al final de todo.
-  const hi = Math.min(3, reels.length); reels.splice(hi, 0, { t: 'hoy' }); if (S.mine) reels.push({ t: 'mine' });
+  let hi = Math.min(3, reels.length); reels.splice(hi, 0, { t: 'hoy' }); if (S.mine) reels.push({ t: 'mine' });
+  // La primera vez, una tarjeta dice en tres frases qué es Botella (la gente no lo entendía al presentarlo).
+  const como = !store.get('como') && reels.length > 1; if (como) { reels.unshift({ t: 'como' }); hi++; }
   const nv = S.shore.length, SHOWN = 10, more = Math.max(0, shore.length - SHOWN);
   const reel = (r, i) => {
+    if (r.t === 'como') return `<section class="reel como" style="--c:#7FD8C9" data-i="${i}">
+        <div class="cover"><ol class="como3" aria-label="Así funciona Botella">
+          <li><span class="cn">${I.play}</span><span><b>Escuchas</b> la voz de alguien que ama lo mismo que tú.</span></li>
+          <li><span class="cn">${I.mic}</span><span><b>Respondes</b> con tu voz, cuando quieras.</span></li>
+          <li><span class="cn">${I.phone}</span><span><b>Si conectan,</b> siguen hablando y pueden llamarse.</span></li></ol></div>
+        <div class="rtx"><h2 class="rq">Aquí la gente se conoce por lo que dice, no por cómo se ve.</h2>
+          <p class="rmeta">Los nombres aparecen solo cuando los dos quieren compartirlos.</p>
+          <div class="ract"><button class="btn rbtn" data-next>Escuchar la primera voz</button></div>
+          <p class="rhint">${I.chev}O desliza hacia arriba</p></div></section>`;
     if (r.t === 'voz') { const b = r.b, secs = (PK[b.v] || [12])[0];
       return `<section class="reel" style="--c:${b.c}" data-i="${i}">
         <div class="cover">${voiceBottle(b.c, PK[b.v] && PK[b.v][1], corkOf(b))}</div>
@@ -469,7 +481,7 @@ R.mar = () => {
           <h2 class="rq">${esc(b.q)}</h2>
           <p class="rmeta">Alguien que ama ${esc(b.theme)} · ${fmt(secs)}</p>
           <div class="ract"><button class="btn rbtn" data-open="${r.id}"><span class="pl">${I.play}</span>Escuchar</button></div>
-          ${i === 0 && reels.length > 1 ? `<p class="rhint">${I.chev}Desliza hacia arriba</p>` : ''}</div></section>`; }
+          ${i === 0 && !como && reels.length > 1 ? `<p class="rhint">${I.chev}Desliza hacia arriba</p>` : ''}</div></section>`; }
     if (r.t === 'hoy') return `<section class="reel" style="--c:#FFE7B0" data-i="${i}">
         <div class="cover moonc"><span class="bigmoon"></span></div>
         <div class="rtx"><span class="rtag"><i></i>Pregunta de hoy · para todos</span>
@@ -495,7 +507,7 @@ R.mar = () => {
       return all.map((x, i) => { const [px, py] = x.k === 'hoy' ? moonAt : spots[i], rot = [-14, 10, -6, 16, -10, 8, -4][i % 7];
         if (x.k === 'hoy') return `<button class="fb moon" style="--x:${px}%;--y:${py};--d:${i * -.7}s" data-k="hoy"><span class="art"><span class="mmoon"></span></span><span class="lbl"><i style="background:#FFE7B0"></i>Pregunta de hoy</span></button>`;
         if (x.k === 'mine') return `<button class="fb mine" style="--x:${px}%;--y:${py};--d:${i * -.7}s;--r:${rot}deg;--c:${tc(S.mine.tema)}" data-k="mine"><span class="rip" aria-hidden="true"></span><span class="art">${voiceBottle(tc(S.mine.tema))}</span><span class="lbl"><i></i>La tuya</span></button>`;
-        return `<button class="fb" style="--x:${px}%;--y:${py};--d:${i * -.7}s;--r:${rot}deg;--c:${x.b.c}" data-k="voz" data-id="${x.id}" data-i="${reels.findIndex(r => r.id === x.id)}"><span class="rip" aria-hidden="true"></span><span class="art">${voiceBottle(x.b.c, PK[x.b.v] && PK[x.b.v][1])}</span><span class="lbl"><i></i>${esc(gtag(x.b))}</span></button>`; }).join(''); })()}
+        return `<button class="fb" style="--x:${px}%;--y:${py};--d:${i * -.7}s;--r:${rot}deg;--c:${x.b.c}" data-k="voz" data-id="${x.id}" data-i="${reels.findIndex(r => r.id === x.id)}"><span class="rip" aria-hidden="true"></span><span class="art">${voiceBottle(x.b.c, PK[x.b.v] && PK[x.b.v][1])}</span><span class="lbl"><i></i>${esc(x.b.tag)}</span></button>`; }).join(''); })()}
     ${more ? `<button class="seamore" id="seamore">Ver las otras ${more}${I.chev}</button>` : ''}
   </div>
   <div class="feed" id="feed">${nv ? '' : `<section class="reel calm" style="--c:#7FD8C9"><div class="cover">${voiceBottle('#7FD8C9')}</div><div class="rtx"><h2 class="rq">Vienen más botellas en camino.</h2><p class="rmeta">Ya escuchaste todas las de ahora. Mientras llegan otras, lanza la tuya: llega a todas las personas que aman tu tema.</p><div class="ract"><button class="btn rbtn" data-go="lanzar">${I.mic}Grabar mi botella</button></div></div></section>`}${reels.map(reel).join('')}</div>
@@ -513,6 +525,7 @@ R.mar = () => {
       const id = b.dataset.id, x = B[id], i = +b.dataset.i, secs = (PK[x.v] || [12])[0];
       sheet(`<p class="rtag" style="--c:${x.c}"><i></i>${esc(gtag(x))} · ${esc(x.kind)}</p><h2 class="title mt2">${esc(x.q)}</h2><p class="sub mt1">Alguien que ama ${esc(x.theme)} · ${fmt(secs)}</p><div class="row-btns"><button class="btn btn-a" id="go"><span class="pl">${I.play}</span>Escuchar</button><button class="btn btn-q" id="one">Verla en grande</button></div>`, (s2, close) => { $('#go', s2).onclick = () => { close(); go('abrir', { id }); }; $('#one', s2).onclick = () => { close(); toReel(i); }; }); });
     rs[0] && rs[0].classList.add('on');
+    if (como) { const nx = $('[data-next]', el); nx && (nx.onclick = () => f.scrollTo({ top: f.clientHeight, behavior: 'smooth' })); f.addEventListener('scroll', () => { if (f.scrollTop > f.clientHeight * .5) store.set('como', 1); }, { passive: true }); }
     const sm = $('#seamore', el); if (sm) sm.onclick = () => sheet(`<h2 class="title">Las otras ${more} botellas</h2><p class="sub mt1">No caben en el dibujo, pero también te llegaron.</p>
       <div class="slist mt2">${shore.slice(SHOWN).map(id => { const x = B[id]; return `<button class="srow" style="--c:${x.c}" data-sid="${id}"><span class="rtag"><i></i>${esc(gtag(x))} · ${esc(x.kind)}</span><b>${esc(x.q)}</b><span class="sgo">${I.play}Escuchar</span></button>`; }).join('')}</div>`,
       (s2, close) => $$('[data-sid]', s2).forEach(r => r.onclick = () => { close(); go('abrir', { id: r.dataset.sid }); }));

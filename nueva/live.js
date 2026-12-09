@@ -333,7 +333,7 @@ window.LVsrc = () => {
         if (edit) { const { error } = await sb.from('profiles').update({ topics: S.temas }).eq('id', uid()); if (error) throw error; await loadMe(); go('perfil'); toast('Temas guardados'); return; }
         if (!uid()) return go('cuenta');
         const first = await createProfile(); track('temas_elegidos', { temas: S.temas });
-        await enter(first ? 'chat' : 'mar', first ? { id: first } : {}); toast(first ? 'Tu voz va en camino. Te avisamos cuando te responda.' : 'Bienvenido al mar.');
+        await enter(first ? 'chat' : 'mar', first ? { id: first } : {}); toast(first ? 'Tu voz va en camino. Te avisamos cuando te responda.' : 'Ya estás en el mar. Abre la primera botella.');
       } catch (e) { u(); fail(e); } },
     async login(email, pass, btn) { const u = busy(btn, 'Entrando…'); const { data, error } = await sb.auth.signInWithPassword({ email, password: pass }); if (error) { u(); return fail(error); } D.ses = data.session; try { await enter(); } catch (e) { u(); fail(e); } },
     async reset(email, btn) { const u = busy(btn, 'Enviando…'); const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname }); u(); if (error) return fail(error); go('entrar', { i: 1 }); toast('Listo. Revisa tu correo: ahí está el enlace.'); },

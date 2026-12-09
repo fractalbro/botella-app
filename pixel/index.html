@@ -37,6 +37,10 @@ svg.px,.px svg{shape-rendering:crispEdges;image-rendering:pixelated;image-render
 .view.full.on{display:flex;flex-direction:column;min-height:calc(100vh - var(--safe-t) - var(--safe-b) - 40px)}
 @supports (height:100svh){.view.full.on{min-height:calc(100svh - var(--safe-t) - var(--safe-b) - 40px)}}
 #v-bienvenida .sp{flex:0 0 24px}
+.wtop{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.link.toplink{margin:0;flex:none;padding:0 4px}
+/* pantallas bajas (iPhone SE): la isla manda; el título y el texto se ajustan para que quepa grande */
+@media (max-height:640px){#v-bienvenida .hx{font-size:30px}#v-bienvenida .wlong{display:none}#v-bienvenida .wsub{margin:8px 0 16px!important;font-size:15px!important}#v-bienvenida .sp{flex-basis:8px}#v-bienvenida .link{margin-top:4px}}
 
 /* ---------- bloques: borde grueso, bisel interno de pantalla CRT y sombra sólida ---------- */
 .box{background:var(--paper);border:3px solid var(--ink);box-shadow:inset 2px 2px 0 #fff,inset -2px -2px 0 #E6DAC0,4px 4px 0 var(--ink)}
@@ -944,16 +948,19 @@ const center = el => { const r = el.getBoundingClientRect(); return [r.left + r.
 /* ================= ENTRADA ================= */
 function renderBienvenida() {
   const deco = WB.map(b => ({ ...b }));
-  $('#v-bienvenida').innerHTML = `<div class="wm xl" aria-label="Botella">${[...'BOTELLA'].map((ch, i) => `<span style="animation-delay:${i * .12}s">${ch}</span>`).join('')}</div>
+  $('#v-bienvenida').innerHTML = `<div class="wtop"><div class="wm xl" aria-label="Botella">${[...'BOTELLA'].map((ch, i) => `<span style="animation-delay:${i * .12}s">${ch}</span>`).join('')}</div><button class="link toplink" data-go="entrar">Ya tengo cuenta</button></div>
     <div class="hero"><div class="stage">${scene()}${bottlesOn(deco, { deco: 1 })}</div></div>
     <div class="sp"></div>
     <h1 class="hx">Aquí la gente te escucha antes de verte.</h1>
-    <p class="mute" style="margin:12px 0 24px;font-size:16px;max-width:34ch">Graba algo que quieras contar o preguntar. Tu voz llega a gente que ama lo mismo que tú, y alguien responde.</p>
-    <button class="push btn blue" id="first">Abrir mi primera botella</button>
-    <button class="link" data-go="entrar">Ya tengo cuenta</button>`;
+    <p class="mute wsub" style="margin:12px 0 24px;font-size:16px;max-width:34ch"><span class="wlong">Graba algo que quieras contar o preguntar. </span>Tu voz llega a gente que ama lo mismo que tú, y alguien responde.</p>
+    <button class="push btn blue" id="mk">Crear mi cuenta</button>
+    <button class="link" id="first">Escuchar una botella primero</button>`;
   fitHero();
+  $('#mk').onclick = () => { ev('cuenta_directa'); newAccount(); };
   $('#first').onclick = () => ev('destapo') || uncork(WB[0], tap => go('primera', { i: 0, auto: tap }), 'Alguien que ama el cine te dejó una botella');
 }
+// crear la cuenta sin pasar por la botella de ejemplo: no arrastra una respuesta guardada de antes
+const newAccount = () => { R.pend = null; store.set('pend', null); try { localStorage.removeItem('bp.pendurl'); } catch (e) {} go('cuenta', { i: 0 }); };
 const QCODE = { k: 'codigo', q: 'Tu código de invitación', ph: 'BOTELLA-01', h: 'Por ahora se entra con invitación. Te lo pasa quien te invitó.', type: 'text', ac: 'off' };
 const QS = [
   { k: 'nombre', q: '¿Cómo te llamas?', ph: 'Tu nombre', h: 'Nadie lo ve hasta que los dos decidan compartirlo.', type: 'text', ac: 'given-name' },
@@ -1064,7 +1071,7 @@ function bindVoices(v, onDone) {
 function renderPrimera({ i = 0, auto } = {}) {
   const b = WB[i % WB.length], C = CAT[b.cat], v = $('#v-primera'), q = s => v.querySelector(s);
   v.setAttribute('style', cvars(C));
-  v.innerHTML = `${topbar('bienvenida', 'Tu primera botella')}
+  v.innerHTML = `${topbar('bienvenida', '', '', '<button class="link toplink" id="mk2">Crear mi cuenta</button>')}
     <div class="firstb pop"><span class="fbot">${bottle(b.cat, false, true)}</span></div>
     <div class="box player" style="margin-top:0"><div class="row"><span class="badge">${ico(b.cat === 'amor' ? 'heart' : 'star', C.on)}${C.n}</span><span class="sp"></span><span class="from">${esc(b.who)}</span></div>
       <p class="q">${qq(b.q)}</p>
@@ -1077,6 +1084,7 @@ function renderPrimera({ i = 0, auto } = {}) {
   const btn = q('#fp');
   btn.onclick = () => { if (playing) { stop(); btn.innerHTML = ico('play', C.on); return; } btn.innerHTML = ico('pause', C.on); play(b, (p, cur) => { q('#fw').innerHTML = wave(b.wv, C.c, p, 9, true, C.h); q('#ft').textContent = mmss(cur); }, () => { ev('escucho_primera'); btn.innerHTML = ico('play', C.on); q('#fw').innerHTML = wave(b.wv, C.c, 1); }); };
   q('#fr').onclick = () => go('lanzar', { reply: b, onb: 1, i });
+  q('#mk2').onclick = () => { stop(); ev('cuenta_desde_ejemplo'); newAccount(); };
   if (auto) setTimeout(() => { if (cur === 'primera' && !playing) btn.click(); }, RM ? 0 : 320);
   q('#fd').onclick = () => { stop(); const el = q('.fbot'); el.classList.add('away'); pop(420); setTimeout(() => { burst(...center(el), ['#fff', '#BDEBFA', '#63C4F2', C.c], 30); toast('Volvió al mar. Llega otra.', C.c); go('primera', { i: i + 1 }); }, RM ? 0 : 420); };
 }
@@ -1127,9 +1135,9 @@ function renderTemas({ edit } = {}) {
       if (LIVE) { const undo = busyBtn(v.querySelector('#tn'), edit ? 'Guardando…' : 'Preparando tu playa…');
         try { if (edit) { const { error } = await sb.from('profiles').update({ topics: S.temas.map(T2S) }).eq('id', uid()); if (error) throw error; if (R.me) R.me.topics = S.temas.map(T2S); go('tu'); toast('Temas guardados'); return; }
           if (!uid()) { undo(); go('cuenta', { i: 0 }); return; }
-          const first = await createProfile(); await enter(first ? 'chat' : 'playa', first ? { id: first } : {}); setTimeout(() => toast(first ? 'Tu respuesta llegó. Te va a contestar con su voz.' : 'Ya estás en la playa.', '#368DDB'), 600);
+          const first = await createProfile(); await enter(first ? 'chat' : 'playa', first ? { id: first } : {}); setTimeout(() => toast(first ? 'Tu respuesta llegó. Te va a contestar con su voz.' : 'Ya estás en la playa. Abre la primera botella.', '#368DDB'), 600);
         } catch (e) { undo(); toast(errMsg(e), '#D63434'); } return; }
-      if (edit) { go('tu'); toast('Temas guardados'); return; } const pend = store.get('pend', null); store.set('onb', true); store.set('pend', null); go('playa'); setTimeout(() => toast(pend ? 'Tu respuesta va en camino. Te avisamos cuando conteste.' : 'Bienvenida a la playa.', '#368DDB'), 500); };
+      if (edit) { go('tu'); toast('Temas guardados'); return; } const pend = store.get('pend', null); store.set('onb', true); store.set('pend', null); go('playa'); setTimeout(() => toast(pend ? 'Tu respuesta va en camino. Te avisamos cuando conteste.' : 'Ya estás en la playa. Abre la primera botella.', '#368DDB'), 500); };
   };
   draw();
 }
@@ -1145,7 +1153,8 @@ function renderEntrar() {
     <span class="row" style="justify-content:space-between"><button class="link" style="margin:8px 0 0;text-align:left" data-go="olvide">Olvidé mi contraseña</button><button class="link" style="margin:8px 0 0" id="eye2" type="button">Mostrar</button></span>
     <div class="sp" style="min-height:32px"></div>
     <button class="push btn blue" id="en" disabled>Entrar</button>
-    <button class="link" data-go="bienvenida">Todavía no tengo cuenta</button>`;
+    <button class="link" id="nw">Todavía no tengo cuenta</button>`;
+  q('#nw').onclick = () => newAccount();
   const ok = () => /.+@.+\..+/.test(q('#ec').value) && q('#ep').value.length >= 6;
   q('#ec').oninput = q('#ep').oninput = () => q('#en').disabled = !ok();
   q('#eye2').onclick = () => { const f = q('#ep'), sh = f.type === 'password'; f.type = sh ? 'text' : 'password'; q('#eye2').textContent = sh ? 'Ocultar' : 'Mostrar'; };
@@ -1758,7 +1767,7 @@ addEventListener('resize', () => { fitShore(); fitHero(); });
 function fitHero() {
   const v = $('#v-bienvenida'), h = v && v.querySelector('.hero'); if (!h || cur !== 'bienvenida') return;
   let rest = 0; for (let n = h.nextElementSibling; n; n = n.nextElementSibling) { const cs = getComputedStyle(n); rest += n.offsetHeight + parseFloat(cs.marginTop) + parseFloat(cs.marginBottom); }
-  h.style.height = Math.max(200, Math.min(520, innerHeight - (h.getBoundingClientRect().top + scrollY) - rest - 32)) + 'px';
+  h.style.height = Math.max(innerHeight < 640 ? 120 : 200, Math.min(520, innerHeight - (h.getBoundingClientRect().top + scrollY) - rest - 32)) + 'px';
 }
 function renderMar(p = {}) {
   if (p.v) S.marV = p.v; const mv = S.marV || 'mapa', v = $('#v-mar');
