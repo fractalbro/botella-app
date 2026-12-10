@@ -1,12 +1,10 @@
 # Genera las voces de las personas de ejemplo con MAI-Voice-2.1 de Microsoft y las sube a la misma rama.
 # Necesita UNO de estos secretos del repositorio (Settings > Secrets and variables > Actions):
 #   AZURE_SPEECH_KEY (+ la variable o secreto AZURE_SPEECH_REGION, ej. eastus)  o  AI_GATEWAY_API_KEY (Vercel).
-# Sin secreto, usa las voces gratis del lector de Edge. Se corre al cambiar seed/src/ en una rama claude/** o a mano desde Actions.
+# Sin secreto, usa las voces gratis del lector de Edge. Se corre a mano desde Actions.
 name: Voces de ejemplo (Microsoft)
 on:
-  push:
-    branches: ['claude/**']
-    paths: [seed/src/personas.json, seed/src/make_voices_mai.py, seed/src/voces.txt, .github/workflows/voces.yml]
+  # Solo a mano (Actions > Voces de ejemplo > Run workflow): al crear ramas nuevas se volvía a correr sola.
   workflow_dispatch:
 permissions:
   contents: write
