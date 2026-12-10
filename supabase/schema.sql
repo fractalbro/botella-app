@@ -442,17 +442,17 @@ begin
         and not exists (select 1 from convos c where c.bottle_id = b.id and c.b = me.id)
       order by b.created_at desc limit 3
       on conflict do nothing;
-    -- Mientras somos pocos, las botellas de ejemplo acompañan: tres al llegar y luego hasta dos con cada marea de las 21:00.
-    fresh := case when me.sample_fill is null then 3 when me.sample_fill < next_tide(now()) - interval '1 day' then 2 else 0 end;
+    -- Mientras somos pocos, las botellas de ejemplo acompañan: cada vez que abres el Mar se rellena hasta 6 botellas esperando.
+    fresh := 6;
     -- Cuando ya hay bastante gente real lanzando botellas, el mar solo trae voces reales.
     if (select count(*) from bottles b join profiles o on o.id = b.owner where not o.is_sample and b.created_at > now() - interval '1 day') >= 30 then fresh := 0; end if;
     if fresh > 0 then
-      room := least(fresh, greatest(0, 4 - (select count(*) from deliveries d where d.to_id = me.id and d.status in ('waiting','opened'))::int));
+      room := least(fresh, greatest(0, 6 - (select count(*) from deliveries d where d.to_id = me.id and d.status in ('waiting','opened'))::int));
       for r in
         select b.id, d.id as old from bottles b join profiles o on o.id = b.owner
           left join deliveries d on d.bottle_id = b.id and d.to_id = me.id
         where o.is_sample and not b.hidden and not blocked(b.owner, me.id)
-          and (d.id is null or (d.status in ('drifted','returned') and d.created_at < now() - interval '6 days'))
+          and (d.id is null or (d.status in ('drifted','returned') and d.created_at < now() - interval '2 days'))
           and not exists (select 1 from convos c where c.bottle_id = b.id and c.b = me.id)
         order by (d.id is null) desc, cardinality(array(select unnest(o.topics) intersect select unnest(me.topics))) desc, random()
         limit room

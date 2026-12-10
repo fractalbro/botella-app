@@ -234,9 +234,14 @@ select pg_temp.as_user('00000000-0000-0000-0000-000000000007');
 select pg_temp.ok((select bottles from tide()) = 23, 'Capitán: 3 botellas al día y no se pierden las compradas');
 select launch_bottle('Historia', null, '00000000-0000-0000-0000-000000000007/l2.m4a', 6);
 select pg_temp.ok((select glass from bottles where voice like '%/l2.m4a') = 'ambar', 'la botella sale en mi vidrio');
--- marea
+-- marea (el Mar ya trae hasta 6 de ejemplo, que pueden incluir las destacadas: se devuelven para probar tomarlas desde la marea)
+reset role;
+delete from deliveries d using bottles b, profiles p where d.bottle_id = b.id and p.id = b.owner and b.featured and p.is_sample and d.to_id = '00000000-0000-0000-0000-000000000007' and not exists (select 1 from convos c where c.bottle_id = b.id and c.b = d.to_id);
+set role authenticated;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000007');
 select pg_temp.ok((select count(*) from marea() where sample) >= 2, 'la marea trae botellas destacadas');
-select pg_temp.ok(marea_take((select bottle from marea() where taken is null and not mine limit 1)) is not null, 'abrir una de la marea la trae a mi orilla');
+select pg_temp.ok(marea_take((select m.bottle from marea() m where m.taken is null and not m.mine and not exists (select 1 from convos c where c.bottle_id = m.bottle and c.b = auth.uid()) limit 1)) is not null, 'abrir una de la marea la trae a mi orilla');
+select pg_temp.ok((select id from tide()) is not null and (select count(*) from deliveries where to_id = auth.uid() and status in ('waiting','opened')) >= 6, 'el Mar se rellena hasta 6 botellas esperando');
 -- salidas
 select pg_temp.ok((select count(*) from outings_list()) = 3, 'hay salidas de ejemplo');
 select pg_temp.ok((select bool_and(starts_at > now()) from outings_list()), 'las salidas de ejemplo siempre están por venir');

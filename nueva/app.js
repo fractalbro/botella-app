@@ -128,7 +128,7 @@ document.addEventListener('click', e => {
   const p = e.target.closest('.player'); if (!p) return;
   if (curP === p) { stopAudio(); return; }
   stopAudio(); curP = p; p.querySelector('.pb').innerHTML = I.pause; const s = +p.dataset.s; const v = p.dataset.v;
-  const src = /^(blob:|idb:|https?:|\/)/.test(v) ? v : (PK[v] && (!v.startsWith('answer') || p.dataset.r) ? `v/${v}.mp3` : null);
+  const src = /^(blob:|idb:|https?:|\/)/.test(v) ? v : (PK[v] && (!v.startsWith('answer') || p.dataset.r) ? `v/${v}.mp3?v=2` : null);
   const fake = () => { if (curP !== p || fakeT) return; let t = 0; fakeT = setInterval(() => { t += .1; paint(p, t / s); p.querySelector('.t').textContent = fmt(t); if (t >= s) stopAudio(); }, 100); };
   const real = src && src.startsWith('idb:') ? AUD.now(src) : src;
   if (src && !real && !window.__noAudio) AUD.url(src).then(u => { if (curP !== p) return; if (!u) return fake(); audio.src = u; audio.play().catch(fake); });
@@ -834,7 +834,7 @@ R.llamada = ({ id = 'leo' }) => { const b = B[id]; return { cls: 'call clear', h
   <div class="voiceorb"></div>
   <div class="cctl"><button class="cbt" id="mute" aria-pressed="false"><span>${I.micoff}</span>Silenciar</button><button class="hang" id="h" aria-label="Colgar">${I.phone}</button><button class="cbt" id="spk" aria-pressed="false"><span>${I.speaker}</span>Altavoz</button></div>
   <p class="cap csafe">${I.lock}Solo voz. Tu número no se comparte.</p>`,
-  bind(el) { let t = 0, iv; setTimeout(() => { audio.src = `v/${id}-call.mp3`; audio.play().catch(() => {}); iv = setInterval(() => { t++; const c = $('#ct', el); c && (c.textContent = fmt(t)); }, 1000); }, 1200);
+  bind(el) { let t = 0, iv; setTimeout(() => { audio.src = `v/${id}-call.mp3?v=2`; audio.play().catch(() => {}); iv = setInterval(() => { t++; const c = $('#ct', el); c && (c.textContent = fmt(t)); }, 1000); }, 1200);
     $$('.cbt', el).forEach(bt => bt.onclick = () => { const on = bt.getAttribute('aria-pressed') !== 'true'; bt.setAttribute('aria-pressed', on); navigator.vibrate && navigator.vibrate(6); if (bt.id === 'mute') { el.classList.toggle('muted', on); toast(on ? 'Silenciado. No te escucha.' : 'Te escucha de nuevo.'); } });
     $('#h', el).onclick = () => { clearInterval(iv); audio.pause(); const c = S.convs[id]; c.stage = 2; c.msgs.push({ f: 'sys', t: `Llamada · ${fmt(Math.max(t, 1))}` }); save(); go('chat', { id }); }; } }; };
 
