@@ -640,6 +640,8 @@ details.fin summary::-webkit-details-marker{display:none}
 details.fin .card{opacity:.7}
 </style>
 <link rel="stylesheet" href="agencia.css">
+<link rel="stylesheet" href="motion.css">
+<link rel="stylesheet" href="entrada.css">
 </head>
 <body>
 <div class="loader" id="loader" aria-label="Cargando"><div class="lw"><span class="lb" id="lb"></span><span class="lwave" id="lwv"></span><span class="k">Buscando botellas</span></div></div>
@@ -925,9 +927,11 @@ function burst(cx, cy, cols, n = 44) {
   for (let i = 0; i < n; i++) { const a = Math.random() * Math.PI * 2, sp = 1.2 + Math.random() * 3.4; parts.push({ x: cx / PX, y: cy / PX, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 2.4, c: cols[i % cols.length], t: 0, life: 14 + Math.random() * 10, star: i % 7 === 0 }); }
   loop();
 }
+let tapAt = null; document.addEventListener('pointerdown', e => { tapAt = [e.clientX / PX / 6, e.clientY / PX / 6, performance.now()]; }, true);
 function wipe(mid) {
   if (RM) { mid(); return; }
-  const cols = Math.ceil(fx.width / 6), rows = Math.ceil(fx.height / 6), cells = []; for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) cells.push([x, y, Math.random() * .6 + (y / rows) * .4]);
+  // Origen: si acabas de tocar algo, los píxeles se encienden desde ese punto hacia afuera; si no, de arriba hacia abajo como antes.
+  const cols = Math.ceil(fx.width / 6), rows = Math.ceil(fx.height / 6), cells = [], o = tapAt && performance.now() - tapAt[2] < 900 ? tapAt : null, far = Math.hypot(cols, rows); for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) cells.push([x, y, o ? Math.min(.98, Math.hypot(x - o[0], y - o[1]) / far * 1.25 * .8 + Math.random() * .2) : Math.random() * .6 + (y / rows) * .4]);
   wipeSt = { cells, t: 0, mid, done: false }; loop();
 }
 function loop() { if (!raf) { last = performance.now(); acc = 66; raf = requestAnimationFrame(frame); } }
@@ -943,6 +947,10 @@ function frame(now) {
   }
   if (parts.length || wipeSt) raf = requestAnimationFrame(frame); else { raf = 0; g.clearRect(0, 0, fx.width, fx.height); }
 }
+// Números que ruedan: cada cifra gira en su columna a saltos, como un marcador de arcade.
+function roll(el, n, ms = 360) { const txt = String(n); if (RM) { el.textContent = txt; return; }
+  if (!el.classList.contains('odo') || el.dataset.len !== String(txt.length)) { el.classList.add('odo'); el.dataset.len = txt.length; el.innerHTML = [...txt].map(() => `<span class="od" aria-hidden="true"><span>${[...'0123456789'].map(d => `<i>${d}</i>`).join('')}</span></span>`).join(''); }
+  el.setAttribute('aria-label', txt); const cols = el.querySelectorAll('.od>span'), L = txt.length; [...txt].forEach((d, i) => { const c = cols[i]; c.style.transitionDuration = ms + 'ms'; c.style.transitionDelay = ((L - 1 - i) * 50) + 'ms'; c.style.transform = `translateY(${-d * 10}%)`; }); }
 const center = el => { const r = el.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
 
 /* ================= ENTRADA ================= */
@@ -970,12 +978,13 @@ const QS = [
 ];
 const pendBanner = () => store.get('pend', null) ? `<div class="banner box" style="${cvars(CAT[store.get('pend').cat])}"><span class="tile">${bottle(store.get('pend').cat)}</span><span><b>Tu respuesta está guardada.</b><small>Crea tu cuenta y la enviamos.</small></span></div>` : '';
 function renderCuenta({ i = 0 } = {}) {
+  S.ci = i;
   const QL = LIVE && !store.get('codeok', false) ? [QCODE, ...QS] : QS;
   if (i >= QL.length) i = QL.length - 1;
   const Q = QL[i], val = Q.type === 'password' ? (R.pass || '') : store.get('c.' + Q.k, Q.k === 'codigo' ? store.get('code', '') : ''), n = QL.length;
   const v = $('#v-cuenta'), q = s => v.querySelector(s);
   let okBox = store.get('c.normas', false);
-  v.innerHTML = `<div class="top"><button class="push sq" id="cb" aria-label="Volver">${ico('back')}</button><span class="steps" role="img" aria-label="Paso ${i + 1} de ${n}">${QL.map((_, j) => `<i class="${j <= i ? 'on' : ''}"></i>`).join('')}</span><span class="k mute3">${i + 1}/${n}</span></div>
+  v.innerHTML = `<div class="top"><button class="push sq" id="cb" aria-label="Volver">${ico('back')}</button><span class="steps" role="img" aria-label="Paso ${i + 1} de ${n}">${QL.map((_, j) => `<i class="${j <= i ? 'on' : ''}${j === i ? ' now' : ''}"></i>`).join('')}</span><span class="k mute3">${i + 1}/${n}</span></div>
     ${i === 0 ? pendBanner() : ''}
     <div class="ask pop" ${i === 0 && store.get('pend', null) ? 'style="margin-top:32px"' : ''}><h1 class="hx">${Q.q}</h1>
     <input class="field${Q.type === 'email' ? ' em' : ''}" id="fi" type="${Q.type}" inputmode="${Q.type === 'number' ? 'numeric' : Q.type === 'email' ? 'email' : 'text'}" autocomplete="${Q.ac}" ${Q.k === 'codigo' ? 'autocapitalize="characters" spellcheck="false"' : ''} placeholder="${Q.ph}" value="${esc(val)}" aria-label="${Q.q}">
@@ -1343,9 +1352,10 @@ function renderLanzar(p = {}) {
     el.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fling(0, -1.6); } });
     fling = (vx, vy) => {
       if (flying) return; flying = true; const h = $('.hint'); if (h) h.style.visibility = 'hidden';
-      const x0 = pos.x, y0 = pos.y, VX = vx * 600, VY = Math.min(-900, vy * 700), t0 = performance.now(), Gr = 1600;
-      const fl = now => { const t = (now - t0) / 1000; const x = x0 + VX * t * .6, y = y0 + VY * t + Gr * t * t * .5, s = Math.max(.25, 1 - t * 1.1); el.style.transform = `translate(${x}px,${y}px) rotate(${t * 720}deg) scale(${s})`; if (t < .62 && !RM) requestAnimationFrame(fl); else { run = false; launch(cat); } };
-      pop(500); requestAnimationFrame(fl);
+      const x0 = pos.x, y0 = pos.y, VX = vx * 600, VY = Math.min(-900, vy * 700), Gr = 1600; let t0 = 0;
+      const fl = now => { if (!t0) t0 = now; const t = (now - t0) / 1000; const x = x0 + VX * t * .6, y = y0 + VY * t + Gr * t * t * .5, s = Math.max(.25, 1 - t * 1.1); el.style.transform = `translate(${x}px,${y}px) rotate(${t * 720}deg) scale(${s})`; if (t < .62 && !RM) requestAnimationFrame(fl); else { run = false; launch(cat); } };
+      pop(500); if (RM) { requestAnimationFrame(fl); return; }
+      el.style.transition = 'transform 90ms steps(3)'; el.style.transform = `translate(${x0}px,${y0 + 6}px) scale(1.18,.82)`; setTimeout(() => { el.style.transition = ''; requestAnimationFrame(fl); }, 90);
     };
   }
   draw();
@@ -1367,14 +1377,16 @@ function renderLanzada({ cat = store.get('lastcat', 'amor') } = {}) {
   v.innerHTML = `<div class="beach box"><div class="stage">${scene()}<span class="drop" id="drop" style="--x:${X / 112 * 100}%;--y:${Y / 84 * 100}%">${bottle(cat)}</span></div></div>
     <span class="k mute">Tu botella ya está en el mar</span>
     <div class="big" id="cnt" style="margin:16px 0 8px">0</div>
-    <p class="h2" id="cntl">personas ya la recibieron</p>
+    <p class="h2 seek" id="cntl">Buscando personas que aman lo mismo que tú…</p>
     <div class="life box" id="rl" style="margin:16px auto 0">${life(0)}</div>
     <p class="mute" style="max-width:30ch;margin:16px auto 32px">Sigue llegando a más gente que ama lo mismo que tú, hasta que alguien te responda.</p>
     <button class="push btn blue" data-go="playa">Mientras, escucha una botella</button>
     <button class="push card dockc" data-go="muelle" style="text-align:left"><span class="tile">${ico('dock', INK)}</span><span class="tx"><b id="lzl">${quedan(S.left)}</b><small>Cada vez que respondes una botella, ganas otra</small></span>${ico('chev', INK)}</button>`;
   setTimeout(() => { const d = $('#drop'); if (!d) return; const [x, y] = center(d); pop(420); burst(x, y + 8, ['#fff', '#BDEBFA', '#63C4F2', C.c, C.h], 48); d.classList.add('bob'); }, RM ? 0 : 760);
   let n = 0, target = S.base || 12; if (LIVE) { target = 0; const pr = R.launching; R.launching = null; if (pr) pr.then(x => { target = x || 0; const l = $('#lzl'); if (l) l.textContent = quedan(S.left); }).catch(e => { toast(errMsg(e, 'Tu botella no salió. Intenta otra vez.'), '#D63434'); setTimeout(() => go('lanzar'), 900); }); }
-  const t = setInterval(() => { const c = $('#cnt'); if (!c || cur !== 'lanzada') return clearInterval(t); n = n < target ? Math.min(target, n + Math.ceil((target - n) / 8)) : n + (!LIVE && Math.random() < .3 ? 1 : 0); c.textContent = n; const cl = $('#cntl'); if (cl) cl.textContent = n === 1 ? 'persona ya la recibió' : 'personas ya la recibieron'; $('#rl').innerHTML = life(.12 + .6 * Math.min(1, n / (LIVE ? Math.max(1, target) : 160))); if (!LIVE && n === target && S.mine[0]) { S.mine[0].reach = target; store.set('mine', S.mine); } }, 120);
+  // Ilusión de trabajo: mientras la botella cae y se buscan personas, el texto lo dice; cuando llegan, el número rueda.
+  const t0 = performance.now() + (RM ? 0 : 1100); roll($('#cnt'), 0, 0);
+  const t = setInterval(() => { const c = $('#cnt'); if (!c || cur !== 'lanzada') return clearInterval(t); if (performance.now() < t0) return; const was = n; n = n < target ? Math.min(target, n + Math.ceil((target - n) / 8)) : n + (!LIVE && Math.random() < .3 ? 1 : 0); if (n !== was) roll(c, n); const cl = $('#cntl'); if (cl && n > 0) { if (cl.classList.contains('seek')) { cl.classList.remove('seek'); c.classList.add('found'); } cl.textContent = n === 1 ? 'persona ya la recibió' : 'personas ya la recibieron'; } $('#rl').innerHTML = life(.12 + .6 * Math.min(1, n / (LIVE ? Math.max(1, target) : 160))); if (!LIVE && n === target && S.mine[0]) { S.mine[0].reach = target; store.set('mine', S.mine); } }, 120);
 }
 
 /* ================= INVENTARIO ================= */
@@ -1392,7 +1404,7 @@ function renderBotellas() {
     <div class="sec"><span class="h2">Las que mandaste</span></div>
     <div class="cards">${S.mine.length ? '' : '<div class="box empty"><b>Todavía no lanzas ninguna.</b><small>Toca Lanzar, graba lo que quieras contar y llega a gente que ama lo mismo que tú.</small></div>'}${S.mine.map((m, i) => { const C = CAT[m.cat]; return `<button class="card push" style="--c:${C.c};--on:${C.on}" data-m="${i}"><span class="tile">${bottle(m.cat, false, false, corkOf(m))}</span><span class="tx"><b>${esc(m.q)}</b><small>${m.ans ? `${m.ans === 1 ? '1 respuesta' : m.ans + ' respuestas'} · ` : ''}${(m.opened || 0) === 1 ? '1 persona la escuchó' : `${m.opened || 0} personas la escucharon`}</small><small class="k mute3" style="font-size:13px">${m.nuevo ? 'Respuesta nueva' : m.ans ? 'Ya te respondieron · dejó de viajar' : 'Viajando hasta que alguien responda'}</small></span>${m.nuevo ? '<span class="new">Nueva</span>' : ''}</button>`; }).join('')}</div>
     <div class="sec"><span class="h2">En números</span></div>
-    <div class="stats box"><div><span class="num">${S.mine.length}</span><small>${S.mine.length === 1 ? 'botella lanzada' : 'botellas lanzadas'}</small></div><div><span class="num">${tot}</span><small>${tot === 1 ? 'persona las escuchó' : 'personas las escucharon'}</small></div><div><span class="num">${ans}</span><small>${ans === 1 ? 'respuesta' : 'respuestas'}</small></div></div>
+    <div class="stats box"><div><span class="num" data-n="${S.mine.length}">${S.mine.length}</span><small>${S.mine.length === 1 ? 'botella lanzada' : 'botellas lanzadas'}</small></div><div><span class="num" data-n="${tot}">${tot}</span><small>${tot === 1 ? 'persona las escuchó' : 'personas las escucharon'}</small></div><div><span class="num" data-n="${ans}">${ans}</span><small>${ans === 1 ? 'respuesta' : 'respuestas'}</small></div></div>
     <button class="push muellehero" data-go="muelle" style="margin-top:24px"><span class="mh-art" aria-hidden="true">${[null, 'far', 'tide', 'gift'].map(k => `<span>${bottle(t0, false, false, k)}</span>`).join('')}</span><span class="mh-tx"><span class="k">Muelle</span><b>Cómo conseguir más botellas</b><span class="mh-how">${[[null, 'Normales', 'Una cada día y otra por cada botella que respondes.'], ['far', 'Llegan lejos', 'Al terminar tu primer día y a los 10 días seguidos.'], ['tide', 'Doradas', 'A los 2 días seguidos y cada lunes, si esa semana respondiste a alguien.'], ['gift', 'De regalo', 'A los 5 y a los 21 días seguidos.']].map(([k, t, d]) => `<span class="mh-r"><span class="mh-b">${bottle(t0, false, false, k)}</span><span><b>${t}</b><small>${d}</small></span></span>`).join('')}</span></span><span class="push btn sm mh-go" aria-hidden="true">Ver el Muelle</span></button>`;
   document.querySelectorAll('[data-m]').forEach(el => el.onclick = () => {
     const m = S.mine[+el.dataset.m], C = CAT[m.cat];
@@ -1425,18 +1437,18 @@ function renderVoces() {
 }
 function renderChat({ id = 'leo' } = {}) {
   if (LIVE) return renderChatLive({ id });
-  const c = (CONV.find(x => x.id === id) || CONV[0] || NOC), C = CAT[c.cat], b = BOT.find(x => x.id === id) || BOT[0];
+  S.chatId = id; const c = (CONV.find(x => x.id === id) || CONV[0] || NOC), C = CAT[c.cat], b = BOT.find(x => x.id === id) || BOT[0];
   const v = $('#v-chat'), q = s => v.querySelector(s); v.setAttribute('style', cvars(C));
   const nm = store.get('nm.' + id, c.st >= 2 ? 2 : 0), plan = store.get('plan.' + id, c.st >= 4 ? 'Mañana a las 6:00 p. m. · Malecón de Miraflores' : null);
   const me = store.get('c.nombre', 'Tú');
   const msgs = [{ me: 0, v: b.v, t: b.t, w: b.wv }, { me: 1, v: 'answer-2', t: 12, w: W(11) }, { me: 0, v: 'leo-reply', t: 9, w: W(12) }];
   const names = nm === 2 ? `<div class="reveal box pop"><span class="k" style="color:var(--k)">Ya saben sus nombres</span><b>${esc(c.name)} y ${esc(me)}</b></div>`
-    : nm === 1 ? `<div class="ncard box"><b>Le avisamos que quieres decir tu nombre.</b><small>Si también quiere, se muestran los dos al mismo tiempo.</small><button class="link" id="sim" style="margin:8px 0 0;text-align:left;height:32px;line-height:32px">Ver cómo queda cuando acepte</button></div>`
+    : nm === 1 ? `<div class="ncard box"><b>Le avisamos que quieres decir tu nombre.</b><small>Si también quiere, se muestran los dos al mismo tiempo.</small><button class="link" id="sim" style="margin:8px 0 0;text-align:left;height:44px;line-height:44px">Ver cómo queda cuando acepte</button></div>`
     : `<div class="ncard box"><b>¿Se dicen sus nombres?</b><small>Cada uno decide. Solo se muestran si los dos dicen que sí.</small><button class="push btn" id="nmb" style="margin-top:12px;height:48px;font-size:15px">Quiero decir mi nombre</button></div>`;
   const planH = plan ? `<div class="plan box pop"><span class="tile" style="width:44px;height:44px">${ico('pin', INK)}</span><span class="tx"><span class="k" style="color:var(--k)">Plan</span><b>${esc(plan)}</b></span></div>`
     : nm === 2 ? `<button class="push card" data-go="plan" data-p='{"id":"${id}"}'><span class="tile">${ico('pin', INK)}</span><span class="tx"><b>Proponer un plan</b><small>Un lugar público, un día y una hora</small></span>${ico('chev', INK)}</button>` : '';
   v.innerHTML = `<div class="chead"><button class="push sq" data-go="voces" aria-label="Volver">${ico('back')}</button><div style="flex:1"><b>${esc(nm === 2 ? c.name : c.who)}</b><small>${nm === 2 ? 'Ya saben sus nombres' : 'Nombres ocultos por ahora'}</small></div><button class="push sq" id="call" aria-label="Llamar">${ico('phone')}</button><button class="push sq" data-go="reportar" data-p='{"id":"${id}"}' aria-label="Reportar o bloquear">${ico('more')}</button></div>
-    <div class="box" style="padding:16px"><span class="badge">${C.n}</span><p class="q" style="font-size:16px;margin:12px 0">${qq(b.q)}</p>${pathH(Math.max(c.st, nm === 2 ? 2 : 1, plan ? 4 : 0))}</div>
+    <div class="box qbox" style="padding:16px"><span class="badge">${C.n}</span><p class="q" style="font-size:16px;margin:12px 0">${qq(b.q)}</p>${pathH(Math.max(c.st, nm === 2 ? 2 : 1, plan ? 4 : 0))}</div>
     <div class="thread" id="th">${msgs.map((m, i) => bubble(m, i, C)).join('')}${names}${planH}</div>
     ${presAsk(msgs, id)}<div class="dock"><span class="hint2 box">Responde con tu voz</span><button class="push sq mic" style="width:64px;height:64px" id="cmic" aria-label="Grabar">${ico('mic', C.on, C.c)}</button></div>`;
   v._msgs = msgs;
@@ -1835,7 +1847,7 @@ const AVISOS = [
   { id: 'a7', ic: 'star', cat: 'cine', t: 'Llevas 4 días seguidos grabando', d: 'Con 5 días te regalamos una botella de regalo', ago: 'Ayer', go: 'racha', p: {} }
 ];
 const unread = () => AVISOS.filter(a => !store.get('read', []).includes(a.id)).length;
-const bellBtn = () => { const n = unread(); return `<button class="push sq bell" data-go="avisos" aria-label="Avisos${n ? ', ' + n + ' sin leer' : ''}">${ico('bell', INK)}${n ? `<span class="nb2">${n}</span>` : ''}</button>`; };
+let bellN = -1; const bellBtn = () => { const n = unread(), up = bellN >= 0 && n > bellN; bellN = n; if (up && !RM) setTimeout(() => { const b = $('.bell'); if (b) { b.classList.remove('jolt'); void b.offsetWidth; b.classList.add('jolt'); } }, 60); return `<button class="push sq bell" data-go="avisos" aria-label="Avisos${n ? ', ' + n + ' sin leer' : ''}">${ico('bell', INK)}${n ? `<span class="nb2">${n}</span>` : ''}</button>`; };
 function renderAvisos() {
   const read = store.get('read', []), v = $('#v-avisos');
   const row = a => { const C = CAT[a.cat], on = !read.includes(a.id); return `<button class="mrow av ${on ? 'unr' : ''}" data-a="${a.id}"><span class="mi" style="background:color-mix(in srgb,${C.c} 22%,#fff)">${ico(a.ic, C.k)}</span><span class="tx"><b>${esc(a.t)}</b><small>${esc(a.d)}</small><small class="k mute3" style="font-size:13px">${a.ago}</small></span>${on ? '<i class="udot" aria-label="Sin leer"></i>' : ''}</button>`; };
@@ -2470,6 +2482,7 @@ function show(name, p) {
   document.querySelectorAll('.view').forEach(v => v.classList.toggle('on', v.id === 'v-' + name));
   VIEWS[name](p);
   longLabels(name);
+  if (!RM) document.querySelectorAll(`#v-${name} .num[data-n]`).forEach(e => { const n = +e.dataset.n; if (!n) return; roll(e, 0, 0); requestAnimationFrame(() => requestAnimationFrame(() => roll(e, n, 700))); });
   refresh(name, p);
   $('#nav').hidden = NONAV.includes(name);
   $('#app').classList.toggle('bare', NONAV.includes(name));
@@ -2481,6 +2494,12 @@ function longLabels(name) { document.querySelectorAll(`#v-${name} .btn, #v-${nam
 function go(name, p = {}) {
   if (!VIEWS[name]) name = 'playa';
   stop(); $('#ov').innerHTML = '';
+  const vt = document.startViewTransition && !RM && ((cur === 'voces' && name === 'chat') || (cur === 'chat' && name === 'voces'));
+  if (vt) { const id = cur === 'chat' ? (S.chatId || p.id) : p.id, nm = (e, n) => e && (e.style.viewTransitionName = n), card = i => $(`#v-voces [data-c="${i}"]`), qbox = () => $('#v-chat .qbox');
+    if (cur === 'voces') nm(card(id), 'pxcard'); else nm(qbox(), 'pxcard');
+    const t = document.startViewTransition(() => { if (name === 'chat') nm(card(id), ''); else nm(qbox(), ''); show(name, p); nm(name === 'chat' ? qbox() : card(id), 'pxcard'); });
+    t.finished.finally(() => document.querySelectorAll('[style*="view-transition-name"]').forEach(e => e.style.viewTransitionName = '')); return; }
+  if (cur === 'cuenta' && name === 'cuenta') { const v = $('#v-cuenta'), fwd = (p.i || 0) > (S.ci || 0); show(name, p); v.classList.remove('fwd', 'bwd'); void v.offsetWidth; v.classList.add(fwd ? 'fwd' : 'bwd'); return; }
   if (!cur || name === 'lanzada' || (NAVV.includes(cur) && NAVV.includes(name))) show(name, p); else wipe(() => show(name, p));
 }
 document.addEventListener('click', e => {
