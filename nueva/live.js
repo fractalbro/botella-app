@@ -354,9 +354,13 @@ window.LVsrc = () => {
         S.left = row.left_bottles; X.far = row.left_far; X.tide = row.left_tide;
         S.mine = { id: row.bottle, kind, tema, idea, heard: 0, reached: row.shores, far: kindSp === 'far', gold: kindSp === 'tide', url: voz(path, Math.round(r.secs), peaksNow()), ans: 0, when: 'Ahora', at: new Date().toISOString(), ansL: [] };
         S.sent.unshift(S.mine); track('botella_lanzada', { dorada: kindSp === 'tide', far: kindSp === 'far', tema }); go('lanzada'); }
-      catch (e) { fail(e, 'No se pudo lanzar. Tu grabación sigue aquí: intenta otra vez.'); go('lanzar', { nohash: true }); }
+      catch (e) { window.__keepRec = r; await loadMe().catch(() => {}); go('lanzar', { nohash: true }); fail(e, 'No se pudo lanzar. Tu grabación sigue aquí: intenta otra vez.'); }
       D.busy = false; },
     invite: () => `${location.origin}${location.pathname}?c=${encodeURIComponent(store.get('code', '') || 'BOTELLA-01')}`,
-    streak: () => (D.me && D.me.streak) || 0
+    streak: () => (D.me && D.me.streak) || 0,
+    // Muelle: conseguir (beta_get), saldo y movimientos (my_moves) del servidor.
+    async claim(item, btn) { const u = busy(btn, 'Consiguiendo…'); try { D.me = one(await rpc('beta_get', { p_item: item })); syncMe(); u(); return true; } catch (e) { u(); fail(e); return false; } },
+    moves: () => D.moves || [],
+    async loadMoves() { D.moves = (await rpc('my_moves')) || []; return D.moves; }
   };
 };
