@@ -122,12 +122,12 @@ function player(v, { mine = false, secs, peaks, real = false } = {}) {
   const [s, pk] = PK[v] || [secs || 8, peaks || fakePeaks(v.length)];
   return `<button class="player${mine ? ' mine' : ''}"${real ? ' data-r="1"' : ''} data-v="${esc(v)}" data-s="${s}" aria-label="Escuchar nota de ${fmt(s)}"><span class="pb">${I.play}</span><span class="wave">${pk.map(p => `<i style="height:${Math.round(p * 100)}%"></i>`).join('')}</span><span class="t">${fmt(s)}</span></button>`;
 }
-function stopAudio() { audio.pause(); clearInterval(fakeT); fakeT = null; if (curP) { curP.querySelector('.pb').innerHTML = I.play; $$('.wave i', curP).forEach(i => i.classList.remove('on')); curP.querySelector('.t').textContent = fmt(+curP.dataset.s); } curP = null; }
+function stopAudio() { audio.pause(); clearInterval(fakeT); fakeT = null; if (curP) { curP.querySelector('.pb').innerHTML = I.play; curP.setAttribute('aria-label', `Escuchar nota de ${fmt(+curP.dataset.s)}`); $$('.wave i', curP).forEach(i => i.classList.remove('on')); curP.querySelector('.t').textContent = fmt(+curP.dataset.s); } curP = null; }
 function paint(p, f) { const bars = $$('.wave i', p); const n = Math.round(f * bars.length); bars.forEach((b, i) => b.classList.toggle('on', i < n)); }
 document.addEventListener('click', e => {
   const p = e.target.closest('.player'); if (!p) return;
   if (curP === p) { stopAudio(); return; }
-  stopAudio(); curP = p; p.querySelector('.pb').innerHTML = I.pause; const s = +p.dataset.s; const v = p.dataset.v;
+  stopAudio(); curP = p; p.querySelector('.pb').innerHTML = I.pause; const s = +p.dataset.s; const v = p.dataset.v; p.setAttribute('aria-label', `Pausar nota de ${fmt(s)}`);
   const src = /^(blob:|idb:|https?:|\/)/.test(v) ? v : (PK[v] && (!v.startsWith('answer') || p.dataset.r) ? `v/${v}.mp3?v=2` : null);
   const fake = () => { if (curP !== p || fakeT) return; let t = 0; fakeT = setInterval(() => { t += .1; paint(p, t / s); p.querySelector('.t').textContent = fmt(t); if (t >= s) stopAudio(); }, 100); };
   const real = src && src.startsWith('idb:') ? AUD.now(src) : src;
@@ -158,13 +158,15 @@ function slider(el, label, done) {
   const set = v => { x = v; k.style.transform = `translateX(${v}px)`; fill.style.width = (v + 60) + 'px'; $('.lbl', el).style.opacity = 1 - v / max * 1.4; };
   // Llega al final: la botella se aplasta un instante al chocar (squash and stretch) y el texto avisa que se está enviando (Doherty).
   const finish = (anim) => { if (anim) { k.style.transition = fill.style.transition = 'transform var(--d-out) var(--in),width var(--d-out) var(--in)'; } set(max); el.classList.add('done'); navigator.vibrate && navigator.vibrate(18);
-    setTimeout(() => { k.style.transition = fill.style.transition = ''; el.classList.add('hit'); $('.lbl em', el).textContent = 'Enviando…'; }, anim ? 200 : 0); setTimeout(done, anim ? 380 : 180); };
+    setTimeout(() => { k.style.transition = fill.style.transition = ''; el.classList.add('hit'); $('.lbl em', el).textContent = 'Enviando…'; say('Enviando…'); }, anim ? 200 : 0); setTimeout(done, anim ? 380 : 180); };
   // Al soltar: si pasó el 82 %, o si la lanzaste rápido desde más de un tercio (fling), se completa. Si no, vuelve con un rebote.
   const end = () => { if (!drag) return; drag = false; const fast = vx > .55 && x > max * .3; if (x > max * .82 || fast) finish(fast && x < max * .82); else { k.style.transition = fill.style.transition = 'transform var(--d-panel) var(--spring),width var(--d-panel) var(--spring)'; set(0); setTimeout(() => k.style.transition = fill.style.transition = '', 460); } };
-  k.addEventListener('pointerdown', e => { if (el.classList.contains('done')) return; drag = true; max = el.clientWidth - 64; k.style.transition = fill.style.transition = ''; const m = getComputedStyle(k).transform; x = m && m !== 'none' ? new DOMMatrix(m).m41 : x; x0 = e.clientX - x; vx = 0; lt = e.timeStamp; lx = e.clientX; k.setPointerCapture(e.pointerId); });
-  k.addEventListener('pointermove', e => { if (!drag) return; const dt = e.timeStamp - lt; if (dt > 0) { vx = vx * .4 + ((e.clientX - lx) / dt) * .6; lt = e.timeStamp; lx = e.clientX; } let v = e.clientX - x0; if (v < 0) v = v / 4; if (v > max) v = max + (v - max) / 4; set(Math.max(-12, v)); });
+  // Alternativa al gesto (WCAG 2.5.7): un toque sin arrastrar, o el doble toque de VoiceOver/TalkBack, también envía.
+  let moved = 0; k.addEventListener('click', () => { if (el.classList.contains('done') || moved > 6) return; max = el.clientWidth - 64; finish(true); });
+  k.addEventListener('pointerdown', e => { if (el.classList.contains('done')) return; drag = true; moved = 0; max = el.clientWidth - 64; k.style.transition = fill.style.transition = ''; const m = getComputedStyle(k).transform; x = m && m !== 'none' ? new DOMMatrix(m).m41 : x; x0 = e.clientX - x; vx = 0; lt = e.timeStamp; lx = e.clientX; k.setPointerCapture(e.pointerId); });
+  k.addEventListener('pointermove', e => { if (!drag) return; const dt = e.timeStamp - lt; if (dt > 0) { vx = vx * .4 + ((e.clientX - lx) / dt) * .6; lt = e.timeStamp; lx = e.clientX; } let v = e.clientX - x0; moved = Math.max(moved, Math.abs(v - x)); if (v < 0) v = v / 4; if (v > max) v = max + (v - max) / 4; set(Math.max(-12, v)); });
   k.addEventListener('pointerup', end); k.addEventListener('pointercancel', end);
-  k.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); max = el.clientWidth - 64; finish(true); } });
+  k.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && !el.classList.contains('done')) { e.preventDefault(); max = el.clientWidth - 64; finish(true); } });
 }
 
 // ---------- hojas y avisos ----------
@@ -172,11 +174,12 @@ let killSheet = null;
 function sheet(html, bind) {
   killSheet && killSheet();
   sheetRoot.innerHTML = `<div class="scrim"></div><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-t">${html}</div>`;
+  [app, tabs].forEach(x => x.inert = true);
   let close = () => { const s = $('.sheet', sheetRoot), c = $('.scrim', sheetRoot); if (!s) return; if (s._flung) { s._flung(); } else { s.classList.add('out'); c.classList.add('out'); } setTimeout(() => s.isConnected && (sheetRoot.innerHTML = ''), 200); };
   const prev = document.activeElement, sh = $('.sheet', sheetRoot); sh.tabIndex = -1;
-  const key = e => { if (e.key === 'Escape') { close(); } else if (e.key === 'Tab') { const f = $$('button,input,select,a[href]', sh); if (!f.length) return; const a = f[0], z = f[f.length - 1]; if (e.shiftKey && document.activeElement === a) { e.preventDefault(); z.focus(); } else if (!e.shiftKey && document.activeElement === z) { e.preventDefault(); a.focus(); } } };
-  document.addEventListener('keydown', key); const shut = close; close = () => { document.removeEventListener('keydown', key); killSheet = null; shut(); if (prev && prev.focus) prev.focus(); };
-  killSheet = () => { document.removeEventListener('keydown', key); killSheet = null; sheetRoot.innerHTML = ''; };
+  const key = e => { if (e.key === 'Escape') { close(); } else if (e.key === 'Tab') { const f = $$('button,input,select,textarea,a[href]', sh).filter(x => !x.disabled && x.offsetParent); if (!f.length) return; const a = f[0], z = f[f.length - 1]; if (e.shiftKey && document.activeElement === a) { e.preventDefault(); z.focus(); } else if (!e.shiftKey && document.activeElement === z) { e.preventDefault(); a.focus(); } } };
+  document.addEventListener('keydown', key); const shut = close; close = () => { document.removeEventListener('keydown', key); killSheet = null; [app, tabs].forEach(x => x.inert = false); shut(); if (prev && prev.focus && prev.isConnected) prev.focus(); };
+  killSheet = () => { document.removeEventListener('keydown', key); killSheet = null; [app, tabs].forEach(x => x.inert = false); sheetRoot.innerHTML = ''; };
   // El foco cae en el título: así se lee primero de qué trata la hoja y Enter nunca confirma algo (menos aún borrar).
   const ht = $('h2,.title', sh); if (ht) { ht.id = ht.id || 'sheet-t'; ht.tabIndex = -1; } else sh.removeAttribute('aria-labelledby');
   setTimeout(() => (ht || sh).focus({ preventScroll: true }), 30);
@@ -201,7 +204,10 @@ function dragSheet(sh, scrim, close) {
     else { sh.style.transition = 'transform var(--d-panel) var(--spring)'; scrim.style.transition = 'opacity var(--d-in) var(--in)'; put(0); setTimeout(() => { sh.style.transition = scrim.style.transition = ''; }, 400); } };
   sh.addEventListener('pointerup', end); sh.addEventListener('pointercancel', end);
 }
-let tt; function toast(t, c = '#7FD8C9', undo) { $$('.toast').forEach(x => x.remove()); const d = document.createElement('div'); d.className = 'toast'; d.setAttribute('role', 'status'); d.innerHTML = `<i class="orb" style="background:${c}"></i>${esc(t)}${undo ? '<button class="undo">Deshacer</button>' : ''}`; document.body.append(d); const bye = () => { d.classList.add('out'); setTimeout(() => d.remove(), 220); }; if (undo) $('.undo', d).onclick = () => { clearTimeout(tt); bye(); undo(); }; clearTimeout(tt); tt = setTimeout(bye, undo ? 5000 : 2600); }
+// Una sola región viva, presente desde el inicio: así VoiceOver y TalkBack leen cada aviso (una región creada al vuelo a veces no se lee).
+const say = m => { const r = $('#say'); if (!r) return; r.textContent = ''; setTimeout(() => { r.textContent = m; }, 60); };
+let tt; function toast(t, c = '#7FD8C9', undo) { $$('.toast').forEach(x => x.remove()); const d = document.createElement('div'); d.className = 'toast'; if (undo) { d.setAttribute('role', 'region'); d.setAttribute('aria-label', 'Aviso'); } say(undo ? t + ' Puedes deshacerlo.' : t); d.innerHTML = `<i class="orb" style="background:${c}"></i>${esc(t)}${undo ? '<button class="undo">Deshacer</button>' : ''}`; document.body.append(d); const bye = () => { d.classList.add('out'); setTimeout(() => d.remove(), 220); }; if (undo) $('.undo', d).onclick = () => { clearTimeout(tt); bye(); undo(); }; clearTimeout(tt); tt = setTimeout(bye, undo ? 5000 : 2600);
+  if (undo) { const hold = () => clearTimeout(tt), rel = () => { clearTimeout(tt); tt = setTimeout(bye, 3000); }; d.addEventListener('focusin', hold); d.addEventListener('focusout', rel); d.addEventListener('pointerenter', hold); d.addEventListener('pointerleave', rel); } }
 
 // ---------- navegación ----------
 const R = {}; let cur = null, curName = '', curPar = {};
@@ -229,7 +235,7 @@ function go(name, p = {}) {
       else { const r = $(`.conv[data-p*='"${id}"']`, n); if (r) { nm(r, 'vt-card'); nm($('.vmark', r), 'vt-mark'); } } });
     t.finished.finally(() => $$('[style*="view-transition-name"]').forEach(e => e.style.viewTransitionName = '')); return; }
   const fromVT = !!p._vt; if (fromVT) { p = { ...p }; delete p._vt; }
-  stopAudio(); killSheet && killSheet(); const old = cur;
+  stopAudio(); killSheet && killSheet(); const old = cur, prevN = curName;
   const el = document.createElement('section'); el.className = 'scr' + (fromVT ? '' : ' enter'); el.dataset.s = name;
   const r = R[name](p); el.innerHTML = r.html; if (r.cls) el.className += ' ' + r.cls;
   app.append(el); cur = el; curName = name; curPar = p; window.__snap = null;
@@ -242,6 +248,7 @@ function go(name, p = {}) {
   r.bind && r.bind(el);
   $$('.cnt[data-n]', el).forEach(b => { const n = +b.dataset.n; if (!n || still()) return; roll(b, 0, { ms: 0 }); requestAnimationFrame(() => requestAnimationFrame(() => roll(b, n))); });
   if (name === 'cargando') return;
+  if (old && prevN !== name) { const h = $('h1', el) || $('h2,.title,.display', el); if (h) { h.tabIndex = -1; setTimeout(() => { if (cur === el && !el.contains(document.activeElement) && !$('.sheet', sheetRoot)) h.focus({ preventScroll: true }); }, 60); } }
   if (location.hash.slice(1) !== name && !p.nohash) history.replaceState(null, '', '#' + name);
   const { nohash, ...keep } = p; store.set('route', { n: name, p: keep });
   window.LV && LV.on(name, p);
@@ -364,17 +371,21 @@ R.abrir = ({ id = 'majo', first = false, zin = 0 }) => { const b = B[id]; return
     const live = cineLive($('.cineimg', el), 'abrir', b.c); el.style.setProperty('--a', b.c);
     const h = $('#hold', el), ring = $('circle', h); let t0 = 0, raf, done = false;
     const tick = () => { const p = Math.min(1, (performance.now() - t0) / 900); ring.style.strokeDashoffset = 295 * (1 - p); live.boost(p); el.style.setProperty('--u', p.toFixed(3)); if (p >= 1) return open(); raf = requestAnimationFrame(tick); };
-    const down = e => { if (done) return; e.preventDefault(); t0 = performance.now(); tick(); };
-    const up = () => { if (done) return; cancelAnimationFrame(raf); ring.style.transition = 'stroke-dashoffset var(--d-in) var(--in)'; ring.style.strokeDashoffset = 295; setTimeout(() => ring.style.transition = '', 300); live.boost(0); };
+    let auto = false;
+    const down = e => { if (done) return; e.preventDefault(); auto = false; t0 = performance.now(); tick(); };
+    // Alternativa al gesto: si sueltas al toque (menos de 250 ms), el anillo se completa solo y se abre igual.
+    const up = () => { if (done || auto || !t0) return; if (performance.now() - t0 < 250) { auto = true; return; } cancelAnimationFrame(raf); ring.style.transition = 'stroke-dashoffset var(--d-in) var(--in)'; ring.style.strokeDashoffset = 295; setTimeout(() => ring.style.transition = '', 300); live.boost(0); };
     h.addEventListener('pointerdown', down); h.addEventListener('pointerup', up); h.addEventListener('pointerleave', up);
-    h.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') open(); });
+    h.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } });
+    h.addEventListener('click', () => { if (!t0) open(); });
     function open() {
-      done = true; window.LV && LV.open(id); track('botella_escuchada', { id, first }); navigator.vibrate && navigator.vibrate(12); el.classList.add('opened'); live.flash(); live.boost(0); popSound();
+      if (done) return; done = true; window.LV && LV.open(id); track('botella_escuchada', { id, first }); navigator.vibrate && navigator.vibrate(12); el.classList.add('opened'); live.flash(); live.boost(0); popSound();
       let c = .7; const pop = () => { c = Math.min(1, c + .03); window.Mar && Mar.uncork(c); if (c < 1) requestAnimationFrame(pop); }; pop();
       $('#stage', el).innerHTML = `<article class="paper in" style="--c:${b.c}"><p class="who"><i class="orb" style="background:${b.c}"></i>Alguien que ama ${esc(b.theme)} · ${esc(b.kind)}</p><p class="q">${esc(b.q)}</p>${player(b.v)}</article>
         <div class="row-btns mt2"><button class="btn btn-a" id="reply">${I.mic}Responder con mi voz</button><button class="btn btn-q" id="pass">Devolverla al mar</button></div>`;
       $('#reply', el).onclick = () => go('grabar', { id, first });
       $('#pass', el).onclick = () => { if (window.LV && !first) return LV.pass(id); const before = [...S.shore]; S.shore = S.shore.filter(x => x !== id); save(); first ? go('cuenta') : (go('mar'), toast('Volvió al mar. Le llegará a otra persona.', '#7FD8C9', () => { S.shore = before; save(); go('mar'); })); };
+      setTimeout(() => { const pl = $('.player', el); pl && pl.focus({ preventScroll: true }); }, 60); say('Botella abierta. ' + b.q);
       if (first) setTimeout(() => $('.player', el) && $('.player', el).click(), 500);
     }
   } }; };
@@ -409,19 +420,21 @@ R.presentacion = () => { const p = S.intro; return { cls: 'nightbg', html: `
 
 function recUI(el, slideLabel, onSend, hintTop = '') {
   const rw = $('#rw', el), after = $('#after', el); let rec = null;
-  const idle = () => { rw.innerHTML = `${hintTop}<button class="mic" id="mic" aria-label="Grabar">${I.mic}</button><p class="cap">Toca para grabar · hasta 60 s</p>`; after.innerHTML = ''; $('#mic', el).onclick = start; };
+  const idle = (f) => { rw.innerHTML = `${hintTop}<button class="mic" id="mic" aria-label="Grabar tu voz">${I.mic}</button><p class="cap">Toca para grabar · hasta 60 s</p>`; after.innerHTML = ''; $('#mic', el).onclick = start; f && $('#mic', el).focus(); };
   const start = async () => {
-    rw.innerHTML = `<div class="timer" id="rtm">0:00</div><div class="livewave" id="lw">${'<i></i>'.repeat(28)}</div><button class="mic live" id="mic" aria-label="Terminar"><span class="sq"></span></button><p class="cap">Toca para terminar</p>`;
+    rw.innerHTML = `<div class="timer" id="rtm">0:00</div><div class="livewave" id="lw">${'<i></i>'.repeat(28)}</div><button class="mic live" id="mic" aria-label="Terminar de grabar"><span class="sq"></span></button><p class="cap">Toca para terminar</p>`;
+    $('#mic', el).focus({ preventScroll: true }); say('Grabando. Toca de nuevo para terminar.');
     const bars = $$('#lw i', el);
     const mic = $('#mic', el); const acc = new Array(28).fill(0); let cnt = 0; rec = recorder((t, lv) => { lv.forEach((v, i) => { if (i < 28) acc[i] += v; }); cnt++; el._pk = acc.map(x => x / Math.max(cnt, 1)); $('#rtm', el).textContent = fmt(t); bars.forEach((b, i) => b.style.transform = `scaleY(${(4 + (lv[i] || 0) * 40) / 44})`); const a = lv.length ? lv.reduce((x, y) => x + y, 0) / lv.length : 0; mic.style.setProperty('--lv', (1 + Math.min(a, 1) * .14).toFixed(3)); if (t >= 60) stop(); });
     $('#mic', el).onclick = stop; await rec.start();
   };
   const dk = el.dataset.s + JSON.stringify(curPar);
   const stop = async () => {
-    if (!rec) return; const r = await rec.stop(); rec = null; show(r); };
+    if (!rec) return; const r = await rec.stop(); rec = null; show({ ...r, live: 1 }); };
   const show = r => { const secs = Math.max(3, Math.round(r.secs)); store.set('draft', { k: dk, url: r.url, secs: r.secs });
     rw.innerHTML = `<div style="width:100%;padding:14px 16px;border-radius:22px;background:rgba(244,239,231,.06)">${player(r.url || 'mine' + secs, { mine: true, secs })}</div><button class="btn btn-q" id="again">Grabar otra vez</button>`;
-    $('#again', el).onclick = () => { store.set('draft', null); idle(); };
+    $('#again', el).onclick = () => { store.set('draft', null); idle(true); };
+    if (r.live) { say(`Grabación lista, ${fmt(secs)}. Escúchala o desliza para enviar.`); $('.player', rw).focus({ preventScroll: true }); }
     after.innerHTML = `<div class="slide" id="sl"></div>`; slider($('#sl', el), slideLabel, () => { const pk = el._pk; if (pk && Math.max(...pk) > .02) { const m = Math.max(...pk); store.set('mypk', pk.map(x => +(x / m).toFixed(2))); } markDay(); store.set('draft', null); onSend({ url: r.url, secs }); });
   };
   const dr = store.get('draft'); if (dr && dr.k === dk && (!dr.url || !dr.url.startsWith('blob:'))) show(dr); else idle();
@@ -552,7 +565,7 @@ R.mar = () => {
           <div class="ract"><button class="btn rbtn" data-go="botellas">${I.bottle}Ver mis botellas</button></div></div></section>`;
   };
   return { cls: 'tabbed reels', html: `
-  <div class="rtop"><button class="dockc" data-go="muelle" aria-label="Muelle: ${X.far + X.tide} botellas especiales">${I.dock}<b>${X.far + X.tide ? `${X.far + X.tide} especiales` : 'Muelle'}</b></button><span class="vmode" role="tablist" aria-label="Cómo ver el mar"><button role="tab" data-m="uno" aria-pressed="${mode === 'uno'}">Una a una</button><button role="tab" data-m="todo" aria-pressed="${mode === 'todo'}">Todo el mar</button></span><button class="me-pill solo" data-go="perfil" aria-label="Tu perfil">${voiceMark()}</button></div>
+  <div class="rtop"><button class="dockc" data-go="muelle"${X.far + X.tide ? ` aria-label="${X.far + X.tide} especiales en el Muelle"` : ''}>${I.dock}<b>${X.far + X.tide ? `${X.far + X.tide} especiales` : 'Muelle'}</b></button><span class="vmode" role="group" aria-label="Cómo ver el mar"><button data-m="uno" aria-pressed="${mode === 'uno'}">Una a una</button><button data-m="todo" aria-pressed="${mode === 'todo'}">Todo el mar</button></span><button class="me-pill solo" data-go="perfil" aria-label="Tu perfil">${voiceMark()}</button></div>
   <div class="sea${shore.slice(0, SHOWN).length + (S.mine ? 2 : 1) > 6 ? ' dense' : ''}" id="sea" aria-label="Todas las botellas del mar"><canvas class="seacv" aria-hidden="true"></canvas>
     <div class="seahead"><h2>${nv === 1 ? '1 botella nueva' : `${nv} botellas nuevas`} flotando</h2><p>Toca una para ver qué dice.</p></div>
     ${(() => { const all = [...shore.slice(0, SHOWN).map(id => ({ k: 'voz', id, b: B[id] })), ...(S.mine ? [{ k: 'mine' }] : []), { k: 'hoy' }];
@@ -572,7 +585,7 @@ R.mar = () => {
     const f = $('#feed', el), cnt = $('#cnt', el), ds = $$('#dots i', el), rs = $$('.reel', el);
     const run = seaWater($('.seacv', el));
     addEventListener('resize', () => { run.reset(); if (el.classList.contains('mapmode')) run(true); });
-    const setMode = m => { el.classList.toggle('mapmode', m === 'todo'); run(m === 'todo' && document.body.contains(el)); $$('.vmode button', el).forEach(b => b.setAttribute('aria-pressed', b.dataset.m === m)); store.set('marv', m); };
+    const setMode = m => { el.classList.toggle('mapmode', m === 'todo'); $('#sea', el).inert = m !== 'todo'; f.inert = $('#dots', el).inert = m === 'todo'; run(m === 'todo' && document.body.contains(el)); $$('.vmode button', el).forEach(b => b.setAttribute('aria-pressed', b.dataset.m === m)); store.set('marv', m); };
     setMode(mode); $$('.vmode button', el).forEach(b => b.onclick = () => { setMode(b.dataset.m); track('mar_vista', { vista: b.dataset.m }); navigator.vibrate && navigator.vibrate(6); });
     const toReel = i => { setMode('uno'); f.scrollTo({ top: i * f.clientHeight, behavior: 'instant' in document.documentElement.style ? 'instant' : 'auto' }); };
     $$('.fb', el).forEach(b => b.onclick = () => { const k = b.dataset.k;
@@ -679,7 +692,7 @@ R.lanzada = () => { const t = S.mine ? S.mine.tema : S.temas[0], ama = esc(AMA[t
   <div class="cineimg" aria-hidden="true"></div>
   <div class="grow"></div>
   <h1 class="display center">Va en camino.</h1>
-  <div class="bignum mt2 seek" aria-live="polite"><b id="rb">0</b><span id="rs"><em class="lab">Buscando personas que aman ${ama}…</em><em class="got">personas que aman ${ama} ya la recibieron</em></span></div>
+  <div class="bignum mt2 seek"><b id="rb">0</b><span id="rs"><em class="lab">Buscando personas que aman ${ama}…</em><em class="got">personas que aman ${ama} ya la recibieron</em></span></div>
   <p class="sub center mt2">Y sigue llegando a más gente hasta que alguien te responda.</p>
   <button class="btn btn-2 mt3" data-go="mar">Volver al mar</button>`,
   bind(el) { const tc = TC[t] || '#7FD8C9'; cineLive($('.cineimg', el), 'lanzada', tc); el.style.setProperty('--a', tc); const b = $('#rb', el), bn = $('.bignum', el), goal = S.mine ? (window.LV ? S.mine.reached || 0 : baseOf(S.mine)) : 12; let n = 0; const t0 = (window.Mar && Mar.ok ? 2400 : 400);
@@ -688,7 +701,8 @@ R.lanzada = () => { const t = S.mine ? S.mine.tema : S.temas[0], ama = esc(AMA[t
     roll(b, 0, { ms: 0 });
     setTimeout(() => { if (!document.body.contains(b)) return; bn.classList.remove('seek'); bn.classList.add('found');
       const iv = setInterval(() => { if (!document.body.contains(b)) return clearInterval(iv); const add = n < goal ? Math.max(1, Math.round((goal - n) / 4)) : (!window.LV && Math.random() < .03 ? 1 : 0); if (!add) return; n += add; roll(b, n, { ms: 420 }); if (S.mine) { S.mine.reached = n; } }, 160);
-      setTimeout(() => { if (S.mine) { const m = S.sent[0]; if (m) m.reached = n; saveX(); } }, 4000); }, t0); } }; };
+      setTimeout(() => { if (S.mine) { const m = S.sent[0]; if (m) m.reached = n; saveX(); } }, 4000);
+      setTimeout(() => document.body.contains(b) && say(`${n} ${n === 1 ? 'persona que ama' : 'personas que aman'} ${AMA[t] || t.toLowerCase()} ya la recibieron.`), 1800); }, t0); } }; };
 
 // Conversaciones.
 const stepsHTML = (st, cls = '') => `<span class="steps ${cls}">${[0, 1, 2, 3].map(i => `<i class="${i <= st ? 'on' : ''}"></i>`).join('')}</span>`;
@@ -770,10 +784,11 @@ R.chat = ({ id = 'leo' }) => { const b = B[id], c = S.convs[id]; c.unread = fals
       if (counts().them < 3 || c.stage === 0) { th.insertAdjacentHTML('beforeend', '<div class="typing"><i></i><i></i><i></i></div>'); el.scrollTop = el.scrollHeight; setTimeout(() => push({ f: 'them', v: `${id}-reply` }), 2400); } };
     const reset = () => { live.hidden = true; live.innerHTML = ''; rb.hidden = false; rb.classList.remove('live'); rb.innerHTML = I.mic; draw(); };
     rb.onclick = async () => {
-      if (!rec) { live.hidden = false; next.hidden = true; live.innerHTML = `<span class="rdot"></span><b id="ct">0:00</b><span class="cap">Toca para terminar</span>`; rec = recorder(t => { const ct = $('#ct', el); ct && (ct.textContent = fmt(t)); }); rb.classList.add('live'); rb.innerHTML = '<span class="sq"></span>'; await rec.start(); return; }
-      const r = await rec.stop(); rec = null; rb.hidden = true;
+      if (!rec) { live.hidden = false; next.hidden = true; live.innerHTML = `<span class="rdot"></span><b id="ct">0:00</b><span class="cap">Toca para terminar</span>`; rec = recorder(t => { const ct = $('#ct', el); ct && (ct.textContent = fmt(t)); }); rb.classList.add('live'); rb.innerHTML = '<span class="sq"></span>'; rb.setAttribute('aria-label', 'Terminar de grabar'); say('Grabando. Toca de nuevo para terminar.'); await rec.start(); return; }
+      const r = await rec.stop(); rec = null; rb.hidden = true; rb.setAttribute('aria-label', 'Grabar nota de voz');
       live.innerHTML = `<button class="ib" id="dis" aria-label="Borrar nota">${I.x}</button><div class="slide sm" id="csl"></div>`;
-      $('#dis', el).onclick = reset; slider($('#csl', el), 'Desliza para enviar', () => { reset(); sendMine(r); });
+      $('#dis', el).onclick = () => { reset(); rb.focus(); say('Nota borrada.'); }; slider($('#csl', el), 'Desliza para enviar', () => { reset(); sendMine(r); });
+      $('#csl .knob', el).focus({ preventScroll: true }); say(`Nota lista, ${fmt(r.secs)}. Desliza para enviarla.`);
     };
     draw();
   } }; };
@@ -822,9 +837,12 @@ R.mes = () => { const cs = myColors(), pk = myPk(), mesN = new Date().toLocaleDa
   bind(el) { const ws = $$('.ws', el), bars = $$('.wbars i', el); let i = -1, tm; track('mes_visto');
     const count = s => $$('.wn', s).forEach(b => { const n = +b.dataset.n, t0 = performance.now(); const f = t => { const p = Math.min(1, (t - t0) / 1100); b.textContent = Math.round(n * (1 - Math.pow(1 - p, 3))); if (p < 1 && document.body.contains(b)) requestAnimationFrame(f); }; requestAnimationFrame(f); });
     const show = k => { if (k < 0) k = 0; if (k >= ws.length) return go('perfil'); i = k; clearTimeout(tm);
-      ws.forEach((s, j) => s.classList.toggle('on', j === i)); el.classList.toggle('last', i === ws.length - 1); bars.forEach((b, j) => { b.className = j < i ? 'done' : j === i ? 'run' : ''; });
-      count(ws[i]); navigator.vibrate && navigator.vibrate(5); if (i < ws.length - 1) tm = setTimeout(() => document.body.contains(el) && show(i + 1), 5200); };
-    $('.wnav.wnext', el).onclick = () => show(i + 1); $('.wnav.wprev', el).onclick = () => show(i - 1);
+      ws.forEach((s, j) => { s.classList.toggle('on', j === i); s.inert = j !== i; }); el.classList.toggle('last', i === ws.length - 1); bars.forEach((b, j) => { b.className = j < i ? 'done' : j === i ? 'run' : ''; });
+      count(ws[i]); navigator.vibrate && navigator.vibrate(5); if (i < ws.length - 1 && !hold) tm = setTimeout(() => document.body.contains(el) && show(i + 1), 5200); };
+    // Pausa (WCAG 2.2.2): con teclado o lector de pantalla, o con menos movimiento, cada parte espera a que avances tú.
+    let hold = still(); el.addEventListener('keydown', () => { hold = true; clearTimeout(tm); });
+    const step = k => { hold = true; show(k); say(`${i + 1} de ${ws.length}. ${ws[i].innerText.replace(/\s+/g, ' ')}`); };
+    $('.wnav.wnext', el).onclick = () => step(i + 1); $('.wnav.wprev', el).onclick = () => step(i - 1);
     $('#share', el).onclick = () => { track('mes_compartido'); const t = 'Mi mes en Botella: me escucharon personas que no conozco, solo por mi voz.'; navigator.share ? navigator.share({ title: 'Botella', text: t, url: 'https://botella-app.vercel.app' }).catch(() => {}) : (navigator.clipboard && navigator.clipboard.writeText(t + ' https://botella-app.vercel.app').catch(() => {}), toast('Copiado para compartir')); };
     show(0); } }; };
 
@@ -1050,7 +1068,7 @@ R.salidas = () => ({ cls: 'pin', html: `
   <p class="sub mt1">En lugares públicos. Cada uno paga lo suyo.</p>
   <div class="outs mt3">${S.outs.map((o, i) => { const [day, hr] = o.when.split(' · '), night = /8:|9:|10:/.test(hr || ''); return `<article class="out2${night ? ' night' : ''}" style="--c:${tc(o.tema)};--d:${i * 70}ms">
     <div class="opost" aria-hidden="true"><span class="osun"></span><span class="osea"></span><span class="olab">${I.pin}${esc(o.where)}</span></div>
-    <div class="obody"><p class="otag"><i></i>Para quien ama ${esc(AMA[o.tema] || o.tema)}</p><h3>${esc(o.t)}</h3>
+    <div class="obody"><p class="otag"><i></i>Para quien ama ${esc(AMA[o.tema] || o.tema)}</p><h2 class="oh">${esc(o.t)}</h2>
       <p class="otime"><b>${esc(hr || '')}</b><span>${esc(day || '')}</span></p>
       <div class="ofoot"><span class="ovoices" aria-label="${o.n} personas van">${Array.from({ length: Math.min(o.n, 3) }, (_, j) => voiceMark('xs', fakePeaks(j + i * 3), [TC[TEMAS[(j * 5 + i) % 12]], '#F4EFE7', TC[TEMAS[(j * 3 + i) % 12]]])).join('')}<em>${o.n} van${o.max - o.n ? ` · quedan ${o.max - o.n}` : ' · completa'}</em></span><button class="gobtn" data-i="${i}" aria-pressed="${o.go}">${o.go ? `${I.check}Vas` : 'Voy'}</button></div></div></article>`; }).join('')}</div>
   <div class="grow"></div>
@@ -1095,7 +1113,7 @@ R.lectura = ({ i = 0 }) => { const l = S.lec[i] || S.lec[0]; return { cls: 'pin'
   ${l.ans.length ? `<p class="sub mt1">Escucha primero. Después ves quién fue.</p>
   <div class="row-btns mt3">${l.ans.map(([v, who], j) => `<div class="paper lec" style="padding:14px 16px" data-j="${j}">${player(v, { real: true })}<span class="lecrow"><button class="reveal" disabled>Dale play y descubre quién fue</button><b class="who-is" hidden>${esc(who)}</b><button class="ib sm lecmore" aria-label="Opciones de esta respuesta">${I.more}</button></span></div>`).join('')}</div>`
   : '<p class="sub mt1">Todavía nadie responde. Cuando alguien lo haga, te avisamos.</p>'}`,
-  bind(el) { $$('.lec', el).forEach(c => { const r = $('.reveal', c); $('.player', c).addEventListener('click', () => { r.disabled = false; r.textContent = '¿Quién fue?'; }); r.onclick = () => { r.hidden = true; $('.who-is', c).hidden = false; };
+  bind(el) { $$('.lec', el).forEach(c => { const r = $('.reveal', c); $('.player', c).addEventListener('click', () => { r.disabled = false; r.textContent = '¿Quién fue?'; }); r.onclick = () => { r.hidden = true; const w = $('.who-is', c); w.hidden = false; w.tabIndex = -1; w.focus(); say('Fue ' + w.textContent); };
       $('.lecmore', c).onclick = () => sheet(`<h2 class="title">Esta respuesta</h2><p class="sub">Quien la grabó no se entera de lo que elijas.</p><div class="row-btns mt2"><button class="btn btn-2" id="lb">Borrarla</button><button class="btn btn-2" id="lr">Reportarla</button><button class="btn btn-q" data-close>Cancelar</button></div>`, (sh, close) => {
         const drop = msg => { close(); const j = +c.dataset.j; l.ans.splice(j, 1); saveX(); go('lectura', { i, nohash: true }); toast(msg); };
         $('#lb', sh).onclick = () => drop('Respuesta borrada'); $('#lr', sh).onclick = () => { track('reporte_creado', { lectura: true }); drop('Gracias. La vamos a revisar y ya no la ves.'); }; }); }); } }; };

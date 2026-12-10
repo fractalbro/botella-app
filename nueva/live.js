@@ -246,10 +246,11 @@ window.LVsrc = () => {
             markDay(); c.msgs.push({ f: 'me', v: voz(path, Math.round(r.secs), peaksNow()), s: Math.round(r.secs) }); raw.my_voices++; draw(); loadConvos().catch(() => {}); }
           catch (e) { fail(e, 'No se pudo enviar. Graba otra vez.'); } };
         rb.onclick = async () => {
-          if (!rec) { live.hidden = false; next.hidden = true; live.innerHTML = `<span class="rdot"></span><b id="ct">0:00</b><span class="cap">Toca para terminar</span>`; rec = recorder(t => { const ct = $('#ct', el); ct && (ct.textContent = fmt(t)); }); rb.classList.add('live'); rb.innerHTML = '<span class="sq"></span>'; await rec.start(); return; }
-          const r = await rec.stop(); rec = null; rb.hidden = true;
+          if (!rec) { live.hidden = false; next.hidden = true; live.innerHTML = `<span class="rdot"></span><b id="ct">0:00</b><span class="cap">Toca para terminar</span>`; rec = recorder(t => { const ct = $('#ct', el); ct && (ct.textContent = fmt(t)); }); rb.classList.add('live'); rb.innerHTML = '<span class="sq"></span>'; rb.setAttribute('aria-label', 'Terminar de grabar'); say('Grabando. Toca de nuevo para terminar.'); await rec.start(); return; }
+          const r = await rec.stop(); rec = null; rb.hidden = true; rb.setAttribute('aria-label', 'Grabar nota de voz');
           live.innerHTML = `<button class="ib" id="dis" aria-label="Borrar nota">${I.x}</button><div class="slide sm" id="csl"></div>`;
-          $('#dis', el).onclick = reset; slider($('#csl', el), 'Desliza para enviar', () => { reset(); sendMine(r); });
+          $('#dis', el).onclick = () => { reset(); rb.focus(); say('Nota borrada.'); }; slider($('#csl', el), 'Desliza para enviar', () => { reset(); sendMine(r); });
+          $('#csl .knob', el).focus({ preventScroll: true }); say(`Nota lista, ${fmt(r.secs)}. Desliza para enviarla.`);
         };
         draw();
       } }; };

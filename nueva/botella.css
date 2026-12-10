@@ -310,7 +310,7 @@ svg{display:block}
 .out .sub{display:flex;align-items:center;gap:4px}.out .sub svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.7;flex:none}
 .out .dots{display:flex;gap:4px;flex:1}.out .dots i{width:8px;height:8px;border-radius:50%;box-shadow:inset 0 0 0 1px var(--fg-3)}.out .dots i.on{background:var(--a);box-shadow:none}
 .idea[aria-pressed=true]{background:var(--fg);color:var(--bg);box-shadow:0 0 0 2px var(--a)}
-.reveal{display:block;margin-top:8px;font-size:var(--fs-s);color:var(--ink);font-weight:500}.reveal:disabled{color:var(--ink-2);font-weight:400}
+.reveal{display:block;margin-top:8px;min-height:44px;font-size:var(--fs-s);color:var(--ink);font-weight:500}.reveal:disabled{color:var(--ink-2);font-weight:400}
 .who-is{display:block;margin-top:8px;font-size:var(--fs-l);color:var(--ink);animation:enter var(--d-panel) var(--in) both}
 .half{padding:16px;border-radius:var(--r-m);background:var(--s1);display:grid;gap:8px}.half .cap{margin:0}
 .half.wait{min-height:96px}
@@ -328,7 +328,7 @@ svg{display:block}
 /* usabilidad (ux-heuristics) */
 .me-pill{display:flex;align-items:center;gap:8px;height:44px;padding:0 12px 0 4px;border-radius:var(--r-f);background:var(--s1);font-size:var(--fs-m);font-weight:500}
 .me-pill .avatar{width:36px;height:36px}
-.toast .undo{margin-left:4px;padding:4px 4px 4px 8px;color:var(--a);font-weight:500;border-left:1px solid var(--line-2);white-space:nowrap;flex:none}
+.toast .undo{margin:-12px 0 -12px 4px;min-height:44px;padding:4px 4px 4px 8px;color:var(--a);font-weight:500;border-left:1px solid var(--line-2);white-space:nowrap;flex:none}
 .ferr{color:#FFB3B5;font-size:var(--fs-s);margin:-4px 4px 12px}
 .inp[aria-invalid]{box-shadow:inset 0 0 0 1.5px var(--danger)}
 /* claridad (feedback Cesar 26/11) */
@@ -465,7 +465,7 @@ svg{display:block}
 
 /* ===== Mar: vista "todo el mar" (Cesar 27/11): todas las botellas flotando, eliges cuál abrir ===== */
 .vmode{display:flex;gap:16px;align-items:center}
-.vmode button{position:relative;height:44px;font-size:var(--fs-l);font-weight:500;color:var(--fg-3);transition:color var(--d-out);text-shadow:0 1px 8px rgb(var(--night) / .62)}
+.vmode button{position:relative;height:44px;font-size:var(--fs-l);font-weight:500;white-space:nowrap;color:rgb(var(--cream) / .74);transition:color var(--d-out);text-shadow:0 1px 8px rgb(var(--night) / .62)}
 .vmode button[aria-pressed=true]{color:var(--fg)}
 .vmode button::after{content:"";position:absolute;left:50%;bottom:6px;width:18px;height:2px;margin-left:-8px;border-radius:var(--r-xs);background:var(--fg);transform:scaleX(0);transition:transform var(--d-in) var(--in)}
 .vmode button[aria-pressed=true]::after{transform:scaleX(1)}
@@ -576,7 +576,7 @@ svg{display:block}
 .ctop2 .chead b{display:block;font-weight:500;font-size:var(--fs-m);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ctop2 .chead small{display:block;font-size:var(--fs-xs);color:var(--fg-3)}
 .chat .ficha{background:radial-gradient(120% 140% at 0% 0%,color-mix(in oklab,var(--c),transparent 72%),transparent 65%),color-mix(in oklab,var(--c),var(--s2) 86%);box-shadow:inset 0 0 0 1px color-mix(in oklab,var(--c),transparent 66%),var(--sh-2);padding:16px 16px}
-.ficha .fk{display:flex;align-items:center;gap:4px;margin:0 0 4px;font-size:var(--fs-xs);color:var(--fg-3)}.ficha .fk i{width:7px;height:7px;border-radius:50%;background:var(--c)}
+.ficha .fk{display:flex;align-items:center;gap:4px;margin:0 0 4px;font-size:var(--fs-xs);color:var(--fg-2)}.ficha .fk i{width:7px;height:7px;border-radius:50%;background:var(--c)}
 .chat .msg.them .pb{background:var(--c);color:var(--bg)}
 
 /* ===== Abrir sin 3D ===== */
@@ -905,7 +905,7 @@ svg{display:block}
 .olab svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.8}
 .obody{padding:16px 16px 16px;display:grid;gap:4px}
 .otag{display:flex;align-items:center;gap:4px;margin:0;font-size:var(--fs-s);color:var(--fg-3)}.otag i{width:7px;height:7px;border-radius:50%;background:var(--c)}
-.out2 h3{margin:0;font-size:var(--fs-xl);font-weight:500;letter-spacing:-.02em}
+.out2 .oh{margin:0;font-size:var(--fs-xl);font-weight:500;letter-spacing:-.02em}
 .otime{display:flex;align-items:baseline;gap:8px;margin:2px 0 0}
 .otime b{font-size:var(--fs-title);font-weight:300;letter-spacing:-.04em}
 .otime span{color:var(--fg-2);font-size:var(--fs-m)}
@@ -1301,3 +1301,22 @@ body::after{content:"";position:fixed;inset:0;z-index:30;pointer-events:none;bac
 /* Dentro de "Más", la lista va sin su propia caja: un solo nivel de caja (región común) */
 .mas .list{background:none!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;padding:0!important;border-radius:0!important}
 .mas .streakmini{border-bottom:1px solid var(--line)}
+
+/* ---------- accesibilidad ---------- */
+/* El foco que la app pone en el título de cada pantalla (para el lector de pantalla) no dibuja anillo: no es un control. */
+h1[tabindex="-1"]:focus,h2[tabindex="-1"]:focus,.who-is:focus{outline:none}
+/* "Una a una" y "Todo el mar" caben en una línea en celulares de 375 px (antes "Una a una" se partía en dos) */
+@media (max-width:400px){.vmode{gap:12px}.vmode button{font-size:var(--fs-m)}}
+/* Zoom al 200 % (unos 188 px de ancho en un celular): nada se sale de la pantalla. A 320 px o más no cambia nada. */
+@media (max-width:300px){
+  :root{--pad:16px}
+  .title,.display,.head,.cq,.rq{overflow-wrap:break-word;hyphens:auto}
+  .seg{flex-wrap:wrap;gap:4px 16px}
+  .msg .wave,.chat .msg.them .wave,.chat .msg.me .wave{width:auto;flex:1 1 24px}.msg .wave i{flex:1 1 1px}.msg .player,.chat .msg .player{width:100%;gap:6px}
+  .chat .msg.them,.chat .msg.me{width:auto}
+  .tgrid{grid-template-columns:repeat(2,1fr)}
+  .cctl{gap:8px}.cbt{min-width:44px}.cbt span{width:48px;height:48px}.cctl .hang{width:56px;height:56px}
+  .tab span{white-space:normal;text-align:center;overflow-wrap:anywhere;line-height:1.1}
+  .fb .lbl{white-space:normal;max-width:30vw;text-align:center}
+  .ctop2 .chead b{white-space:normal;overflow-wrap:anywhere}
+}
