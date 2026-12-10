@@ -304,7 +304,7 @@ window.LVsrc = () => {
       install();
       S.shore = []; S.convs = {}; S.sent = []; S.mine = null; S.lec = []; S.outs = []; S.duo = null;
       const qs = new URLSearchParams(location.search), code = qs.get('c');
-      if (code) { const c = code.trim().toUpperCase(); store.set('code', c); history.replaceState(null, '', location.pathname + location.hash); rpc('check_code', { p_code: c }).then(ok => { store.set('codeok', !!ok); if (!ok) { store.set('code', null); if (!CQ.some(q => q.k === 'code')) CQ.unshift(QCODE); } }).catch(() => {}); }
+      if (code) { const c = code.trim().toUpperCase(); store.set('code', c); store.set('vialink', true); track('invitacion_abierta', { tipo: c.startsWith('L:') ? 'lectura' : c.startsWith('D:') ? 'duo' : 'codigo' }); history.replaceState(null, '', location.pathname + location.hash); rpc('check_code', { p_code: c }).then(ok => { store.set('codeok', !!ok); if (!ok) { store.set('code', null); if (!CQ.some(q => q.k === 'code')) CQ.unshift(QCODE); } }).catch(() => {}); }
       if (!store.get('codeok', false) && !store.get('code', null) && !CQ.some(q => q.k === 'code')) CQ.unshift(QCODE);
       sb.auth.onAuthStateChange((ev, ses) => { D.ses = ses; if (ev === 'PASSWORD_RECOVERY') setTimeout(() => LV.newPass(), 300); });
       try { const { data } = await sb.auth.getSession(); D.ses = data && data.session; } catch (e) {}
@@ -334,12 +334,12 @@ window.LVsrc = () => {
         await loadMe(); go('perfil'); toast('Presentación guardada'); } catch (e) { fail(e, 'No se pudo guardar. Graba otra vez.'); go('presentacion', { nohash: true }); } },
     // crear la cuenta: código (si falta), nombre, correo, contraseña y temas
     async code(v, ok, btn) { const u = busy(btn, 'Revisando…'); const c = v.trim().toUpperCase(); try { if (!(await rpc('check_code', { p_code: c }))) { u(); return toast('Ese código no sirve. Revisa las letras o pide otro a quien te invitó.', '#FF7B7E'); } store.set('code', c); store.set('codeok', true); ok(); } catch (e) { u(); fail(e); } },
-    async signup(v, pass, btn) { const u = busy(btn, 'Creando tu cuenta…'); try { await signUp(v.e, pass); S.name = v.n; save(); track('cuenta_creada', { con_respuesta: !!store.get('pending') }); go('temas'); } catch (e) { u(); fail(e, 'No pudimos crear tu cuenta. Intenta en unos minutos.'); } },
+    async signup(v, pass, btn) { const u = busy(btn, 'Creando tu cuenta…'); try { await signUp(v.e, pass); S.name = v.n; save(); track('cuenta_creada', { con_respuesta: !!store.get('pending'), invitado: !!store.get('vialink', false) }); go('temas'); } catch (e) { u(); fail(e, 'No pudimos crear tu cuenta. Intenta en unos minutos.'); } },
     async temas(edit, btn) { const u = busy(btn, edit ? 'Guardando…' : 'Preparando tu mar…');
       try {
         if (edit) { const { error } = await sb.from('profiles').update({ topics: S.temas }).eq('id', uid()); if (error) throw error; await loadMe(); go('perfil'); toast('Temas guardados'); return; }
         if (!uid()) return go('cuenta');
-        const first = await createProfile(); track('temas_elegidos', { temas: S.temas });
+        const first = await createProfile(); track('temas_elegidos', { n: S.temas.length, temas: S.temas });
         await enter(first ? 'chat' : 'mar', first ? { id: first } : {}); toast(first ? 'Tu voz va en camino. Te avisamos cuando te responda.' : 'Ya estás en el mar. Abre la primera botella.');
       } catch (e) { u(); fail(e); } },
     async login(email, pass, btn) { const u = busy(btn, 'Entrando…'); const { data, error } = await sb.auth.signInWithPassword({ email, password: pass }); if (error) { u(); return fail(error); } D.ses = data.session; try { await enter(); } catch (e) { u(); fail(e); } },
@@ -354,7 +354,7 @@ window.LVsrc = () => {
         const tm = (store.get('lvtema', {}) || {}); tm[row.bottle] = tema; store.set('lvtema', tm);
         S.left = row.left_bottles; X.far = row.left_far; X.tide = row.left_tide;
         S.mine = { id: row.bottle, kind, tema, idea, heard: 0, reached: row.shores, far: kindSp === 'far', gold: kindSp === 'tide', url: voz(path, Math.round(r.secs), peaksNow()), ans: 0, when: 'Ahora', at: new Date().toISOString(), ansL: [] };
-        S.sent.unshift(S.mine); track('botella_lanzada', { dorada: kindSp === 'tide', far: kindSp === 'far', tema }); go('lanzada'); }
+        S.sent.unshift(S.mine); track('botella_lanzada', { tipo: kindSp === 'tide' ? 'dorada' : kindSp === 'far' ? 'lejos' : 'normal', tema }); go('lanzada'); }
       catch (e) { fail(e, 'No se pudo lanzar. Tu grabación sigue aquí: intenta otra vez.'); go('lanzar', { nohash: true }); }
       D.busy = false; },
     invite: () => `${location.origin}${location.pathname}?c=${encodeURIComponent(store.get('code', '') || 'BOTELLA-01')}`,

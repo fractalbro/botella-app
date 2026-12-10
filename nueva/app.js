@@ -5,10 +5,16 @@ if (window.LVsrc) eval('(' + window.LVsrc + ')()');
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const app = $('#app'), tabs = $('#tabs'), sheetRoot = $('#sheet-root');
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-// Telemetría (plan en docs/ux-discovery): se guarda local; al conectar Supabase se envía a una tabla de eventos.
+// Telemetría (plan en docs/ux-discovery/medicion.md): se guarda local y, con el servidor real (live.js), también va a la tabla `events`.
+// Al servidor va sin bloquear y sin datos personales: nada de nombre, correo, teléfono, distrito, texto ni audio. En el modo demo no sale nada.
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); window.__bip = e; });
-const track = (ev, props = {}) => { try { const k = 'bn.ev', a = JSON.parse(localStorage.getItem(k) || '[]'); a.push({ ev, t: Date.now(), ...props }); localStorage.setItem(k, JSON.stringify(a.slice(-500))); } catch (e) {} };
-(() => { try { const l = +localStorage.getItem('bn.last') || 0, now = Date.now(); track('sesion_iniciada', { dias_desde_ultima: l ? Math.floor((now - l) / 864e5) : null }); localStorage.setItem('bn.last', now); } catch (e) {} })();
+const EV_NO = /^(id|nombre|name|correo|email|telefono|phone|distrito|district|texto|text|body|idea|audio|voz|voice|url)$/i;
+const evProps = p => { const o = { version: 'elegante', did: (() => { try { let d = localStorage.getItem('bn.did'); if (!d) { d = crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2); localStorage.setItem('bn.did', d); } return d; } catch (e) { return null; } })() };
+  for (const [k, v] of Object.entries(p || {})) { if (EV_NO.test(k) || k in o) continue; if (v == null || typeof v === 'number' || typeof v === 'boolean') o[k] = v; else if (typeof v === 'string' && v.length <= 40) o[k] = v; else if (Array.isArray(v)) o[k] = v.filter(x => typeof x === 'string' && x.length <= 40).slice(0, 5); }
+  return o; };
+const track = (ev, props = {}) => { try { const k = 'bn.ev', a = JSON.parse(localStorage.getItem(k) || '[]'); a.push({ ev, t: Date.now(), ...props }); localStorage.setItem(k, JSON.stringify(a.slice(-500))); } catch (e) {}
+  const sb = window.LV && window.LV.sb; if (sb) try { sb.from('events').insert({ name: ev, app: 'elegante', props: evProps(props) }).then(() => {}, () => {}); } catch (e) {} };
+(() => { try { const l = +localStorage.getItem('bn.last') || 0, now = Date.now(); track('sesion_iniciada', { dias_desde_ultima: l ? Math.floor((now - l) / 864e5) : null, alto: innerHeight, ancho: innerWidth }); localStorage.setItem('bn.last', now); } catch (e) {} })();
 const AUD = (() => { const mem = {}; let dbp;
   const db = () => dbp || (dbp = new Promise((ok, ko) => { try { const q = indexedDB.open('bn-voz', 1); q.onupgradeneeded = () => q.result.createObjectStore('a'); q.onsuccess = () => ok(q.result); q.onerror = () => ko(q.error); } catch (e) { ko(e); } }));
   const tx = (m, f) => db().then(d => new Promise((ok, ko) => { const t = d.transaction('a', m), r = f(t.objectStore('a')); t.oncomplete = () => ok(r && r.result); t.onerror = () => ko(t.error); }));
@@ -347,7 +353,7 @@ R.bienvenida = () => ({ cls: 'clear cine', html: `
   <p class="sub mt2 mb3">Eliges tus temas, como cine o fútbol. Escuchas lo que preguntan otras personas y les respondes con tu voz.</p>
   <div class="row-btns"><button class="btn btn-a" data-go="cuenta" data-p='{"i":0,"fresh":1}'>Crear mi cuenta</button>
   <button class="btn btn-q" data-go="abrir" data-p='{"id":"majo","first":true}'>Escuchar un audio primero</button></div>`,
-  bind(el) { cineLive($('.cineimg', el), 'hero'); } });
+  bind(el) { cineLive($('.cineimg', el), 'hero'); $$('[data-go]', el).forEach(b => b.addEventListener('click', () => track('bienvenida_elegida', { via: { cuenta: 'cuenta', abrir: 'escuchar', entrar: 'entrar' }[b.dataset.go] || b.dataset.go }))); } });
 
 // Los pasos de entrada: los dos primeros ya están hechos cuando llegas a la cuenta (se siente avanzado, porque lo está).
 const ONB = ['Escuchar', 'Responder', 'Tu cuenta', 'Tus temas'];
@@ -379,7 +385,7 @@ R.abrir = ({ id = 'majo', first = false, zin = 0 }) => { const b = B[id]; return
     h.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } });
     h.addEventListener('click', () => { if (!t0) open(); });
     function open() {
-      if (done) return; done = true; window.LV && LV.open(id); track('botella_escuchada', { id, first }); navigator.vibrate && navigator.vibrate(12); el.classList.add('opened'); live.flash(); live.boost(0); popSound();
+      if (done) return; done = true; window.LV && LV.open(id); track('botella_escuchada', { primera: !!first }); navigator.vibrate && navigator.vibrate(12); el.classList.add('opened'); live.flash(); live.boost(0); popSound();
       let c = .7; const pop = () => { c = Math.min(1, c + .03); window.Mar && Mar.uncork(c); if (c < 1) requestAnimationFrame(pop); }; pop();
       $('#stage', el).innerHTML = `<article class="paper in" style="--c:${b.c}"><p class="who"><i class="orb" style="background:${b.c}"></i>Alguien que ama ${esc(b.theme)} · ${esc(b.kind)}</p><p class="q">${esc(b.q)}</p>${player(b.v)}</article>
         <div class="row-btns mt2"><button class="btn btn-a" id="reply">${I.mic}Responder con mi voz</button><button class="btn btn-q" id="pass">Devolverla al mar</button></div>`;
@@ -400,7 +406,7 @@ R.grabar = ({ id = 'majo', first = false }) => { const b = B[id]; return { cls: 
   <div id="after"></div>`,
   bind(el) {
     $('#x', el).onclick = () => go(first ? 'abrir' : 'mar', { id, first });
-    recUI(el, 'Desliza para enviar', r => { track('respuesta_enviada', { id, first, segundos: r.secs });
+    recUI(el, 'Desliza para enviar', r => { track('respuesta_enviada', { primera: !!first, segundos: Math.round(r.secs) });
       if (first) { store.set('pending', { id, secs: r.secs, url: r.url }); go('cuenta'); }
       else if (window.LV) LV.answer(id, r);
       else { S.shore = S.shore.filter(x => x !== id); S.convs[id] = { stage: 0, when: 'Ahora', msgs: [{ f: 'them', v: b.v }, { f: 'me', v: r.url || 'mine', s: r.secs }] }; save(); go('mar'); toast('Enviada. Te avisamos cuando responda.'); }
@@ -430,7 +436,7 @@ function recUI(el, slideLabel, onSend, hintTop = '') {
   };
   const dk = el.dataset.s + JSON.stringify(curPar);
   const stop = async () => {
-    if (!rec) return; const r = await rec.stop(); rec = null; show({ ...r, live: 1 }); };
+    if (!rec) return; const r = await rec.stop(); rec = null; track('voz_grabada', { segundos: Math.round(r.secs || 0), pantalla: el.dataset.s }); show({ ...r, live: 1 }); };
   const show = r => { const secs = Math.max(3, Math.round(r.secs)); store.set('draft', { k: dk, url: r.url, secs: r.secs });
     rw.innerHTML = `<div style="width:100%;padding:14px 16px;border-radius:22px;background:rgba(244,239,231,.06)">${player(r.url || 'mine' + secs, { mine: true, secs })}</div><button class="btn btn-q" id="again">Grabar otra vez</button>`;
     $('#again', el).onclick = () => { store.set('draft', null); idle(true); };
@@ -464,7 +470,7 @@ R.cuenta = ({ i = 0, fresh = 0 } = {}) => { if (fresh) store.set('pending', null
       const btn = $('.btn-a', el);
       if (window.LV && f.k === 'code') return LV.code(inp.value, () => go('cuenta', { i: i + 1 }), btn);
       if (!last) return go('cuenta', { i: i + 1 });
-      if (window.LV) { store.set('cta', null); return LV.signup(nv, inp.value, btn); } S.name = nv.n; save(); store.set('cta', null); track('cuenta_creada', { con_respuesta: !!p }); go('temas'); }; } }; };
+      if (window.LV) { store.set('cta', null); return LV.signup(nv, inp.value, btn); } S.name = nv.n; save(); store.set('cta', null); track('cuenta_creada', { con_respuesta: !!p, invitado: !!store.get('vialink', false) }); go('temas'); }; } }; };
 
 // Temas: lo único que se muestra de ti antes del nombre.
 const faltan = n => n >= 3 ? `<b>Listo.</b> Tus tres temas están elegidos.` : `<span class="tc3" aria-hidden="true">${[0, 1, 2].map(k => `<i class="${k < n ? 'on' : ''}"></i>`).join('')}</span>${n ? `Te ${3 - n === 1 ? 'falta 1' : 'faltan ' + (3 - n)}.` : 'Elige tres temas.'}`;
@@ -483,7 +489,7 @@ R.temas = ({ edit = false } = {}) => { const T = TEMAS; return { html: `
     dq.oninput = () => { const q = norm(dq.value.trim()); ds.innerHTML = q && !DIST.includes(dq.value) ? DIST.filter(d => norm(d).includes(q)).slice(0, 4).map(d => `<button type="button" class="dsg">${d}</button>`).join('') : ''; $$('.dsg', ds).forEach(b => b.onclick = () => { dq.value = b.textContent; store.set('dist', dq.value); ds.innerHTML = ''; navigator.vibrate && navigator.vibrate(5); }); };
     const sel = () => $$('.chip[aria-pressed=true]', el).length, kick = (x, c) => { x.classList.remove(c); void x.offsetWidth; x.classList.add(c); };
     $$('.chip', el).forEach(c => c.onclick = () => { if (c.getAttribute('aria-pressed') === 'false' && sel() >= 3) { kick(c, 'shk'); navigator.vibrate && navigator.vibrate([8, 40, 8]); !edit && toast('Ya elegiste tres. Quita uno para cambiarlo.'); return; } c.setAttribute('aria-pressed', c.getAttribute('aria-pressed') === 'false'); if (c.getAttribute('aria-pressed') === 'true') kick(c, 'pick'); const ok = sel() === 3, g = $('#go', el), was = !g.disabled; $('#tcount', el).innerHTML = faltan(sel()); g.disabled = !ok; if (ok && !was && !edit) kick(g, 'ready'); });
-    $('#go', el).onclick = () => { S.temas = $$('.chip[aria-pressed=true]', el).map(c => c.textContent); save(); if (window.LV) return LV.temas(edit, $('#go', el)); if (edit) { go('perfil'); toast('Temas guardados'); return; } const p = store.get('pending'); if (p) { const b = B[p.id]; S.shore = S.shore.filter(x => x !== p.id); S.convs[p.id] = { stage: 0, when: 'Ahora', msgs: [{ f: 'them', v: b.v }, { f: 'me', v: p.url || 'answer-1', s: p.secs }] }; store.set('pending', null); save(); } store.set('onb', 1); track('temas_elegidos', { temas: S.temas }); go('mar'); toast(p ? 'Tu voz va en camino. Te avisamos cuando te responda.' : 'Ya estás en el mar. Abre la primera botella.'); }; } }; };
+    $('#go', el).onclick = () => { S.temas = $$('.chip[aria-pressed=true]', el).map(c => c.textContent); save(); if (window.LV) return LV.temas(edit, $('#go', el)); if (edit) { go('perfil'); toast('Temas guardados'); return; } const p = store.get('pending'); if (p) { const b = B[p.id]; S.shore = S.shore.filter(x => x !== p.id); S.convs[p.id] = { stage: 0, when: 'Ahora', msgs: [{ f: 'them', v: b.v }, { f: 'me', v: p.url || 'answer-1', s: p.secs }] }; store.set('pending', null); save(); } store.set('onb', 1); track('temas_elegidos', { n: S.temas.length, temas: S.temas }); go('mar'); toast(p ? 'Tu voz va en camino. Te avisamos cuando te responda.' : 'Ya estás en el mar. Abre la primera botella.'); }; } }; };
 
 // Entrar y recuperar contraseña.
 const EQ = [{ k: 'e', q: '¿Cuál es tu correo?', h: 'El mismo con el que creaste tu cuenta.', t: 'email', ac: 'email', ph: 'nombre@correo.com' }, { k: 'p', q: 'Tu contraseña.', h: '', t: 'password', ac: 'current-password', ph: '••••••' }];
@@ -669,7 +675,7 @@ R.lanzar = ({ idea = '', dorada = false } = {}) => { const LZ = store.get('lzd',
         $$('.idea', l).forEach(b => b.onclick = () => { const p = $('#idea', el); p.hidden = false; p.textContent = b.textContent; close(); }); };
       fill(); $('#imore', s).onclick = () => { fill(); navigator.vibrate && navigator.vibrate(5); }; });
     window.__snap = () => { const q = $('#idea', el); store.set('lzd', { kind, tema, idea: q && !q.hidden ? q.textContent : '' }); }; 
-    recUI(el, 'Desliza al mar', r => { store.set('lzd', null); const p = $('#idea', el), dor = kindSp === 'tide', far = kindSp === 'far'; if (window.LV) return LV.launch({ kind, tema, idea: p.hidden ? '' : p.textContent, kindSp, r }); if (dor) X.tide = Math.max(0, X.tide - 1); else if (far) X.far = Math.max(0, X.far - 1); else S.left = Math.max(0, S.left - 1); S.mine = { kind, tema, idea: p.hidden ? '' : p.textContent, heard: 0, dorada: dor, far, url: r.url, secs: r.secs }; S.sent.unshift({ ...S.mine, ans: 0, when: 'Ahora' }); saveX(); track('botella_lanzada', { dorada: dor, far, tema }); go('lanzada'); });
+    recUI(el, 'Desliza al mar', r => { store.set('lzd', null); const p = $('#idea', el), dor = kindSp === 'tide', far = kindSp === 'far'; if (window.LV) return LV.launch({ kind, tema, idea: p.hidden ? '' : p.textContent, kindSp, r }); if (dor) X.tide = Math.max(0, X.tide - 1); else if (far) X.far = Math.max(0, X.far - 1); else S.left = Math.max(0, S.left - 1); S.mine = { kind, tema, idea: p.hidden ? '' : p.textContent, heard: 0, dorada: dor, far, url: r.url, secs: r.secs }; S.sent.unshift({ ...S.mine, ans: 0, when: 'Ahora' }); saveX(); track('botella_lanzada', { tipo: dor ? 'dorada' : far ? 'lejos' : 'normal', tema }); go('lanzada'); });
     // El tema se elige al final, junto al envío: primero hablas, después decides a quién le llega.
     new MutationObserver(() => { const sl = $('#sl', el); ideas.hidden = !!sl;
       if (sl && !$('.dest', el)) { sl.insertAdjacentHTML('beforebegin', `<button class="dest" id="dest"><span class="dl">Llega a quienes aman</span><span class="dv"><i></i><b id="tmn">${esc(tema)}</b></span><span class="dc">Cambiar</span></button>`); $('#dest', el).onclick = openTema; sl.insertAdjacentHTML('beforebegin', `<button class="dest sp" id="spb"><span class="dl">Cómo viaja</span><span class="dv"><b id="spv">${spName(kindSp)}</b></span><span class="dc">Cambiar</span></button>`); $('#spb', el).onclick = openSp; const lf = S.left - 1; sl.insertAdjacentHTML('afterend', `<p class="cap lzleft">${dorada ? '' : lf > 0 ? (lf === 1 ? 'Después de esta te queda 1 botella.' : `Después de esta te quedan ${lf} botellas.`) : 'Es tu última botella de hoy. Mañana llega otra.'}</p>`); } }).observe($('#after', el), { childList: true });
@@ -970,7 +976,7 @@ R.borrar = () => ({ cls: 'cta', html: `
 
 // Acciones de la cuenta: invitar, normas, instalar, comentarios, contraseña, temas y cerrar sesión.
 const cuentaActs = () => { const acts = {
-      inv: () => sheet(`<h2 class="title">Invita a alguien</h2><p class="sub">Comparte este enlace. Tu amigo entra y se presenta con su voz, como tú.</p><div class="inp mt2" style="display:flex;align-items:center;color:var(--fg-2);font-size:14px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis">${esc(window.LV ? LV.invite().replace(/^https?:\/\//, '') : 'botella-app.vercel.app/?c=TU-CODIGO')}</div><div class="row-btns mt2"><button class="btn btn-a" id="cp">Copiar enlace</button></div>`, (s, close) => $('#cp', s).onclick = () => { navigator.clipboard && navigator.clipboard.writeText(window.LV ? LV.invite() : 'https://botella-app.vercel.app').catch(() => {}); close(); track('invitacion_copiada'); toast('Enlace copiado'); }),
+      inv: () => sheet(`<h2 class="title">Invita a alguien</h2><p class="sub">Comparte este enlace. Tu amigo entra y se presenta con su voz, como tú.</p><div class="inp mt2" style="display:flex;align-items:center;color:var(--fg-2);font-size:14px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis">${esc(window.LV ? LV.invite().replace(/^https?:\/\//, '') : 'botella-app.vercel.app/?c=TU-CODIGO')}</div><div class="row-btns mt2"><button class="btn btn-a" id="cp">Copiar enlace</button></div>`, (s, close) => $('#cp', s).onclick = () => { navigator.clipboard && navigator.clipboard.writeText(window.LV ? LV.invite() : 'https://botella-app.vercel.app').catch(() => {}); close(); track('invitacion_compartida', { via: 'copiar' }); toast('Enlace copiado'); }),
       rules: () => sheet(`<h2 class="title">Normas de la casa</h2><div class="list mt2 mb3">${['Coquetear está bien. Lo explícito, no.', 'Sin insultos ni amenazas.', 'Tu distrito nunca se muestra.', 'Puedes reportar o bloquear desde cualquier conversación.'].map(t => `<p class="item" style="margin:0;min-height:52px">${t}</p>`).join('')}</div><button class="btn btn-2" data-close>Entendido</button>`),
       cuenta: () => go('ajustes'),
       inst: () => sheet(`<h2 class="title">Botella en tu inicio</h2><p class="sub">Se abre como una app, a pantalla completa y sin la barra del navegador.</p><ol class="dsteps mt2"><li><b>1</b>En iPhone, toca Compartir en Safari. En Android, abre el menú de Chrome.</li><li><b>2</b>Elige “Agregar a inicio”.</li><li><b>3</b>Abre Botella desde el ícono nuevo.</li></ol><div class="row-btns mt3">${window.__bip ? '<button class="btn btn-a" id="ins">Instalar ahora</button>' : ''}<button class="btn btn-q" data-close>Listo</button></div>`, (s, close) => $('#ins', s) && ($('#ins', s).onclick = () => { close(); window.__bip.prompt(); window.__bip = null; })),
@@ -1131,7 +1137,7 @@ R.dos = () => { const d = S.duo; return d ? { html: `
   <div class="grow"></div>
   ${d.friend ? '<div class="slide mt3" id="sl"></div>' : `<button class="btn btn-a mt3" id="share">Mandar el enlace otra vez</button><button class="btn btn-q" id="sim">Ver cómo queda cuando responda</button>`}
   <button class="btn btn-q" id="del">Empezar de nuevo</button>`,
-  bind(el) { const sl = $('#sl', el); sl && slider(sl, 'Desliza al mar', () => { S.mine = { kind: 'Historia', tema: S.temas[0], idea: 'Botella para dos', heard: 0, duo: true }; S.sent.unshift({ ...S.mine, ans: 0, when: 'Ahora' }); S.duo = null; saveX(); track('botella_lanzada', { duo: true }); go('lanzada'); });
+  bind(el) { const sl = $('#sl', el); sl && slider(sl, 'Desliza al mar', () => { S.mine = { kind: 'Historia', tema: S.temas[0], idea: 'Botella para dos', heard: 0, duo: true }; S.sent.unshift({ ...S.mine, ans: 0, when: 'Ahora' }); S.duo = null; saveX(); track('botella_lanzada', { tipo: 'duo', tema: S.temas[0] }); go('lanzada'); });
     $('#share', el) && ($('#share', el).onclick = () => { navigator.clipboard && navigator.clipboard.writeText('https://botella-app.vercel.app').catch(() => {}); toast('Enlace copiado'); });
     $('#sim', el) && ($('#sim', el).onclick = () => { d.friend = true; saveX(); go('dos', { nohash: true }); });
     $('#del', el).onclick = () => { S.duo = null; saveX(); go('dos', { nohash: true }); }; } }

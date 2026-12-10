@@ -1567,3 +1567,10 @@ create policy events_insert on public.events for insert to anon, authenticated w
 grant insert on public.events to anon, authenticated;
 grant usage on sequence public.events_id_seq to anon, authenticated;
 create index if not exists events_name_at on public.events (name, at);
+-- (10/12) Plan de medición unificado (docs/ux-discovery/medicion.md): la elegante y la pixel mandan los mismos nombres.
+-- `app` dice la versión ('elegante' o 'pixel'; también va en props.version). props.did es un número al azar del teléfono,
+-- para unir lo que pasa antes y después de crear la cuenta. Nunca hay nombre, correo, teléfono, distrito, texto ni audio.
+-- Índices para el panel (activación, D1/D7, invitaciones). Se pueden correr varias veces.
+create index if not exists events_user_at on public.events (user_id, at) where user_id is not null;
+create index if not exists events_app_name_at on public.events (app, name, at);
+create index if not exists events_did on public.events ((props->>'did'));

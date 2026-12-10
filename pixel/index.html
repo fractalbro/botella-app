@@ -341,8 +341,8 @@ function renderBienvenida() {
     <button class="push btn blue" id="mk">Crear mi cuenta</button>
     <button class="link" id="first">Escuchar un audio primero</button>`;
   fitHero();
-  $('#mk').onclick = () => { ev('cuenta_directa'); newAccount(); };
-  $('#first').onclick = () => ev('destapo') || uncork(WB[0], tap => go('primera', { i: 0, auto: tap }), 'Alguien que ama el cine te dejó una botella');
+  $('#mk').onclick = () => { ev('bienvenida_elegida', { via: 'cuenta' }); newAccount(); };
+  $('#first').onclick = () => ev('bienvenida_elegida', { via: 'escuchar' }) || uncork(WB[0], tap => go('primera', { i: 0, auto: tap }), 'Alguien que ama el cine te dejó una botella');
 }
 // crear la cuenta sin pasar por la botella de ejemplo: no arrastra una respuesta guardada de antes
 const newAccount = () => { R.pend = null; store.set('pend', null); try { localStorage.removeItem('bp.pendurl'); } catch (e) {} go('cuenta', { i: 0 }); };
@@ -378,7 +378,7 @@ function renderCuenta({ i = 0 } = {}) {
   const fi = q('#fi'), ok = () => { const x = fi.value.trim(); return Q.type === 'email' ? /.+@.+\..+/.test(x) : Q.type === 'number' ? +x >= 18 && +x < 100 && okBox : Q.type === 'password' ? x.length >= 8 : Q.k === 'codigo' ? x.length >= 4 : x.length > 1; };
   const why = () => { const x = fi.value.trim(); if (Q.k === 'edad') return !x ? 'Escribe tu edad para seguir.' : +x < 18 ? 'Botella es solo para mayores de 18.' : !okBox ? 'Marca la casilla para seguir.' : ''; if (Q.type === 'password') return x && x.length < 8 ? `Faltan ${8 - x.length} ${8 - x.length === 1 ? 'letra' : 'letras'}.` : ''; if (Q.type === 'email') return x && !ok() ? 'Revisa que el correo esté completo.' : ''; return ''; };
   const upd = () => { q('#cn').disabled = !ok(); q('#why').textContent = q('#cn').disabled ? why() : ''; }; upd(); fi.oninput = upd;
-  if (q('#gg')) q('#gg').onclick = async () => { const undo = busyBtn(q('#gg'), 'Abriendo Google…'); ev('google'); const { error } = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + '/pixel/#sobre' } }); if (error) { undo(); toast(errMsg(error), '#D63434'); } };
+  if (q('#gg')) q('#gg').onclick = async () => { const undo = busyBtn(q('#gg'), 'Abriendo Google…'); ev('registro_google'); const { error } = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + '/pixel/#sobre' } }); if (error) { undo(); toast(errMsg(error), '#D63434'); } };
   if (q('#eye')) q('#eye').onclick = () => { const sh = fi.type === 'password'; fi.type = sh ? 'text' : 'password'; q('#eye').textContent = sh ? 'Ocultar contraseña' : 'Mostrar contraseña'; fi.focus(); };
   if (q('#tk')) q('#tk').onclick = e => { if (e.target.closest('[data-go]')) return; okBox = !okBox; store.set('c.normas', okBox); q('#tk').setAttribute('aria-checked', okBox); if (okBox) { pop(1200); burst(...center(q('.tbox')), ['#368DDB', '#fff'], 10); } upd(); };
   const next = async () => {
@@ -389,7 +389,7 @@ function renderCuenta({ i = 0 } = {}) {
     if (LIVE && !uid()) {
       if (!R.pass) { toast('Vuelve a escribir tu contraseña.', '#D63434'); go('cuenta', { i: QL.findIndex(y => y.k === 'clave') }); return; }
       const undo = busyBtn(q('#cn'), 'Creando tu cuenta…');
-      try { await signUp(store.get('c.correo', ''), R.pass); ev('cuenta_creada'); } catch (e) { undo(); toast(errMsg(e, 'No pudimos crear tu cuenta. Intenta en unos minutos.'), '#D63434'); if (e.exists || /already|registered/i.test(e.message || '')) setTimeout(() => go('entrar'), 1200); return; }
+      try { await signUp(store.get('c.correo', ''), R.pass); ev('cuenta_creada', { con_respuesta: !!store.get('pend', null), invitado: !!store.get('vialink', false) }); } catch (e) { undo(); toast(errMsg(e, 'No pudimos crear tu cuenta. Intenta en unos minutos.'), '#D63434'); if (e.exists || /already|registered/i.test(e.message || '')) setTimeout(() => go('entrar'), 1200); return; }
     }
     go('sobre');
   };
@@ -474,9 +474,9 @@ function renderPrimera({ i = 0, auto } = {}) {
     <button class="push btn c" id="fr">${ico('mic', C.on, C.c)} Responder con mi voz</button>
     <button class="link" id="fd">Devolverla al mar</button>`;
   const btn = q('#fp');
-  btn.onclick = () => { if (playing) { stop(); btn.innerHTML = ico('play', C.on); return; } btn.innerHTML = ico('pause', C.on); play(b, (p, cur) => { q('#fw').innerHTML = wave(b.wv, C.c, p, 9, true, C.h); q('#ft').textContent = mmss(cur); }, () => { ev('escucho_primera'); btn.innerHTML = ico('play', C.on); q('#fw').innerHTML = wave(b.wv, C.c, 1); }); };
+  btn.onclick = () => { if (playing) { stop(); btn.innerHTML = ico('play', C.on); return; } btn.innerHTML = ico('pause', C.on); play(b, (p, cur) => { q('#fw').innerHTML = wave(b.wv, C.c, p, 9, true, C.h); q('#ft').textContent = mmss(cur); }, () => { ev('botella_escuchada', { primera: true }); btn.innerHTML = ico('play', C.on); q('#fw').innerHTML = wave(b.wv, C.c, 1); }); };
   q('#fr').onclick = () => go('lanzar', { reply: b, onb: 1, i });
-  q('#mk2').onclick = () => { stop(); ev('cuenta_desde_ejemplo'); newAccount(); };
+  q('#mk2').onclick = () => { stop(); ev('bienvenida_elegida', { via: 'cuenta_tras_escuchar' }); newAccount(); };
   if (auto) setTimeout(() => { if (cur === 'primera' && !playing) btn.click(); }, RM ? 0 : 320);
   q('#fd').onclick = () => { stop(); const el = q('.fbot'); el.classList.add('away'); pop(420); setTimeout(() => { burst(...center(el), ['#fff', '#BDEBFA', '#63C4F2', C.c], 30); toast('Volvió al mar. Llega otra.', C.c); go('primera', { i: i + 1 }); }, RM ? 0 : 420); };
 }
@@ -613,7 +613,7 @@ function renderPlayer(anim) {
     });
   };
   E('pp').onclick = () => {
-    if (!playing) ev('escucha_playa', { h: innerHeight });
+    if (!playing) ev('botella_escuchada', { primera: false });
     if (playing) { stop(); E('pp').innerHTML = ico('play', C.on); return; }
     if (!S.heard.includes(b.id)) { S.heard.push(b.id); store.set('heard', S.heard); if (LIVE) rpc('open_delivery', { p_id: b.id }).catch(() => {}); uncork(b, () => { renderBeach(); start(); }); }
     else start();
@@ -694,7 +694,7 @@ function renderLanzar(p = {}) {
       bindEnvio();
       $('#send').onclick = () => {
         if (LIVE && !blob) { toast('No se grabó nada. Graba otra vez.', '#D63434'); return; }
-        if (p.onb) { ev('respondio_primera', { secs }); pop(700); store.set('pend', { cat: p.reply.cat, id: p.reply.id, secs, w }); if (LIVE && blob) toDataURL(blob).then(du => { if (du) try { localStorage.setItem('bp.pendurl', du); } catch (e) {} }); if (LIVE) R.pend = { blob, secs, w, cat: p.reply.cat, bottle: (WEL[p.reply.id] || [])[0] }; go(LIVE && uid() ? 'sobre' : 'cuenta', { i: 0 }); return; }
+        if (p.onb) { ev('respuesta_enviada', { primera: true, segundos: secs }); pop(700); store.set('pend', { cat: p.reply.cat, id: p.reply.id, secs, w }); if (LIVE && blob) toDataURL(blob).then(du => { if (du) try { localStorage.setItem('bp.pendurl', du); } catch (e) {} }); if (LIVE) R.pend = { blob, secs, w, cat: p.reply.cat, bottle: (WEL[p.reply.id] || [])[0] }; go(LIVE && uid() ? 'sobre' : 'cuenta', { i: 0 }); return; }
         if (p.reply) { if (LIVE) { sendReply(p.reply, { blob, secs, w }, $('#send')); return; } pop(700); burst(...center($('#send')), [C.c, C.h, '#fff'], 32); toast('Tu respuesta va en camino. Si te responde, empieza una conversación.', C.c); setTimeout(() => go('voces'), 400); return; }
         fling(0, -1.6);
       };
@@ -715,7 +715,7 @@ function renderLanzar(p = {}) {
         e.querySelectorAll('[data-tp]').forEach(b => b.onclick = () => { const k = b.dataset.tp; if (k !== 'free' && !haveSp()[k]) { toast(`No te quedan. ${GANA[k]}`, INK); return; } tipo = k; if (S.rec) { S.rec.tipo = k; S.rec.dorada = k === 'tide'; } pop(700); e.outerHTML = envio(); bindEnvio(); const t = $('#toss'); if (t) t.innerHTML = bottle(cat, false, false, tipo); }); };
   let real = false, url = null, lw = null, blob = null, idea = null;
   const start = async () => { stop(); const ok = await MIC.start(); if (ok === false) { go('mic'); return; } if (ok === null) return; real = ok === true; rec = 1; secs = 0; drawRec(); timer = setInterval(() => { secs++; const rt = $('#rt'); if (!rt) { clearInterval(timer); if (real) MIC.stop(); return; } rt.textContent = mmss(secs); $('#lf').innerHTML = life(secs / 60); if (secs >= 60) end(); }, 1000); };
-  const end = async () => { clearInterval(timer); url = null; lw = null; blob = null; if (real) { const r = await MIC.stop(); if (r) { url = r.url; lw = r.w; blob = r.blob; } } secs = Math.max(secs, 1); rec = 2; R.readyAt = Date.now(); if (!p.reply) ev('grabo', { secs }); drawRec(); };
+  const end = async () => { clearInterval(timer); url = null; lw = null; blob = null; if (real) { const r = await MIC.stop(); if (r) { url = r.url; lw = r.w; blob = r.blob; } } secs = Math.max(secs, 1); rec = 2; R.readyAt = Date.now(); if (!p.reply) ev('voz_grabada', { segundos: secs, pantalla: cur }); drawRec(); };
   // gesto: la botella sigue al dedo con un resorte (tensión 180, fricción 12) y sale volando si la sueltas rápido hacia arriba
   let fling = () => {};
   function tossable(cat) {
@@ -745,8 +745,8 @@ function renderLanzar(p = {}) {
   draw();
 }
 function launch(cat) {
-  ev('lanzo', { cat, ms: R.readyAt ? Date.now() - R.readyAt : null, h: innerHeight });
   const r = S.rec || {}, tp = r.tipo || (r.dorada ? 'tide' : 'free'), k = cat;
+  ev('botella_lanzada', { tipo: { tide: 'dorada', far: 'lejos', free: 'normal' }[tp] || tp, tema: r.tema ? T2S(r.tema) : null, ms_desde_grabar: R.readyAt ? Date.now() - R.readyAt : null });
   if (LIVE) {
     R.launching = (async () => { const path = await upload(r.blob, k); const row = one(await rpc('launch_bottle', { p_kind: r.kind || 'Pregunta', p_body: r.idea || null, p_voice: path, p_secs: Math.max(1, Math.min(60, r.secs || 1)), p_peaks: peaksOf(r.w), p_type: tp === 'far' ? 'far' : 'free', p_topic: r.tema ? T2S(r.tema) : null, p_district: null, p_featured: tp === 'tide' })); S.left = row.left_bottles; if (R.me) { R.me.bottles = row.left_bottles; R.me.far_left = row.left_far; R.me.tide_left = row.left_tide; } loadMine().catch(() => {}); return row.shores; })();
     go('lanzada', { cat: k }); return; }
@@ -1092,9 +1092,9 @@ function renderInvitar() {
     <div class="sp" style="min-height:32px"></div>
     <button class="push btn blue" id="sh">${ico('link', '#fff')} Compartir enlace</button>
     <p class="k mute3" style="text-align:center;margin:16px 0 0">${LIVE ? 'Tu voz es la mejor invitación' : 'Ya entraron 2 por tu enlace'}</p>`;
-  const cp = () => { try { navigator.clipboard.writeText(invLink()); } catch (e) {} pop(1000); toast('Enlace copiado', '#368DDB'); };
+  const cp = () => { ev('invitacion_compartida', { via: 'copiar' }); try { navigator.clipboard.writeText(invLink()); } catch (e) {} pop(1000); toast('Enlace copiado', '#368DDB'); };
   v.querySelector('#cp').onclick = cp;
-  v.querySelector('#sh').onclick = () => navigator.share ? navigator.share({ title: 'Botella', text: 'Te invito a Botella: voces de gente que ama lo mismo que tú.', url: invLink() }).catch(() => {}) : cp();
+  v.querySelector('#sh').onclick = () => navigator.share ? ev('invitacion_compartida', { via: 'compartir' }) || navigator.share({ title: 'Botella', text: 'Te invito a Botella: voces de gente que ama lo mismo que tú.', url: invLink() }).catch(() => {}) : cp();
 }
 function renderMes() {
   const v = $('#v-mes'); let i = 0;
@@ -1207,8 +1207,8 @@ function renderReportar({ id = 'leo' } = {}) {
       <button class="push btn red" id="rs" style="margin-top:32px" ${sel ? '' : 'disabled'}>${ico('flag', '#fff')} Enviar reporte</button>
       <button class="link" id="bl">Bloquear sin reportar</button>`;
     v.querySelectorAll('[data-o]').forEach(b => b.onclick = () => { sel = b.dataset.o; draw(); });
-    v.querySelector('#rs').onclick = async () => { if (LIVE) { try { await rpc('block_convo', { p_convo: id, p_reason: sel }); await loadConvos(); } catch (e) { toast(errMsg(e), INK); return; } } go('voces'); setTimeout(() => toast('Gracias. Lo revisamos hoy.', INK), 400); };
-    v.querySelector('#bl').onclick = async () => { if (LIVE) { try { await rpc('block_convo', { p_convo: id, p_reason: null }); await loadConvos(); } catch (e) { toast(errMsg(e), INK); return; } } go('voces'); setTimeout(() => toast('Bloqueado. Ya no volverá a escucharte.', INK), 400); };
+    v.querySelector('#rs').onclick = async () => { if (LIVE) { try { await rpc('block_convo', { p_convo: id, p_reason: sel }); ev('reporte_creado', { motivo: sel }); await loadConvos(); } catch (e) { toast(errMsg(e), INK); return; } } go('voces'); setTimeout(() => toast('Gracias. Lo revisamos hoy.', INK), 400); };
+    v.querySelector('#bl').onclick = async () => { if (LIVE) { try { await rpc('block_convo', { p_convo: id, p_reason: null }); ev('bloqueo'); await loadConvos(); } catch (e) { toast(errMsg(e), INK); return; } } go('voces'); setTimeout(() => toast('Bloqueado. Ya no volverá a escucharte.', INK), 400); };
   };
   draw();
 }
@@ -1342,7 +1342,12 @@ const POS = WB.map(b => ({ x: b.x, y: b.y, w: b.w, sea: b.sea, d: b.d, dl: b.dl,
 // las botellas de bienvenida son las de ejemplo del servidor: al crear tu cuenta, tu respuesta le llega a esa persona
 const WEL = { leo: ['5a5ab000-0000-4000-8000-000000000002', 'Me mudé a Lima hace tres meses y todavía no tengo con quién ir al cine.'], belen: ['5a5ab000-0000-4000-8000-000000000007', 'El día que me perdí en el Centro y terminó siendo lo mejor.'], ivan: ['5a5ab000-0000-4000-8000-000000000004', '¿Qué canción te devuelve a tus 15 años?'], caro: ['5a5ab000-0000-4000-8000-000000000010', '¿Cuál es el mejor atardecer que has visto en Lima?'], noche: ['5a5ab000-0000-4000-8000-000000000001', '¿Qué harías un domingo si nadie en esta ciudad te conociera?'] };
 const uid = () => R.ses && R.ses.user ? R.ses.user.id : null;
-const ev = (name, props) => { if (!LIVE || !sb) return; try { sb.from('events').insert({ name, props: props || null, user_id: uid() }).then(() => {}, () => {}); } catch (e) {} };
+// Eventos (plan en docs/ux-discovery/medicion.md): mismos nombres que la elegante, con version 'pixel'. Sin bloquear y sin datos personales.
+const EV_NO = /^(id|nombre|name|correo|email|telefono|phone|distrito|district|texto|text|body|idea|audio|voz|voice|url)$/i;
+const evDid = () => { let d = store.get('did', null); if (!d) { d = crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2); store.set('did', d); } return d; };
+const ev = (name, props) => { if (!LIVE || !sb) return; try { const o = { version: 'pixel', did: evDid() };
+  for (const [k, v] of Object.entries(props || {})) { if (EV_NO.test(k) || k in o) continue; if (v == null || typeof v === 'number' || typeof v === 'boolean') o[k] = v; else if (typeof v === 'string' && v.length <= 40) o[k] = v; else if (Array.isArray(v)) o[k] = v.filter(x => typeof x === 'string' && x.length <= 40).slice(0, 5); }
+  sb.from('events').insert({ name, app: 'pixel', props: o }).then(() => {}, () => {}); } catch (e) {} };
 async function rpc(n, a) { const { data, error } = await sb.rpc(n, a); if (error) throw error; return data; }
 const one = d => Array.isArray(d) ? d[0] : d;
 const hashS = s => { let h = 7; for (const c of String(s)) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return Math.abs(h); };
@@ -1483,7 +1488,7 @@ async function sendReply(b, r, btn) {
   try {
     const path = await upload(r.blob, b.cat);
     const row = one(await rpc('answer_delivery', { p_id: b.id, p_voice: path, p_secs: Math.max(1, Math.min(120, r.secs)), p_peaks: peaksOf(r.w) }));
-    if (row) S.left = row.left_bottles;
+    ev('respuesta_enviada', { primera: false, segundos: r.secs }); if (row) S.left = row.left_bottles;
     if (row && row.convo) { const cc = store.get('ccat', {}); cc[row.convo] = b.cat; store.set('ccat', cc); }
     toast(row && row.rewarded ? 'Tu respuesta va en camino. Ganaste una botella más.' : 'Tu respuesta va en camino.', CAT[b.cat].c);
     await loadConvos().catch(() => {}); loadShore().catch(() => {});
@@ -1624,7 +1629,7 @@ function renderChatLive({ id } = {}) {
   v._msgs = msgs;
   v.querySelectorAll('[data-pl]').forEach(el => el.onclick = () => playBubble(+el.dataset.pl, C));
   q('#call').onclick = () => callTap(id);
-  if (q('#nmb')) q('#nmb').onclick = async () => { const undo = busyBtn(q('#nmb'), 'Avisando…'); try { await rpc('set_reveal', { p_convo: id, p_on: true }); pop(900); await loadConvos(); renderChatLive({ id }); const r = q('.reveal'); if (r) burst(...center(r), [C.c, C.h, '#FFC93C', '#fff'], 56); } catch (e) { undo(); toast(errMsg(e), INK); } };
+  if (q('#nmb')) q('#nmb').onclick = async () => { const undo = busyBtn(q('#nmb'), 'Avisando…'); try { await rpc('set_reveal', { p_convo: id, p_on: true }); ev('nombres_compartidos'); pop(900); await loadConvos(); renderChatLive({ id }); const r = q('.reveal'); if (r) burst(...center(r), [C.c, C.h, '#FFC93C', '#fff'], 56); } catch (e) { undo(); toast(errMsg(e), INK); } };
   if (q('#pok')) q('#pok').onclick = async () => { try { await rpc('accept_plan', { p_convo: id }); await loadMsgs(id); pop(); renderChatLive({ id }); toast('Plan confirmado. Lugar público y avísale a alguien de confianza.', C.c); } catch (e) { toast(errMsg(e), INK); } };
   const mic = q('#cmic'); if (!mic) return;
   let ct = null, cs = 0;
@@ -1641,10 +1646,10 @@ function renderChatLive({ id } = {}) {
 
 /* ---------- arranque ---------- */
 async function liveBoot() {
-  ev('abrio', { h: innerHeight, w: innerWidth });
+  { const l = +store.get('last', 0) || 0, now = Date.now(); ev('sesion_iniciada', { dias_desde_ultima: l ? Math.floor((now - l) / 864e5) : null, alto: innerHeight, ancho: innerWidth }); store.set('last', now); }
   WB.forEach(b => { if (WEL[b.id]) b.q = WEL[b.id][1]; });
   const qs = new URLSearchParams(location.search), code = qs.get('c');
-  if (code) { const c = code.trim().toUpperCase(); store.set('code', c); history.replaceState(null, '', location.pathname + location.hash); rpc('check_code', { p_code: c }).then(ok => store.set('codeok', !!ok)).catch(() => {}); }
+  if (code) { const c = code.trim().toUpperCase(); store.set('code', c); store.set('vialink', true); ev('invitacion_abierta', { tipo: c.startsWith('L:') ? 'lectura' : c.startsWith('D:') ? 'duo' : 'codigo' }); history.replaceState(null, '', location.pathname + location.hash); rpc('check_code', { p_code: c }).then(ok => store.set('codeok', !!ok)).catch(() => {}); }
   sb.auth.onAuthStateChange((ev, ses) => { R.ses = ses; if (ev === 'PASSWORD_RECOVERY') setTimeout(() => go('olvide', { nueva: 1 }), 300); });
   try { const { data } = await sb.auth.getSession(); R.ses = data && data.session; } catch (e) {}
   if (R.ses) { try { await loadAll(); } catch (e) { show('sinred', {}); return; } if (R.me) { subscribe(); store.set('onb', true); const h = location.hash.slice(1); show(VIEWS[h] && !['bienvenida', 'cuenta', 'entrar', 'primera', 'chat', 'llamada', 'entrante', 'respondio', 'lanzada', 'plan', 'reportar'].includes(h) ? h : 'playa', {}); return; } { const h = location.hash.slice(1); show(['sobre', 'temas'].includes(h) ? h : 'sobre', {}); } return; }
