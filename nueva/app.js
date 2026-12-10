@@ -332,12 +332,12 @@ const cineLive = (host, key, tint) => {
 // quien quiere probar primero escucha una botella. Entrar con una cuenta que ya existe va arriba, aparte.
 R.bienvenida = () => ({ cls: 'clear cine', html: `
   <div class="cineimg" aria-hidden="true"></div>
-  <div class="top"><span class="wm">${I.logo}botella</span><button class="toplink" data-go="entrar">Ya tengo cuenta</button></div>
+  <div class="top"><span class="wm-col"><span class="wm">${I.logo}botella</span><span class="wm-cat">App para conversar por voz</span></span><button class="toplink" data-go="entrar">Ya tengo cuenta</button></div>
   <div class="grow"></div>
-  <h1 class="display">Aquí te conocen<br><span class="light">primero por tu voz.</span></h1>
-  <p class="sub mt2 mb3">Escucha la voz de alguien que ama lo mismo que tú y respóndele con la tuya.</p>
+  <h1 class="display" style="text-wrap:balance">Conversa por voz <span class="light">con gente que comparte tus gustos.</span></h1>
+  <p class="sub mt2 mb3">Eliges tus temas, como cine o fútbol. Escuchas lo que preguntan otras personas y les respondes con tu voz.</p>
   <div class="row-btns"><button class="btn btn-a" data-go="cuenta" data-p='{"i":0,"fresh":1}'>Crear mi cuenta</button>
-  <button class="btn btn-q" data-go="abrir" data-p='{"id":"majo","first":true}'>Escuchar una botella primero</button></div>`,
+  <button class="btn btn-q" data-go="abrir" data-p='{"id":"majo","first":true}'>Escuchar un audio primero</button></div>`,
   bind(el) { cineLive($('.cineimg', el), 'hero'); } });
 
 // Los pasos de entrada: los dos primeros ya están hechos cuando llegas a la cuenta (se siente avanzado, porque lo está).
@@ -516,7 +516,7 @@ R.mar = () => {
   const reel = (r, i) => {
     if (r.t === 'como') return `<section class="reel como" style="--c:#7FD8C9" data-i="${i}">
         <div class="cover"><ol class="como3" aria-label="Así funciona Botella">
-          <li><span class="cn">${I.play}</span><span><b>Escuchas</b> la voz de alguien que ama lo mismo que tú.</span></li>
+          <li><span class="cn">${I.play}</span><span><b>Escuchas</b> la voz de alguien que comparte tus gustos.</span></li>
           <li><span class="cn">${I.mic}</span><span><b>Respondes</b> con tu voz, cuando quieras.</span></li>
           <li><span class="cn">${I.phone}</span><span><b>Si conectan,</b> siguen hablando y pueden llamarse.</span></li></ol></div>
         <div class="rtx"><h2 class="rq">Aquí la gente se conoce por lo que dice, no por cómo se ve.</h2>

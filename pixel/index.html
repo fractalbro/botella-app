@@ -40,7 +40,7 @@ svg.px,.px svg{shape-rendering:crispEdges;image-rendering:pixelated;image-render
 .wtop{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .link.toplink{margin:0;flex:none;padding:0 4px}
 /* pantallas bajas (iPhone SE): la isla manda; el título y el texto se ajustan para que quepa grande */
-@media (max-height:640px){#v-bienvenida .hx{font-size:30px}#v-bienvenida .wlong{display:none}#v-bienvenida .wsub{margin:8px 0 16px!important;font-size:15px!important}#v-bienvenida .sp{flex-basis:8px}#v-bienvenida .link{margin-top:4px}}
+@media (max-height:700px){#v-bienvenida .hx{font-size:30px}#v-bienvenida .wlong{display:none}#v-bienvenida .wsub{margin:8px 0 16px!important;font-size:15px!important}#v-bienvenida .sp{flex-basis:8px}#v-bienvenida .link{margin-top:4px}}
 
 /* ---------- bloques: borde grueso, bisel interno de pantalla CRT y sombra sólida ---------- */
 .box{background:var(--paper);border:3px solid var(--ink);box-shadow:inset 2px 2px 0 #fff,inset -2px -2px 0 #E6DAC0,4px 4px 0 var(--ink)}
@@ -957,12 +957,13 @@ const center = el => { const r = el.getBoundingClientRect(); return [r.left + r.
 function renderBienvenida() {
   const deco = WB.map(b => ({ ...b }));
   $('#v-bienvenida').innerHTML = `<div class="wtop"><div class="wm xl" aria-label="Botella">${[...'BOTELLA'].map((ch, i) => `<span style="animation-delay:${i * .12}s">${ch}</span>`).join('')}</div><button class="link toplink" data-go="entrar">Ya tengo cuenta</button></div>
+    <p class="mute" style="margin:6px 0 0;font-size:14px">App para conversar por voz</p>
     <div class="hero"><div class="stage">${scene()}${bottlesOn(deco, { deco: 1 })}</div></div>
     <div class="sp"></div>
-    <h1 class="hx">Aquí la gente te escucha antes de verte.</h1>
-    <p class="mute wsub" style="margin:12px 0 24px;font-size:16px;max-width:34ch"><span class="wlong">Graba algo que quieras contar o preguntar. </span>Tu voz llega a gente que ama lo mismo que tú, y alguien responde.</p>
+    <h1 class="hx">Conversa por voz con gente que comparte tus gustos.</h1>
+    <p class="mute wsub" style="margin:12px 0 24px;font-size:16px;max-width:34ch"><span class="wlong">Eliges tus temas, como cine o fútbol. </span>Respondes con tu voz lo que preguntan otras personas.</p>
     <button class="push btn blue" id="mk">Crear mi cuenta</button>
-    <button class="link" id="first">Escuchar una botella primero</button>`;
+    <button class="link" id="first">Escuchar un audio primero</button>`;
   fitHero();
   $('#mk').onclick = () => { ev('cuenta_directa'); newAccount(); };
   $('#first').onclick = () => ev('destapo') || uncork(WB[0], tap => go('primera', { i: 0, auto: tap }), 'Alguien que ama el cine te dejó una botella');
@@ -1779,7 +1780,7 @@ addEventListener('resize', () => { fitShore(); fitHero(); });
 function fitHero() {
   const v = $('#v-bienvenida'), h = v && v.querySelector('.hero'); if (!h || cur !== 'bienvenida') return;
   let rest = 0; for (let n = h.nextElementSibling; n; n = n.nextElementSibling) { const cs = getComputedStyle(n); rest += n.offsetHeight + parseFloat(cs.marginTop) + parseFloat(cs.marginBottom); }
-  h.style.height = Math.max(innerHeight < 640 ? 120 : 200, Math.min(520, innerHeight - (h.getBoundingClientRect().top + scrollY) - rest - 32)) + 'px';
+  h.style.height = Math.max(innerHeight < 700 ? 120 : 200, Math.min(520, innerHeight - (h.getBoundingClientRect().top + scrollY) - rest - 32)) + 'px';
 }
 function renderMar(p = {}) {
   if (p.v) S.marV = p.v; const mv = S.marV || 'mapa', v = $('#v-mar');
