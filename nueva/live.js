@@ -32,7 +32,7 @@ window.LVsrc = () => {
   /* ---------- voces: enlaces firmados por 3 horas; las de ejemplo salen del sitio ---------- */
   async function signed(paths) {
     const now = Date.now(), need = [];
-    for (const p of paths) { if (!p || (D.urls.has(p) && (D.urlx.get(p) || Infinity) > now)) continue; if (p.startsWith('seed/')) { D.urls.set(p, '/seed/v/' + p.slice(5)); continue; } need.push(p); }
+    for (const p of paths) { if (!p || (D.urls.has(p) && (D.urlx.get(p) || Infinity) > now)) continue; if (p.startsWith('seed/')) { D.urls.set(p, '/seed/v/' + p.slice(5) + '?v=2'); continue; } need.push(p); }
     const u = [...new Set(need)];
     if (u.length) { const { data } = await sb.storage.from('voice').createSignedUrls(u, 10800); (data || []).forEach(d => { if (d.signedUrl) { D.urls.set(d.path, d.signedUrl); D.urlx.set(d.path, now + 9e6); } }); }
   }
