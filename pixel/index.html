@@ -794,12 +794,12 @@ const ico = (n, col = 'currentColor', x = '#fff') => sprite(IC[n], { o: col, y: 
 const W = n => { let s = n * 9301 + 49297; return Array.from({ length: 30 }, (_, i) => { s = (s * 9301 + 49297) % 233280; const v = s / 233280; return .25 + .75 * Math.abs(Math.sin(i * .45 + n)) * (.55 + .45 * v); }); };
 // x, y en unidades de la isla (112 × 84)
 const BOT = [
-  { id:'oro',   cat:'musica',   q:'Mañana renuncio a mi trabajo para estudiar música. Díganme algo bonito.', who:'Alguien que ama la música', ago:'hace 8 min', v:'ivan-say', t:14, x:56, y:44, w:28, gold:1 },
+  { id:'oro',   cat:'musica',   q:'Mañana renuncio a mi trabajo para estudiar música. Díganme algo bonito.', who:'Alguien que ama la música', ago:'hace 8 min', v:'px-oro', t:14, x:56, y:44, w:28, gold:1 },
   { id:'leo',   cat:'cine',    q:'Me mudé a Lima hace tres meses y todavía no tengo con quién ir al cine.', who:'Alguien que ama el cine', ago:'hace 12 min', v:'leo-say', t:13, x:28, y:36, w:36 },
-  { id:'belen', cat:'libros',     q:'El día que me perdí en el Centro y terminó siendo lo mejor de mi semana.', who:'Alguien que ama los libros', ago:'hace 40 min', v:'belen-say', t:17, x:44, y:23, w:28 },
-  { id:'ivan',  cat:'musica',     q:'¿Qué canción te devuelve a tus 15 años? La mía todavía me da vergüenza.', who:'Alguien que ama la música', ago:'hace 1 h', v:'ivan-say', t:14, x:73, y:25, w:24, sea:1, d:3.4, dl:-1.2, a:'5px' },
-  { id:'caro',  cat:'viajar', q:'¿Cuál es el mejor atardecer que has visto? El mío fue en una combi, sin batería.', who:'Alguien que ama viajar', ago:'hace 2 h', v:'caro-say', t:13, x:88, y:37, w:24, sea:1, d:2.8, dl:-.4, a:'7px' },
-  { id:'noche', cat:'cine',   q:'Hay una ventana frente a mi cuarto que se prende todas las noches a las 3 de la mañana.', who:'Alguien que ama el cine', ago:'hace 3 h', v:'majo-say', t:14, x:63, y:48, w:28, sea:1, d:3.8, dl:-2.3, a:'6px' }
+  { id:'belen', cat:'libros',     q:'El día que me perdí en el Centro y terminó siendo lo mejor de mi semana.', who:'Alguien que ama los libros', ago:'hace 40 min', v:'px-belen', t:14, x:44, y:23, w:28 },
+  { id:'ivan',  cat:'musica',     q:'¿Qué canción te devuelve a tus 15 años? La mía todavía me da vergüenza.', who:'Alguien que ama la música', ago:'hace 1 h', v:'px-ivan', t:13, x:73, y:25, w:24, sea:1, d:3.4, dl:-1.2, a:'5px' },
+  { id:'caro',  cat:'viajar', q:'¿Cuál es el mejor atardecer que has visto? El mío fue en una combi, sin batería.', who:'Alguien que ama viajar', ago:'hace 2 h', v:'px-caro', t:14, x:88, y:37, w:24, sea:1, d:2.8, dl:-.4, a:'7px' },
+  { id:'noche', cat:'cine',   q:'Hay una ventana frente a mi cuarto que se prende todas las noches a las 3 de la mañana.', who:'Alguien que ama el cine', ago:'hace 3 h', v:'px-noche', t:15, x:63, y:48, w:28, sea:1, d:3.8, dl:-2.3, a:'6px' }
 ];
 BOT.forEach((b, i) => b.wv = W(i + 1));
 const S = { sel: 'oro', filt: null, heard: store.get('heard', []), temas: store.get('temas', []), mine: store.get('mine', [
