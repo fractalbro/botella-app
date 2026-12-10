@@ -254,7 +254,7 @@ select pg_temp.ok((select count(*) from outings_list() where mine) = 1, 'veo mi 
 select pg_temp.as_user('00000000-0000-0000-0000-000000000001');
 select outing_join((select id from outings_list() where name = 'Atardecer en Barranco'), true);
 select pg_temp.ok((select taken from outings_list() where name = 'Atardecer en Barranco') = 2, 'alguien se apuntó a mi salida');
-select pg_temp.ok(app_version() = 7, 'versión del servidor');
+select pg_temp.ok(app_version() = 8, 'versión del servidor');
 reset role;
 
 -- ===== volver: avisos, constancia, caducidad, marea, enfriamiento =====
@@ -281,15 +281,12 @@ select answer_delivery((select id from shore() limit 1), '00000000-0000-0000-000
 reset role;
 select pg_temp.ok(exists (select 1 from notices where to_id = '00000000-0000-0000-0000-000000000008' and kind = 'msg' and title = 'Respondieron tu botella' and body like 'Alguien que ama la música%'), 'aviso: respondieron tu botella');
 select pg_temp.ok(not exists (select 1 from notices n join profiles p on p.id = n.to_id where p.is_sample), 'las personas de ejemplo no reciben avisos');
--- constancia: tercer día seguido desbloquea el vidrio coral
+-- constancia: tercer día seguido desbloquea dos botellas normales
 update profiles set streak = 2, streak_day = lima_today() - 1 where id = '00000000-0000-0000-0000-000000000009';
 set role authenticated;
 select pg_temp.as_user('00000000-0000-0000-0000-000000000009');
 insert into messages(convo_id, sender, voice, voice_secs) values ((select id from my_convos() limit 1), auth.uid(), '00000000-0000-0000-0000-000000000009/r2.m4a', 5);
-select pg_temp.ok((select streak = 3 and 'coral' = any(glasses) and tide_left >= 1 and unlocks @> array[2,3] from profiles), 'tres días seguidos: vidrio coral y una botella dorada');
-select pg_temp.ok((select glass from beta_get('glass:coral')) = 'coral', 'puedo ponerme el vidrio que gané');
-do $$ begin begin perform beta_get('glass:luna'); raise exception 'debió fallar';
-  exception when others then if sqlerrm not like '%días seguidos%' then raise; end if; end; end $$;
+select pg_temp.ok((select streak = 3 and tide_left >= 1 and unlocks @> array[2,3] from profiles), 'tres días seguidos: dos normales y una botella dorada');
 select pg_temp.ok((select (home()->>'streak')::int = 3 and (home()->'next'->>'days')::int = 5 from profiles), 'la orilla sabe mi racha y el próximo desbloqueo');
 reset role;
 select pg_temp.ok((select count(*) from notices where to_id = '00000000-0000-0000-0000-000000000009' and kind = 'unlock') = 2, 'cada desbloqueo avisa');

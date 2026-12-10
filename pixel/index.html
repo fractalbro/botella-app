@@ -638,6 +638,16 @@ svg.i-chev{width:8px!important;height:auto!important;flex:none;opacity:.6}
 details.fin summary{list-style:none;cursor:pointer;justify-content:center}
 details.fin summary::-webkit-details-marker{display:none}
 details.fin .card{opacity:.7}
+/* Muelle como tienda (10/12): conseguir, confirmar, usar y movimientos */
+.shopc{align-items:center}.shopc .have{font-size:12px;color:var(--ink-2,#5E574B);margin-top:2px}.shopc .btn.sm{flex:none;width:auto;height:40px;font-size:12px;padding:0 12px}
+.askb{position:fixed;inset:0;z-index:80;display:flex;align-items:flex-end;justify-content:center;padding:16px;background:rgba(24,20,37,.45)}
+.askin{width:100%;max-width:420px;padding:20px;display:flex;flex-direction:column;animation:askup .18s steps(3)}
+@keyframes askup{from{transform:translateY(24px)}to{transform:none}}
+.askin .buyb{width:34px;margin-bottom:8px}.askin .h2{font:700 22px/1.2 var(--sans)}
+.buyrow{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:2px dashed #E6DAC0;font-size:15px}.buyrow .price{margin:0}
+.buyok{display:flex;align-items:center;gap:10px;margin:16px 0 0;font:600 16px/1.3 var(--sans)}.buyok svg{width:20px;height:20px;flex:none}
+.moves .mv{display:flex;align-items:center;gap:12px}.moves .mv .tx{flex:1}.mvd{font:600 14px/1 var(--sans);white-space:nowrap;color:var(--ink-2,#5E574B)}.mvd.up{color:#21854F}
+.nuevo{font-style:normal;font:700 11px/1 var(--sans);background:#FFC93C;color:var(--ink);padding:3px 6px;margin-left:6px;vertical-align:2px}
 </style>
 <link rel="stylesheet" href="agencia.css">
 <link rel="stylesheet" href="motion.css">
@@ -716,16 +726,18 @@ const INK = '#181425';
 const TIPO = {
   free: ['Normal', 'Empieza con 12 personas que aman tu tema', 12, 'vidrio'],
   far: ['Llega lejos', 'Empieza con 30 personas, también de temas cercanos', 30, 'vidrio'],
-  tide: ['Dorada', 'Sale primero en el mar de todos y cualquiera puede abrirla', 12, 'vidrio']
+  tide: ['Dorada', 'Llega a 12 personas de tu tema y, por 48 horas, sale primero en el mar de todos', 12, 'vidrio']
 };
+// Cómo se gana cada una: la misma regla que el servidor (tide, answer_delivery, home, unlock_plan) y que la elegante.
 const GANA = {
-  far: 'La ganas al terminar tu primer día y a los 10 días seguidos.',
-  tide: 'La ganas a los 2 días seguidos y cada lunes, si esa semana respondiste a alguien.',
+  free: 'Te llega una cada día, hasta juntar 9, y ganas otra por cada botella que respondes (hasta 3 al día).',
+  far: 'La ganas al completar tu primer día (escuchar, responder y lanzar una botella) y a los 10 y 14 días seguidos.',
+  tide: 'La ganas a los 2, 7 y 30 días seguidos, y cada lunes si esa semana respondiste a alguien.',
   gift: 'La ganas a los 5 y a los 21 días seguidos.'
 };
 const haveSp = () => LIVE && R.me ? { far: R.me.far_left, tide: R.me.tide_left, gift: R.me.gifts_left } : Object.assign({ far: 1, tide: 1, gift: 1 }, store.get('sp', {}));
 const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const quedan = n => n === 1 ? 'Te queda 1 hoy' : `Te quedan ${n} hoy`;
+const quedan = n => n === 1 ? 'Te queda 1 normal' : `Te quedan ${n} normales`;
 const KINDS = ['Pregunta', 'Confesión', 'Historia'];
 const IDEAS = {
   Pregunta: ['¿Qué canción te devuelve a tus 15 años?', '¿Qué harías con un día libre?'],
@@ -811,7 +823,7 @@ const BOT = [
 BOT.forEach((b, i) => b.wv = W(i + 1));
 const S = { sel: 'oro', filt: null, heard: store.get('heard', []), temas: store.get('temas', []), mine: store.get('mine', [
   { cat:'amor', q:'¿Alguna vez te enamoraste de una voz antes que de una cara?', reach:214, ans:2, nuevo:true },
-  { cat:'viajar', q:'Cuéntame el viaje más improvisado que hiciste.', reach:96, ans:1, nuevo:false }]), left: store.get('left', 4) };
+  { cat:'viajar', q:'Cuéntame el viaje más improvisado que hiciste.', reach:96, ans:1, nuevo:false }]), left: store.get('left', 3) };
 const CFG = window.BOTELLA || null;
 const LIVE = !!(window.supabase && CFG && CFG.url && !/[?&]demo\b/.test(location.search));
 const sb = LIVE ? window.supabase.createClient(CFG.url, CFG.key, { auth: { persistSession: true, autoRefreshToken: true } }) : null;
@@ -1263,21 +1275,22 @@ function uncork(b, done, msg) {
 
 /* ================= LANZAR ================= */
 function renderLanzar(p = {}) {
-  if (!p.reply && !p.dorada && S.left <= 0) {
+  const hv0 = haveSp();
+  if (!p.reply && !p.dorada && S.left + (hv0.far || 0) + (hv0.tide || 0) <= 0) {
     $('#v-lanzar').removeAttribute('style');
     $('#v-lanzar').innerHTML = `<div class="top"><button class="push sq" data-go="playa" aria-label="Cerrar">${ico('x')}</button><span class="k mute">Lanzar botella</span><span style="width:48px"></span></div>
       <div class="row" style="gap:8px;margin:24px 0">${K5.map(k => `<span style="width:28px">${bottle(k, true)}</span>`).join('')}</div>
-      <h1 class="hx">Por hoy lanzaste todas.</h1>
-      <p class="mute" style="margin:12px 0 0;font-size:16px">Mañana te llega una más. Y cada vez que respondes la botella de alguien, ganas otra.</p>
-      <button class="push btn blue" data-go="mar" style="margin-top:32px">Responder una botella</button>
-      <button class="link" data-go="muelle" data-p='{"tab":"tienes"}'>Ver mis botellas especiales</button>`;
+      <h1 class="hx">Te quedaste sin botellas.</h1>
+      <p class="mute" style="margin:12px 0 0;font-size:16px">Consigue más en el Muelle. También te llega una cada día, y ganas otra cada vez que respondes la botella de alguien.</p>
+      <button class="push btn blue" data-go="muelle" data-p='{"tab":"mas"}' style="margin-top:32px">Conseguir en el Muelle</button>
+      <button class="link" data-go="mar">Responder una botella</button>`;
     return;
   }
-  let rec = 0, timer = null, secs = 0, tipo = p.dorada ? 'tide' : (p.tipo && TIPO[p.tipo] && (p.tipo === 'free' || haveSp()[p.tipo]) ? p.tipo : 'free'), myT = S.temas.length ? S.temas : TEMAS.slice(0, 3), tema = myT.includes(store.get('lasttema')) ? store.get('lasttema') : myT[0], kind = KINDS.includes(store.get('lastkind')) ? store.get('lastkind') : 'Pregunta', cat = p.reply ? p.reply.cat : tk(tema);
+  let rec = 0, timer = null, secs = 0, tipo = p.dorada ? 'tide' : (p.tipo && TIPO[p.tipo] && (p.tipo === 'free' ? S.left > 0 : haveSp()[p.tipo]) ? p.tipo : S.left > 0 ? 'free' : hv0.far ? 'far' : 'tide'), myT = S.temas.length ? S.temas : TEMAS.slice(0, 3), tema = myT.includes(store.get('lasttema')) ? store.get('lasttema') : myT[0], kind = KINDS.includes(store.get('lastkind')) ? store.get('lastkind') : 'Pregunta', cat = p.reply ? p.reply.cat : tk(tema);
   const v = $('#v-lanzar');
   const draw = () => {
     const C = CAT[cat]; v.setAttribute('style', cvars(C));
-    v.innerHTML = `<div class="top"><button class="push sq" id="cls" aria-label="Cerrar">${ico('x')}</button><span class="k">${p.reply ? 'Responder' : p.dorada ? 'Botella dorada' : 'Lanzar botella'}</span>${p.reply ? '<span style="width:48px"></span>' : `<button class="leftc" data-go="muelle" aria-label="Te quedan ${S.left}. Pedir más en el Muelle">${bottle(cat)}<span class="num">×${S.left}</span><span class="plus">+</span></button>`}</div>
+    v.innerHTML = `<div class="top"><button class="push sq" id="cls" aria-label="Cerrar">${ico('x')}</button><span class="k">${p.reply ? 'Responder' : p.dorada ? 'Botella dorada' : 'Lanzar botella'}</span>${p.reply ? '<span style="width:48px"></span>' : `<button class="leftc" data-go="muelle" aria-label="Tienes ${S.left} normales. Consigue más en el Muelle">${bottle(cat)}<span class="num">×${S.left}</span><span class="plus">+</span></button>`}</div>
       <h1 class="h1">${p.reply ? 'Responde con tu voz' : '¿Qué quieres contar o preguntar?'}</h1>
       ${p.reply ? `<p class="mute" style="margin:12px 0 0">${qq(p.reply.q)}</p>` : `<div class="shelf" role="radiogroup" aria-label="Tema de la botella">${myT.map(t => tk(t)).map(k => `<button class="pick" role="radio" style="--c:${CAT[k].c}" aria-checked="${k === cat}" data-c="${k}" aria-label="${CAT[k].g}">${bottle(k)}</button>`).join('')}</div>
       <div class="catname"><b>Llega a quien ama ${AMA[cat] || esc(C.g.toLowerCase())}</b><span>Cada tema tiene su color. Toca otra botella para cambiarlo.</span></div>
@@ -1313,7 +1326,7 @@ function renderLanzar(p = {}) {
       $('#send').onclick = () => {
         if (LIVE && !blob) { toast('No se grabó nada. Graba otra vez.', '#D63434'); return; }
         if (p.onb) { ev('respondio_primera', { secs }); pop(700); store.set('pend', { cat: p.reply.cat, id: p.reply.id, secs, w }); if (LIVE && blob) toDataURL(blob).then(du => { if (du) try { localStorage.setItem('bp.pendurl', du); } catch (e) {} }); if (LIVE) R.pend = { blob, secs, w, cat: p.reply.cat, bottle: (WEL[p.reply.id] || [])[0] }; go(LIVE && uid() ? 'sobre' : 'cuenta', { i: 0 }); return; }
-        if (p.reply) { if (LIVE) { sendReply(p.reply, { blob, secs, w }, $('#send')); return; } pop(700); burst(...center($('#send')), [C.c, C.h, '#fff'], 32); toast('Tu respuesta va en camino. Si te responde, empieza una conversación.', C.c); setTimeout(() => go('voces'), 400); return; }
+        if (p.reply) { if (LIVE) { sendReply(p.reply, { blob, secs, w }, $('#send')); return; } pop(700); burst(...center($('#send')), [C.c, C.h, '#fff'], 32); toast(earnDemo() ? 'Tu respuesta va en camino. Ganaste una botella más.' : 'Tu respuesta va en camino. Si te responde, empieza una conversación.', C.c); setTimeout(() => go('voces'), 400); return; }
         fling(0, -1.6);
       };
       if (!p.reply) { tossable(cat); scrollTo(0, 0); }
@@ -1325,12 +1338,14 @@ function renderLanzar(p = {}) {
   const envio = () => { const h = haveSp(), T = TIPO[tipo];
     if (!envOpen) return `<button class="box envio mini" id="envio" aria-expanded="false"><span class="tx"><small class="k mute3">Cómo viaja</small><b>${TIPO[tipo][0]}</b></span><span class="chg">Cambiar</span></button>`;
     return `<div class="box envio" id="envio">
-      ${p.dorada ? '' : `<span class="k mute3">Cómo viaja</span><div class="echips" role="radiogroup" aria-label="Cómo viaja">${Object.keys(TIPO).map(k => `<button class="chip ck${k !== 'free' && !h[k] ? ' off' : ''}" role="radio" aria-checked="${k === tipo}" aria-pressed="${k === tipo}" data-tp="${k}"><span class="ckb">${bottle(cat, false, false, k)}</span>${TIPO[k][0]}${k === 'free' ? '' : ` ×${h[k] || 0}`}</button>`).join('')}</div>`}
+      ${p.dorada ? '' : `<span class="k mute3">Cómo viaja</span><div class="echips" role="radiogroup" aria-label="Cómo viaja">${Object.keys(TIPO).map(k => `<button class="chip ck${(k !== 'free' ? !h[k] : S.left <= 0) ? ' off' : ''}" role="radio" aria-checked="${k === tipo}" aria-pressed="${k === tipo}" data-tp="${k}"><span class="ckb">${bottle(cat, false, false, k)}</span>${TIPO[k][0]} ×${k === 'free' ? S.left : h[k] || 0}</button>`).join('')}</div>`}
       <small class="mute edesc">${T[1]}. Y sigue llegando a más gente hasta que alguien responde.</small></div>`; };
   const bindEnvio = () => { const e = $('#envio'); if (!e) return;
     if (!envOpen) { e.onclick = () => { envOpen = true; e.outerHTML = envio(); bindEnvio(); }; return; }
-        e.querySelectorAll('[data-tp]').forEach(b => b.onclick = () => { const k = b.dataset.tp; if (k !== 'free' && !haveSp()[k]) { toast(`No te quedan. ${GANA[k]}`, INK); return; } tipo = k; if (S.rec) { S.rec.tipo = k; S.rec.dorada = k === 'tide'; } pop(700); e.outerHTML = envio(); bindEnvio(); const t = $('#toss'); if (t) t.innerHTML = bottle(cat, false, false, tipo); }); };
+        e.querySelectorAll('[data-tp]').forEach(b => b.onclick = () => { const k = b.dataset.tp; if (k !== 'free' ? !haveSp()[k] : S.left <= 0) { toast(`No te quedan. ${GANA[k]}`, INK); return; } tipo = k; if (S.rec) { S.rec.tipo = k; S.rec.dorada = k === 'tide'; } pop(700); e.outerHTML = envio(); bindEnvio(); const t = $('#toss'); if (t) t.innerHTML = bottle(cat, false, false, tipo); }); };
   let real = false, url = null, lw = null, blob = null, idea = null;
+  // Si el envío falló, la grabación vuelve tal cual: no hay que grabar otra vez.
+  if (p.retry && S.rec && S.rec.blob) { rec = 2; real = true; secs = S.rec.secs; blob = S.rec.blob; lw = S.rec.w; url = S.lastUrl; idea = S.rec.idea; kind = S.rec.kind || kind; tipo = S.rec.tipo || tipo; }
   const start = async () => { stop(); const ok = await MIC.start(); if (ok === false) { go('mic'); return; } if (ok === null) return; real = ok === true; rec = 1; secs = 0; drawRec(); timer = setInterval(() => { secs++; const rt = $('#rt'); if (!rt) { clearInterval(timer); if (real) MIC.stop(); return; } rt.textContent = mmss(secs); $('#lf').innerHTML = life(secs / 60); if (secs >= 60) end(); }, 1000); };
   const end = async () => { clearInterval(timer); url = null; lw = null; blob = null; if (real) { const r = await MIC.stop(); if (r) { url = r.url; lw = r.w; blob = r.blob; } } secs = Math.max(secs, 1); rec = 2; R.readyAt = Date.now(); if (!p.reply) ev('grabo', { secs }); drawRec(); };
   // gesto: la botella sigue al dedo con un resorte (tensión 180, fricción 12) y sale volando si la sueltas rápido hacia arriba
@@ -1368,6 +1383,7 @@ function launch(cat) {
     R.launching = (async () => { const path = await upload(r.blob, k); const row = one(await rpc('launch_bottle', { p_kind: r.kind || 'Pregunta', p_body: r.idea || null, p_voice: path, p_secs: Math.max(1, Math.min(60, r.secs || 1)), p_peaks: peaksOf(r.w), p_type: tp === 'far' ? 'far' : 'free', p_topic: r.tema ? T2S(r.tema) : null, p_district: null, p_featured: tp === 'tide' })); S.left = row.left_bottles; if (R.me) { R.me.bottles = row.left_bottles; R.me.far_left = row.left_far; R.me.tide_left = row.left_tide; } loadMine().catch(() => {}); return row.shores; })();
     go('lanzada', { cat: k }); return; }
   if (tp === 'free') { S.left = Math.max(0, S.left - 1); store.set('left', S.left); } else { const h = haveSp(); h[tp] = Math.max(0, (h[tp] || 0) - 1); store.set('sp', h); }
+  addMove(tp, -1, 'lanzar');
   S.base = TIPO[tp][2];
   S.mine.unshift({ cat, q: 'Tu nota de voz de hoy', reach: 0, ans: 0, nuevo: false }); store.set('mine', S.mine); S.urls = [S.lastUrl || null, ...(S.urls || [])];
   go('lanzada', { cat });
@@ -1384,7 +1400,7 @@ function renderLanzada({ cat = store.get('lastcat', 'amor') } = {}) {
     <button class="push btn blue" data-go="playa">Mientras, escucha una botella</button>
     <button class="push card dockc" data-go="muelle" style="text-align:left"><span class="tile">${ico('dock', INK)}</span><span class="tx"><b id="lzl">${quedan(S.left)}</b><small>Cada vez que respondes una botella, ganas otra</small></span>${ico('chev', INK)}</button>`;
   setTimeout(() => { const d = $('#drop'); if (!d) return; const [x, y] = center(d); pop(420); burst(x, y + 8, ['#fff', '#BDEBFA', '#63C4F2', C.c, C.h], 48); d.classList.add('bob'); }, RM ? 0 : 760);
-  let n = 0, target = S.base || 12; if (LIVE) { target = 0; const pr = R.launching; R.launching = null; if (pr) pr.then(x => { target = x || 0; const l = $('#lzl'); if (l) l.textContent = quedan(S.left); }).catch(e => { toast(errMsg(e, 'Tu botella no salió. Intenta otra vez.'), '#D63434'); setTimeout(() => go('lanzar'), 900); }); }
+  let n = 0, target = S.base || 12; if (LIVE) { target = 0; const pr = R.launching; R.launching = null; if (pr) pr.then(x => { target = x || 0; const l = $('#lzl'); if (l) l.textContent = quedan(S.left); }).catch(e => { toast(errMsg(e, 'Tu botella no salió. Tu grabación sigue aquí: intenta otra vez.'), '#D63434'); loadMe().catch(() => {}); setTimeout(() => go('lanzar', { retry: 1 }), 900); }); }
   // Ilusión de trabajo: mientras la botella cae y se buscan personas, el texto lo dice; cuando llegan, el número rueda.
   const t0 = performance.now() + (RM ? 0 : 1100); roll($('#cnt'), 0, 0);
   const t = setInterval(() => { const c = $('#cnt'); if (!c || cur !== 'lanzada') return clearInterval(t); if (performance.now() < t0) return; const was = n; n = n < target ? Math.min(target, n + Math.ceil((target - n) / 8)) : n + (!LIVE && Math.random() < .3 ? 1 : 0); if (n !== was) roll(c, n); const cl = $('#cntl'); if (cl && n > 0) { if (cl.classList.contains('seek')) { cl.classList.remove('seek'); c.classList.add('found'); } cl.textContent = n === 1 ? 'persona ya la recibió' : 'personas ya la recibieron'; } $('#rl').innerHTML = life(.12 + .6 * Math.min(1, n / (LIVE ? Math.max(1, target) : 160))); if (!LIVE && n === target && S.mine[0]) { S.mine[0].reach = target; store.set('mine', S.mine); } }, 120);
@@ -1396,7 +1412,7 @@ function renderBotellas() {
   // Primero las que tienen respuesta nueva, luego las que siguen viajando y al final las que ya cumplieron.
   const ord = m => m.nuevo ? 0 : m.ans ? 2 : 1; S.mine.sort((a, b) => ord(a) - ord(b));
   // Lo primero: las botellas que tienes. Cada una lleva tu voz a gente que ama lo mismo que tú; las especiales tienen color propio.
-  const MIAS = [['free', 'Normales', S.left, 'Llegan a 12 personas que aman tu tema.'], ['far', 'Llegan lejos', h.far || 0, 'Llegan a 30 personas, también de temas cercanos.'], ['tide', 'Doradas', h.tide || 0, 'Salen primero en el mar de todos.'], ['gift', 'De regalo', h.gift || 0, 'Se las mandas a alguien con quien conversas.']];
+  const MIAS = [['free', 'Normales', S.left, 'Llegan a 12 personas que aman tu tema.'], ['far', 'Llegan lejos', h.far || 0, 'Llegan a 30 personas, también de temas cercanos.'], ['tide', 'Doradas', h.tide || 0, 'Por 48 horas salen primero en el mar de todos.'], ['gift', 'De regalo', h.gift || 0, 'Se las mandas a alguien con quien conversas.']];
   $('#v-botellas').innerHTML = `<h1 class="h1">Mis botellas</h1>
     <div class="box mias"><span class="k mute3">Tus botellas</span><b class="mias-t">Cada botella lleva tu voz a gente que ama lo mismo que tú.</b><small class="mute">Graba algo, lánzala y sigue llegando a más gente hasta que alguien te responde. El color es el tema. Las especiales tienen colores propios.</small>
       <div class="mias-g">${MIAS.map(([k, t, n, d]) => `<div class="mia ${n ? '' : 'cero'}"><span class="mia-b">${bottle(t0, !n, false, k === 'free' ? null : k)}</span><span class="tx"><b>${t}</b><small>${d}</small></span><span class="num mia-n" aria-label="Tienes ${n}">×${n}</span></div>`).join('')}</div>
@@ -1406,7 +1422,7 @@ function renderBotellas() {
     <div class="cards">${S.mine.length ? '' : '<div class="box empty"><b>Todavía no lanzas ninguna.</b><small>Toca Lanzar, graba lo que quieras contar y llega a gente que ama lo mismo que tú.</small></div>'}${S.mine.map((m, i) => { const C = CAT[m.cat]; return `<button class="card push" style="--c:${C.c};--on:${C.on}" data-m="${i}"><span class="tile">${bottle(m.cat, false, false, corkOf(m))}</span><span class="tx"><b>${esc(m.q)}</b><small>${m.ans ? `${m.ans === 1 ? '1 respuesta' : m.ans + ' respuestas'} · ` : ''}${(m.opened || 0) === 1 ? '1 persona la escuchó' : `${m.opened || 0} personas la escucharon`}</small><small class="k mute3" style="font-size:13px">${m.nuevo ? 'Respuesta nueva' : m.ans ? 'Ya te respondieron · dejó de viajar' : 'Viajando hasta que alguien responda'}</small></span>${m.nuevo ? '<span class="new">Nueva</span>' : ''}</button>`; }).join('')}</div>
     <div class="sec"><span class="h2">En números</span></div>
     <div class="stats box"><div><span class="num" data-n="${S.mine.length}">${S.mine.length}</span><small>${S.mine.length === 1 ? 'botella lanzada' : 'botellas lanzadas'}</small></div><div><span class="num" data-n="${tot}">${tot}</span><small>${tot === 1 ? 'persona las escuchó' : 'personas las escucharon'}</small></div><div><span class="num" data-n="${ans}">${ans}</span><small>${ans === 1 ? 'respuesta' : 'respuestas'}</small></div></div>
-    <button class="push muellehero" data-go="muelle" style="margin-top:24px"><span class="mh-art" aria-hidden="true">${[null, 'far', 'tide', 'gift'].map(k => `<span>${bottle(t0, false, false, k)}</span>`).join('')}</span><span class="mh-tx"><span class="k">Muelle</span><b>Cómo conseguir más botellas</b><span class="mh-how">${[[null, 'Normales', 'Una cada día y otra por cada botella que respondes.'], ['far', 'Llegan lejos', 'Al terminar tu primer día y a los 10 días seguidos.'], ['tide', 'Doradas', 'A los 2 días seguidos y cada lunes, si esa semana respondiste a alguien.'], ['gift', 'De regalo', 'A los 5 y a los 21 días seguidos.']].map(([k, t, d]) => `<span class="mh-r"><span class="mh-b">${bottle(t0, false, false, k)}</span><span><b>${t}</b><small>${d}</small></span></span>`).join('')}</span></span><span class="push btn sm mh-go" aria-hidden="true">Ver el Muelle</span></button>`;
+    <button class="push muellehero" data-go="muelle" style="margin-top:24px"><span class="mh-art" aria-hidden="true">${[null, 'far', 'tide', 'gift'].map(k => `<span>${bottle(t0, false, false, k)}</span>`).join('')}</span><span class="mh-tx"><span class="k">Muelle</span><b>Cómo conseguir más botellas</b><span class="mh-how">${[[null, 'Normales', GANA.free], ['far', 'Llegan lejos', GANA.far], ['tide', 'Doradas', GANA.tide], ['gift', 'De regalo', GANA.gift]].map(([k, t, d]) => `<span class="mh-r"><span class="mh-b">${bottle(t0, false, false, k)}</span><span><b>${t}</b><small>${d}</small></span></span>`).join('')}</span></span><span class="push btn sm mh-go" aria-hidden="true">Ver el Muelle</span></button>`;
   document.querySelectorAll('[data-m]').forEach(el => el.onclick = () => {
     const m = S.mine[+el.dataset.m], C = CAT[m.cat];
     if (LIVE) return mineTap(m, +el.dataset.m);
@@ -1448,7 +1464,7 @@ function renderChat({ id = 'leo' } = {}) {
     : `<div class="ncard box"><b>¿Se dicen sus nombres?</b><small>Cada uno decide. Solo se muestran si los dos dicen que sí.</small><button class="push btn" id="nmb" style="margin-top:12px;height:48px;font-size:15px">Quiero decir mi nombre</button></div>`;
   const planH = plan ? `<div class="plan box pop"><span class="tile" style="width:44px;height:44px">${ico('pin', INK)}</span><span class="tx"><span class="k" style="color:var(--k)">Plan</span><b>${esc(plan)}</b></span></div>`
     : nm === 2 ? `<button class="push card" data-go="plan" data-p='{"id":"${id}"}'><span class="tile">${ico('pin', INK)}</span><span class="tx"><b>Proponer un plan</b><small>Un lugar público, un día y una hora</small></span>${ico('chev', INK)}</button>` : '';
-  v.innerHTML = `<div class="chead"><button class="push sq" data-go="voces" aria-label="Volver">${ico('back')}</button><div style="flex:1"><b>${esc(nm === 2 ? c.name : c.who)}</b><small>${nm === 2 ? 'Ya saben sus nombres' : 'Nombres ocultos por ahora'}</small></div><button class="push sq" id="call" aria-label="Llamar">${ico('phone')}</button><button class="push sq" data-go="reportar" data-p='{"id":"${id}"}' aria-label="Reportar o bloquear">${ico('more')}</button></div>
+  v.innerHTML = `<div class="chead"><button class="push sq" data-go="voces" aria-label="Volver">${ico('back')}</button><div style="flex:1"><b>${esc(nm === 2 ? c.name : c.who)}</b><small>${nm === 2 ? 'Ya saben sus nombres' : 'Nombres ocultos por ahora'}</small></div><button class="push sq" id="gift" data-id="${id}" aria-label="Regalarle una botella">${ico('gift')}</button><button class="push sq" id="call" aria-label="Llamar">${ico('phone')}</button><button class="push sq" data-go="reportar" data-p='{"id":"${id}"}' aria-label="Reportar o bloquear">${ico('more')}</button></div>
     <div class="box qbox" style="padding:16px"><span class="badge">${C.n}</span><p class="q" style="font-size:16px;margin:12px 0">${qq(b.q)}</p>${pathH(Math.max(c.st, nm === 2 ? 2 : 1, plan ? 4 : 0))}</div>
     <div class="thread" id="th">${msgs.map((m, i) => bubble(m, i, C)).join('')}${names}${planH}</div>
     ${presAsk(msgs, id)}<div class="dock"><span class="hint2 box">Responde con tu voz</span><button class="push sq mic" style="width:64px;height:64px" id="cmic" aria-label="Grabar">${ico('mic', C.on, C.c)}</button></div>`;
@@ -1538,13 +1554,13 @@ function renderTu() {
   const days = ['L', 'M', 'M', 'J', 'V', 'S', 'D'], on = [1, 1, 1, 1, 0, 0, 0], temas = S.temas.length ? S.temas : ['Música', 'Cine', 'Viajar'];
   const LS = LIVE ? liveStats() : null, mix = LIVE ? LS.mix.map(x => x || (LS.n ? 0 : 1)) : [5, 3, 2, 1, 1], pres = LIVE ? { secs: (R.me && R.me.intro_secs) || 0 } : store.get('pres', { secs: 6 }), C = CAT.azul, v = $('#v-tu');
   if (LIVE) { on.splice(0, 7, ...LS.week); }
-  v.innerHTML = `<div class="row" style="justify-content:space-between;margin-bottom:16px"><h1 class="h1">Perfil</h1><button class="push sq" data-go="invitar" aria-label="Invitar">${ico('gift')}</button></div>
+  v.innerHTML = `<div class="row" style="justify-content:space-between;margin-bottom:16px"><h1 class="h1">Perfil</h1><button class="push sq" data-go="invitar" aria-label="Invitar">${ico('link')}</button></div>
     <div class="orbwrap"><canvas id="vorb" width="400" height="400" role="img" aria-label="Tu círculo de voz, único y hecho con tu voz"></canvas><div class="orbtx"><span class="k mute">Tu círculo de voz</span><b>${esc(store.get('c.nombre', 'Tú'))}</b><small>Único: lo dibuja tu voz y sus colores salen de cómo suenas.</small><span class="orbcols">${orbPalette().keys.map(k => `<i style="background:${CAT[k].c}"></i>`).join('')}<em>${orbPalette().name}</em></span></div></div>
     <div class="box pres" style="${cvars(C)}"><span class="k mute">Tu voz de presentación</span>
       <p class="from" style="margin:4px 0 12px">Es lo primero que escucha quien quiere conocerte. En vez de foto.</p>
       ${LIVE && !(R.me && R.me.intro_voice) ? '<p class="from" style="margin:0">Todavía no la grabas. Con 10 segundos basta.</p>' : voiceRow(LIVE ? R.urls.get(R.me.intro_voice) || '' : (S.presUrl || localStorage.getItem('bp.presurl') || 'answer-1'), C, mmss(pres.secs), 0, 33)}
       <button class="push btn" data-go="presenta" data-p='{"edit":1}' style="margin-top:12px;height:48px;font-size:15px">${ico('mic', INK, '#fff')} ${LIVE ? (R.me && R.me.intro_voice ? 'Grabar otra vez' : 'Grabar mi presentación') : (store.get('pres', null) ? 'Grabar otra vez' : 'Grabar mi presentación')}</button></div>
-    <button class="push muellehero" data-go="muelle" style="margin-top:24px"><span class="mh-art" aria-hidden="true">${[null, 'far', 'tide', 'gift'].map(k => `<span>${bottle('viajar', false, false, k)}</span>`).join('')}</span><span class="mh-tx"><span class="k">Muelle</span><b>Tus botellas especiales</b><small>Te quedan ${S.left} para lanzar. Aquí ves tus botellas que llegan lejos, doradas y de regalo, y cómo ganar más.</small></span><span class="push btn sm mh-go" aria-hidden="true">Ver el Muelle</span></button>
+    <button class="push muellehero" data-go="muelle" style="margin-top:24px"><span class="mh-art" aria-hidden="true">${[null, 'far', 'tide', 'gift'].map(k => `<span>${bottle('viajar', false, false, k)}</span>`).join('')}</span><span class="mh-tx"><span class="k">Muelle</span><b>Consigue y usa tus botellas</b><small>Tienes ${totalW()} para lanzar o regalar. Aquí consigues más y ves en qué las usaste.</small></span><span class="push btn sm mh-go" aria-hidden="true">Ver el Muelle</span></button>
     <button class="push mcard" data-go="mes"><span class="k">Tu ${LIVE ? LS.month : 'noviembre'} en Botella</span><b>${LIVE ? (LS.heard ? `${LS.heard} ${LS.heard === 1 ? 'persona escuchó' : 'personas escucharon'} tu voz este mes` : 'Este mes empieza tu voz: lanza una botella') : '36 personas escucharon tu voz este mes'}</b><span class="cbars">${KEYS.map((k, i) => `<i style="--c:${CAT[k].c};flex:${mix[i]}"></i>`).join('')}</span></button>
     <div class="sec"><span class="h2">Tus temas</span><button class="k" data-go="temas" data-p='{"edit":1}' style="height:44px;color:var(--sea)">Cambiar</button></div>
     <div class="tchips">${temas.map(t => `<span class="chip">${esc(t)}</span>`).join('')}</div>
@@ -1557,7 +1573,7 @@ function renderTu() {
     <div class="sec"><span class="h2">Más botellas</span></div>
     <div class="box menu">
       ${menuRow(`<span style="width:16px;display:block">${bottle('dorada')}</span>`, 'Botellas doradas', 'Salen primero en tu mar. Las abre cualquiera', 'mar', '', '#FFF1C2')}
-      ${menuRow(ico('gift', INK), 'Invitar a un amigo', 'Mándale tu enlace para que entre', 'invitar')}
+      ${menuRow(ico('link', INK), 'Invitar a un amigo', 'Mándale tu enlace para que entre', 'invitar')}
       ${menuRow(ico('star', INK), 'Racha', LIVE ? (LS.streak ? `${LS.streak} ${LS.streak === 1 ? 'día seguido' : 'días seguidos'} grabando` : 'Graba hoy y empieza') : '4 días seguidos grabando', 'racha')}</div>
     <div class="sec"><span class="h2">Lo que nadie ve</span></div>
     <div class="box priv"><div>${ico('lock', INK)}<span>Tu nombre aparece solo cuando los dos deciden compartirlo.</span></div><div>${ico('lock', INK)}<span>Tu distrito nunca se muestra. A la gente la une un tema en común.</span></div><div>${ico('check', INK)}<span>Tu voz llega tal como la grabas. Nunca se modifica.</span></div></div>
@@ -1567,31 +1583,83 @@ function renderTu() {
   bindVoices(v);
   startOrb(v.querySelector('#vorb'));
 }
-// Muelle: tus botellas especiales y cómo se ganan. Nada se compra.
+// Muelle: una tienda de verdad, aunque por ahora todo es gratis. Ves cuántas tienes, consigues más, las usas y ves el historial.
+// Conseguir llama a beta_get (hasta 3 de cada una al día). Cada toque se mide con su precio (evento muelle_conseguir).
 const PRECIO = { free: 'S/ 0.90', far: 'S/ 3.90', tide: 'S/ 5.90', gift: 'S/ 2.90' };
 const precio = k => `<span class="price"><s>${PRECIO[k]}</s><b>Gratis</b></span>`;
-const SPECIAL = [['far', 'vidrio', 'Que llega lejos', 'Empieza con 30 personas, también de temas cercanos.'], ['tide', 'vidrio', 'Dorada', 'Sale primero en el mar de todos y cualquiera puede abrirla.'], ['gift', 'vidrio', 'De regalo', 'Se la mandas a alguien con quien conversas y recibe una botella más.']];
+const SPECIAL = [['far', 'vidrio', 'Que llega lejos', 'Llega a 30 personas, también de temas cercanos.'], ['tide', 'vidrio', 'Dorada', 'Llega a 12 personas de tu tema y, por 48 horas, sale primero en el mar de todos.'], ['gift', 'vidrio', 'De regalo', 'Se la mandas a alguien con quien conversas y recibe una botella normal.']];
+const SHOP = [['free', 'p1', 'Normal', 'Llega a 12 personas que aman tu tema.'], ...SPECIAL.map(([k, , t, d]) => [k, k, t, d])];
+const NOMBRE = { free: ['normal', 'normales'], far: ['que llega lejos', 'que llegan lejos'], tide: ['dorada', 'doradas'], gift: ['de regalo', 'de regalo'] };
+const RAZON = { bienvenida: 'Regalo de bienvenida', dia: 'Tu botella del día', respuesta: 'Por responder una botella', tienda: 'Conseguida en el Muelle', lanzar: 'La lanzaste', regalo_mandado: 'La regalaste', regalo_recibido: 'Te la regalaron', racha: 'Por tus días seguidos', lunes: 'Por responder esta semana', primer_dia: 'Por completar tu primer día', dos: 'Botella para dos', dos_devuelta: 'Volvió tu botella para dos', sin_respuesta: 'Volvió sin respuesta en 7 días' };
+const today = () => new Date().toLocaleDateString('en-CA');
+const wallet = () => { const h = haveSp(); return { free: S.left, far: h.far || 0, tide: h.tide || 0, gift: h.gift || 0 }; };
+const totalW = () => { const w = wallet(); return w.free + w.far + w.tide + w.gift; };
+// Lo nuevo desde tu última visita al Muelle: así ganar se nota.
+const newW = () => { const w = wallet(), seen = store.get('seenW', null); if (!seen) { store.set('seenW', w); return null; } const d = {}; let any = false; for (const k of ['far', 'tide', 'gift']) if (w[k] > seen[k]) { d[k] = w[k] - seen[k]; any = true; } return any ? d : null; };
+// Movimientos: en la demo se guardan aquí; con cuenta vienen del servidor (my_moves).
+const MOVES = store.get('moves', null) || [['free', 3, 'bienvenida'], ['far', 1, 'bienvenida'], ['tide', 1, 'bienvenida'], ['gift', 1, 'bienvenida']].map(([item, delta, reason]) => ({ item, delta, reason, at: new Date().toISOString() }));
+function addMove(item, delta, reason) { if (LIVE || !delta) return; MOVES.unshift({ item, delta, reason, at: new Date().toISOString() }); store.set('moves', MOVES.slice(0, 40)); }
+// La botella del día y el premio por responder, también en la demo (la misma regla que el servidor).
+(function dailyDemo() { if (LIVE) return; const d = today(), last = store.get('dday', null); if (!last) return store.set('dday', d); if (last === d) return; store.set('dday', d); if (S.left < 9) { S.left += 1; store.set('left', S.left); addMove('free', 1, 'dia'); } })();
+function earnDemo() { const d = today(), e = store.get('earn', { d, n: 0 }); if (e.d !== d) { e.d = d; e.n = 0; } if (e.n >= 3) return false; e.n++; store.set('earn', e); S.left += 1; store.set('left', S.left); addMove('free', 1, 'respuesta'); return true; }
+const agoT = iso => { const m = Math.round((Date.now() - new Date(iso)) / 6e4); return m < 1 ? 'Ahora' : m < 60 ? `Hace ${m} min` : m < 1440 ? `Hace ${Math.round(m / 60)} h` : m < 2880 ? 'Ayer' : `Hace ${Math.round(m / 1440)} días`; };
+const moveRows = mv => mv && mv.length ? mv.slice(0, 15).map(m => { const nm = NOMBRE[m.item] || NOMBRE.free, a = Math.abs(m.delta); return `<div class="mrow mv"><span class="tx"><b>${RAZON[m.reason] || 'Movimiento'}</b><small>${agoT(m.at || m.created_at)}</small></span><span class="mvd${m.delta > 0 ? ' up' : ''}">${m.delta > 0 ? '+' : '−'}${a} ${a === 1 ? nm[0] : nm[1]}</span></div>`; }).join('') : '<div class="mrow"><span class="tx"><small>Todavía no hay movimientos.</small></span></div>';
+// Una ventana propia para confirmar (comprar, regalar): se cierra con Esc, tocando afuera o con su botón.
+function askBox(html, bind) { const o = document.createElement('div'); o.className = 'askb'; o.innerHTML = `<div class="box askin" role="dialog" aria-modal="true">${html}</div>`; document.body.append(o);
+  const close = () => { o.remove(); removeEventListener('keydown', esc); }; const esc = e => { if (e.key === 'Escape') close(); }; addEventListener('keydown', esc);
+  o.onclick = e => { if (e.target === o || e.target.closest('[data-x]')) close(); }; bind && bind(o, close); const f = o.querySelector('button'); f && f.focus(); }
+async function claimSp(k, item, btn) { ev('muelle_conseguir', { item: k, precio: PRECIO[k] });
+  if (LIVE) return claim(item, btn);
+  const d = today(), c = store.get('claims', { d, n: {} }); if (c.d !== d) { c.d = d; c.n = {}; }
+  if ((c.n[item] || 0) >= 3) { toast('Por hoy ya conseguiste 3 de esta botella. Mañana puedes conseguir más.', '#D63434'); return false; }
+  c.n[item] = (c.n[item] || 0) + 1; store.set('claims', c);
+  if (k === 'free') { S.left += 1; store.set('left', S.left); } else { const h = haveSp(); h[k] = (h[k] || 0) + 1; store.set('sp', h); }
+  addMove(k, 1, 'tienda'); return true; }
+const useSp = k => { if (k === 'gift') { go('voces'); toast('Abre una conversación y toca el regalo de arriba.', INK); return; } go('lanzar', { tipo: k }); };
+function buy(k) { const it = SHOP.find(x => x[0] === k);
+  askBox(`<span class="sbot buyb">${bottle('viajar', false, false, k === 'free' ? undefined : k)}</span><b class="h2">${it[2]}</b><p class="mute" style="margin:8px 0 0">${it[3]}</p>
+    <div class="buyrow"><span>Precio</span>${precio(k)}</div><div class="buyrow"><span>Tienes</span><b class="num">×${wallet()[k]}</b></div>
+    <p class="from" style="margin:12px 0 0">Mientras probamos Botella, nadie paga. Puedes conseguir hasta 3 de esta botella al día.</p>
+    <div id="bact"><button class="push btn blue" id="ok" style="margin-top:16px">Conseguir gratis</button><button class="link" data-x>Ahora no</button></div>`, (o, close) => {
+    o.querySelector('#ok').onclick = async e => { const ok = await claimSp(k, it[1], e.currentTarget); if (!ok) return; pop(700); const n = wallet()[k], nm = NOMBRE[k];
+      o.querySelector('#bact').innerHTML = `<p class="buyok">${ico('check', INK)}Listo. Ahora tienes ${n} ${n === 1 ? (k === 'gift' ? 'botella de regalo' : 'botella ' + nm[0]) : (k === 'gift' ? 'botellas de regalo' : 'botellas ' + nm[1])}.</p><button class="push btn blue" id="use" style="margin-top:16px">${k === 'gift' ? 'Regalarla ahora' : 'Lanzarla ahora'}</button><button class="link" id="stay">Seguir en el Muelle</button>`;
+      o.querySelector('#use').onclick = () => { close(); useSp(k); }; o.querySelector('#stay').onclick = () => { close(); renderMuelle({ tab: S.mtab }); }; }; }); }
+// Regalar una botella desde la conversación (la pixel no tenía cómo).
+function giftFlow(id) { const n = haveSp().gift || 0;
+  if (!n) { toast('No te quedan botellas de regalo. Consigue una en el Muelle.', INK); return; }
+  askBox(`<span class="sbot buyb">${bottle('viajar', false, false, 'gift')}</span><b class="h2">¿Le regalas una botella?</b><p class="mute" style="margin:8px 0 0">Recibe una botella normal para lanzar. Te quedan ${n} de regalo.</p><button class="push btn blue" id="ok" style="margin-top:16px">Regalarle una botella</button><button class="link" data-x>Ahora no</button>`, (o, close) => {
+    o.querySelector('#ok').onclick = async e => { const b = e.currentTarget;
+      if (LIVE) { const undo = busyBtn(b, '…'); try { const left = await rpc('send_gift', { p_convo: id }); if (R.me) R.me.gifts_left = left; ev('botella_regalada', {}); await loadMsgs(id).catch(() => {}); } catch (err) { undo(); toast(errMsg(err), '#D63434'); return; } }
+      else { const h = haveSp(); h.gift = Math.max(0, (h.gift || 0) - 1); store.set('sp', h); addMove('gift', -1, 'regalo_mandado'); }
+      close(); pop(700); toast('Le regalaste una botella. Ahora puede lanzar una más.', INK); if (cur === 'chat') go('chat', { id }); }; }); }
+document.addEventListener('click', e => { const g = e.target.closest('#v-chat #gift'); if (g) giftFlow(g.dataset.id); });
 function renderMuelle(p = {}) {
-  const tab = S.mtab = p.tab || 'mas', v = $('#v-muelle'), have = haveSp();
-  const INV = [['free', 'Normales', S.left, 'Empiezan con 12 personas que aman tu tema.'], ...SPECIAL.map(([k, c, t, d]) => [k, t, have[k] || 0, d])];
-  const seg = `<div class="seg" role="tablist" aria-label="Muelle">${[['mas', 'Conseguir más'], ['tienes', 'Tus botellas']].map(([k, t]) => `<button class="push" role="tab" aria-selected="${tab === k}" data-mt="${k}">${t}</button>`).join('')}</div>`;
-  const use = k => k === 'gift' ? `<button class="push btn sm" data-go="voces">Regalar</button>` : `<button class="push btn sm" data-go="lanzar" data-p='{"tipo":"${k}"}'>Lanzar</button>`;
+  const tab = S.mtab = p.tab || 'mas', v = $('#v-muelle'), w = wallet(), nw = newW() || {}; if (tab === 'tienes') store.set('seenW', w);
+  const INV = [['free', 'Normales', w.free, 'Llegan a 12 personas que aman tu tema.'], ...SPECIAL.map(([k, c, t, d]) => [k, t, w[k], d])];
+  const seg = `<div class="seg" role="tablist" aria-label="Muelle">${[['mas', 'Conseguir más'], ['tienes', 'Tus botellas']].map(([k, t]) => `<button class="push" role="tab" aria-selected="${tab === k}" data-mt="${k}">${t}${k === 'tienes' && Object.keys(nw).length ? ' •' : ''}</button>`).join('')}</div>`;
+  const use = k => `<button class="push btn sm" data-use="${k}">${k === 'gift' ? 'Regalar' : 'Lanzar'}</button>`;
   v.innerHTML = `${topbar('tu', '')}
-    <h1 class="h1">Muelle</h1><p class="mute" style="margin:8px 0 20px">${tab === 'tienes' ? 'Las botellas que tienes para lanzar.' : 'Así consigues más botellas.'}</p>${seg}` + (tab === 'tienes'
-    ? `<div class="vlist">${INV.map(([k, t, n, d]) => `<div class="box stk ${n ? '' : 'zero'}" style="${cvars(CAT.vidrio)}"><span class="sbot">${bottle('viajar', !n, false, k === 'free' ? undefined : k)}</span><span class="tx"><b>${t}</b><small>${d}</small></span><span class="ir"><span class="num" aria-label="Tienes ${n}">×${n}</span>${n ? use(k) : `<button class="link sm" data-mt="mas">Cómo conseguir</button>`}</span></div>`).join('')}</div>
-      <div class="box menu earn" style="margin-top:16px"><button class="mrow" data-go="dos"><span class="eb">${bottle('cine')}</span><span class="tx"><b>Botella para dos</b><small>Tu voz y la de un amigo. Usa una normal</small></span>${ico('chev', INK)}</button></div>
-      <p class="k mute3" style="text-align:center;margin:16px 0 0">Toda botella sigue llegando a más gente hasta que alguien responde.</p>`
+    <h1 class="h1">Muelle</h1><p class="mute" style="margin:8px 0 20px">${tab === 'tienes' ? 'Las botellas que tienes y en qué las usaste.' : 'Consigue botellas. Mientras probamos Botella, todas son gratis.'}</p>${seg}` + (tab === 'tienes'
+    ? `<div class="vlist">${INV.map(([k, t, n, d]) => `<div class="box stk ${n ? '' : 'zero'}" style="${cvars(CAT.vidrio)}"><span class="sbot">${bottle('viajar', !n, false, k === 'free' ? undefined : k)}</span><span class="tx"><b>${t}${nw[k] ? ` <em class="nuevo">+${nw[k]} ${nw[k] > 1 ? 'nuevas' : 'nueva'}</em>` : ''}</b><small>${d}</small></span><span class="ir"><span class="num" aria-label="Tienes ${n}">×${n}</span>${n ? use(k) : `<button class="push btn sm" data-get="${k}">Conseguir</button>`}</span></div>`).join('')}</div>
+      <div class="box menu earn" style="margin-top:16px"><button class="mrow" data-go="dos"><span class="eb">${bottle('cine')}</span><span class="tx"><b>Botella para dos</b><small>Tu voz y la de un amigo. Llega a 20 personas y usa una normal</small></span>${ico('chev', INK)}</button></div>
+      <div class="sec"><span class="h2">Movimientos</span></div>
+      <div class="box menu moves" id="moves">${moveRows(LIVE ? R.moves : MOVES)}</div>
+      <p class="k mute3" style="text-align:center;margin:16px 0 0">Si en 7 días nadie responde tu botella, te la devolvemos.</p>`
     : `<div class="sec" style="margin-top:4px"><span class="h2">Tienda</span></div>
-      <div class="vlist">${[['free', 'Normal', 'Empieza con 12 personas que aman tu tema.'], ...SPECIAL.map(([k, c, t, d]) => [k, t, d])].map(([k, t, d]) => `<div class="box shopc"><span class="sbot">${bottle('viajar', false, false, k === 'free' ? undefined : k)}</span><span class="tx"><b>${t}</b><small>${d}</small>${precio(k)}</span></div>`).join('')}</div>
-      <p class="from" style="margin:12px 2px 0">Mientras probamos Botella, nadie paga.</p>
+      <div class="vlist">${SHOP.map(([k, , t, d]) => `<div class="box shopc"><span class="sbot">${bottle('viajar', false, false, k === 'free' ? undefined : k)}</span><span class="tx"><b>${t}</b><small>${d}</small>${precio(k)}<span class="have">Tienes ${w[k]}</span></span><button class="push btn sm blue" data-get="${k}">Conseguir</button></div>`).join('')}</div>
+      <p class="from" style="margin:12px 2px 0">Mientras probamos Botella, nadie paga. Puedes conseguir hasta 3 de cada botella al día.</p>
       <div class="sec"><span class="h2">Gratis, con tu voz</span></div>
       <div class="box menu earn">
-        <div class="mrow"><span class="eb">${ico('mic', INK, '#fff')}</span><span class="tx"><b>Normales</b><small>Te llega una cada día y ganas otra cada vez que respondes una botella.</small></span></div>
+        <div class="mrow"><span class="eb">${ico('mic', INK, '#fff')}</span><span class="tx"><b>Normales</b><small>${GANA.free}</small></span></div>
         ${SPECIAL.map(([k, c, t]) => `<div class="mrow"><span class="eb">${bottle('viajar', false, false, k)}</span><span class="tx"><b>${t}</b><small>${GANA[k]}</small></span></div>`).join('')}
-        <button class="mrow" data-go="racha"><span class="eb">${ico('star', INK)}</span><span class="tx"><b>Tus días seguidos</b><small>Mira cuánto te falta para el próximo regalo</small></span>${ico('chev', INK)}</button></div>`);
+        <button class="mrow" data-go="racha"><span class="eb">${ico('star', INK)}</span><span class="tx"><b>Tus días seguidos</b><small>Mira cuánto te falta para el próximo regalo</small></span>${ico('chev', INK)}</button></div>
+      <p class="k mute3" style="text-align:center;margin:16px 0 0">Puedes lanzar hasta 6 botellas por hora.</p>`);
   v.querySelectorAll('[data-mt]').forEach(b => b.onclick = () => { renderMuelle({ tab: b.dataset.mt }); scrollTo(0, 0); });
+  v.querySelectorAll('[data-get]').forEach(b => b.onclick = () => buy(b.dataset.get));
+  v.querySelectorAll('[data-use]').forEach(b => b.onclick = () => useSp(b.dataset.use));
+  if (LIVE && tab === 'tienes') rpc('my_moves').then(m => { R.moves = m || []; const l = $('#moves'); if (l && cur === 'muelle') l.innerHTML = moveRows(R.moves); }).catch(() => {});
 }
-const UNLOCK = [[2, 'Una botella dorada', 'vidrio', 'tide'], [3, 'Vidrio coral', 'amor'], [5, 'Una botella de regalo', 'vidrio', 'gift'], [7, 'Vidrio violeta', 'cine'], [10, 'Una que llega lejos', 'vidrio', 'far'], [14, 'Vidrio aurora', 'filo'], [21, 'Dos botellas de regalo', 'vidrio', 'gift'], [30, 'Vidrio de luna', 'dorada']];
+const UNLOCK = [[2, 'Una botella dorada', 'vidrio', 'tide'], [3, 'Dos botellas normales', 'vidrio'], [5, 'Una botella de regalo', 'vidrio', 'gift'], [7, 'Otra botella dorada', 'vidrio', 'tide'], [10, 'Una que llega lejos', 'vidrio', 'far'], [14, 'Otra que llega lejos', 'vidrio', 'far'], [21, 'Dos botellas de regalo', 'vidrio', 'gift'], [30, 'Dos botellas doradas', 'vidrio', 'tide']]; // como unlock_plan() (10/12: sin vidrios)
 function renderRacha() {
   const LS = LIVE ? liveStats() : null, UL = LIVE ? ULIVE : UNLOCK, n = LIVE ? LS.streak : 4, days = ['L', 'M', 'M', 'J', 'V', 'S', 'D'], on = LIVE ? LS.week : [1, 1, 1, 1, 0, 0, 0], nx = UL.find(u => u[0] > n) || UL[UL.length - 1], prev = (UL.filter(u => u[0] <= n).pop() || [0])[0];
   $('#v-racha').innerHTML = `${topbar('tu', 'Racha')}
@@ -2241,7 +2309,7 @@ function renderChatLive({ id } = {}) {
   const planH = plan ? `<div class="plan box pop"><span class="tile" style="width:44px;height:44px">${ico('pin', INK)}</span><span class="tx"><span class="k" style="color:var(--k)">${planOk ? 'Plan confirmado' : lp.sender === me ? 'Plan · esperando que confirme' : 'Te propone un plan'}</span><b>${esc(plan)}</b>${!planOk && lp.sender !== me ? '<button class="push btn sm" id="pok" style="margin-top:8px">Me parece bien</button>' : ''}</span></div>`
     : nm === 2 ? `<button class="push card" data-go="plan" data-p='{"id":"${id}"}'><span class="tile">${ico('pin', INK)}</span><span class="tx"><b>Proponer un plan</b><small>Un lugar público, un día y una hora</small></span>${ico('chev', INK)}</button>` : '';
   const st = planOk ? 4 : c.st;
-  v.innerHTML = `<div class="chead"><button class="push sq" data-go="voces" aria-label="Volver">${ico('back')}</button><div style="flex:1"><b>${esc(c.name)}</b><small>${raw.sample ? 'Voz de ejemplo · ' : ''}${nm === 2 ? 'Ya saben sus nombres' : 'Nombres ocultos por ahora'}</small></div><button class="push sq" id="call" aria-label="Llamar">${ico('phone')}</button><button class="push sq" data-go="reportar" data-p='{"id":"${id}"}' aria-label="Reportar o bloquear">${ico('more')}</button></div>
+  v.innerHTML = `<div class="chead"><button class="push sq" data-go="voces" aria-label="Volver">${ico('back')}</button><div style="flex:1"><b>${esc(c.name)}</b><small>${raw.sample ? 'Voz de ejemplo · ' : ''}${nm === 2 ? 'Ya saben sus nombres' : 'Nombres ocultos por ahora'}</small></div>${raw.closed ? '' : `<button class="push sq" id="gift" data-id="${id}" aria-label="Regalarle una botella">${ico('gift')}</button>`}<button class="push sq" id="call" aria-label="Llamar">${ico('phone')}</button><button class="push sq" data-go="reportar" data-p='{"id":"${id}"}' aria-label="Reportar o bloquear">${ico('more')}</button></div>
     <div class="box" style="padding:16px"><span class="badge">${C.n}</span><p class="q" style="font-size:16px;margin:12px 0">${qq(qtext)}</p>${pathH(st)}</div>
     <div class="thread" id="th">${L ? msgs.map((m, i) => bubble(m, i, C)).join('') : '<p class="k mute3" style="text-align:center">Trayendo las voces…</p>'}${raw.next_at ? '<p class="k mute3" style="text-align:center;margin:8px 0">Está grabando su respuesta…</p>' : ''}${L ? names + planH : ''}</div>
     ${raw.closed ? '' : presAsk(msgs, id)}${raw.closed ? '<div class="dock"><span class="hint2 box">Esta conversación terminó</span></div>' : `<div class="dock"><span class="hint2 box">Responde con tu voz</span><button class="push sq mic" style="width:64px;height:64px" id="cmic" aria-label="Grabar">${ico('mic', C.on, C.c)}</button></div>`}`;
@@ -2408,7 +2476,7 @@ function renderBloqueadosLive() {
 }
 
 const SPI = { roja: 'color', morada: 'far', dorada: 'tide', amarilla: 'gift' };
-const ULIVE = [[2, 'Una botella dorada', 'vidrio', 'tide'], [3, 'Vidrio coral', 'amor'], [5, 'Una botella de regalo', 'vidrio', 'gift'], [7, 'Vidrio violeta', 'cine'], [10, 'Una que llega lejos', 'vidrio', 'far'], [14, 'Vidrio aurora', 'filo'], [21, 'Dos botellas de regalo', 'vidrio', 'gift'], [30, 'Vidrio de luna', 'dorada']];
+const ULIVE = [[2, 'Una botella dorada', 'vidrio', 'tide'], [3, 'Dos botellas normales', 'vidrio'], [5, 'Una botella de regalo', 'vidrio', 'gift'], [7, 'Otra botella dorada', 'vidrio', 'tide'], [10, 'Una que llega lejos', 'vidrio', 'far'], [14, 'Otra que llega lejos', 'vidrio', 'far'], [21, 'Dos botellas de regalo', 'vidrio', 'gift'], [30, 'Dos botellas doradas', 'vidrio', 'tide']]; // como unlock_plan() (10/12: sin vidrios)
 const invLink = () => LIVE ? `${location.origin}/pixel/?c=${encodeURIComponent((R.me && R.me.code_used) || store.get('code', '') || 'BOTELLA-01')}` : 'https://botella-app.vercel.app';
 function liveStats() {
   const m0 = new Date(); m0.setDate(1); m0.setHours(0, 0, 0, 0);
@@ -2468,7 +2536,7 @@ function renderLlamadaLive(id) {
 /* ================= NAVEGACIÓN ================= */
 function toast(t, c) { const r = $('#toast-root'); r.innerHTML = `<div class="toast box" role="status">${sprite(['oooo', 'oooo', 'oooo', 'oooo'], { o: c || INK })}${esc(t)}</div>`; clearTimeout(r._t); r._t = setTimeout(() => r.innerHTML = '', 2800); }
 const VIEWS = { bienvenida: renderBienvenida, primera: renderPrimera, cuenta: renderCuenta, presenta: renderPresenta, sobre: renderSobre, temas: renderTemas, entrar: renderEntrar, olvide: renderOlvide, normas: renderNormas,
-  playa: () => { renderBeach(); renderLegend(); renderPlayer(true); $('#hoyc').innerHTML = hoyCard() + `<button class="push card dockc" data-go="muelle" style="margin-top:16px"><span class="tile">${ico('dock', INK)}</span><span class="tx"><small class="k" style="color:#1F5A9E">Muelle</small><b>Tus botellas especiales</b><small>Te quedan ${S.left} para lanzar hoy</small></span>${ico('chev', INK)}</button>`; $('#invn').textContent = '×' + S.left; $('#bellw').innerHTML = bellBtn(); }, lanzar: renderLanzar, lanzada: renderLanzada, botellas: renderBotellas, voces: renderVoces, chat: renderChat, llamada: renderLlamada, tu: renderTu, mes: renderMes,
+  playa: () => { renderBeach(); renderLegend(); renderPlayer(true); $('#hoyc').innerHTML = hoyCard() + `<button class="push card dockc" data-go="muelle" style="margin-top:16px"><span class="tile">${ico('dock', INK)}</span><span class="tx"><small class="k" style="color:#1F5A9E">Muelle${newW() ? ' · hay botellas nuevas' : ''}</small><b>Consigue y usa tus botellas</b><small>Tienes ${totalW()} para lanzar o regalar</small></span>${ico('chev', INK)}</button>`; $('#invn').textContent = '×' + S.left; $('#bellw').innerHTML = bellBtn(); }, lanzar: renderLanzar, lanzada: renderLanzada, botellas: renderBotellas, voces: renderVoces, chat: renderChat, llamada: renderLlamada, tu: renderTu, mes: renderMes,
   hoy: renderHoy, respondio: renderRespondio, mar: renderMar, doradas: renderDoradas, plan: renderPlan, reportar: renderReportar,
   muelle: renderMuelle, racha: renderRacha, mapa: renderMapa, dos: renderDos, lecturas: renderLecturas, lectura: renderLectura, lecnueva: renderLecnueva, salidas: renderSalidas, proponer: renderProponer, invitar: renderInvitar,
   avisos: renderAvisos, entrante: renderEntrante, calma: renderCalma, sinred: renderSinred, mic: renderMic, ajustes: renderAjustes, bloqueados: renderBloqueados, borrar: renderBorrar };
@@ -2493,6 +2561,7 @@ function show(name, p) {
 }
 function longLabels(name) { document.querySelectorAll(`#v-${name} .btn, #v-${name} .k`).forEach(e => { if (e.textContent.trim().length > 18) e.classList.add('lg'); }); }
 function go(name, p = {}) {
+  document.querySelectorAll(".askb").forEach(x => x.remove()); // una ventana abierta no sigue a otra pantalla
   if (!VIEWS[name]) name = 'playa';
   stop(); $('#ov').innerHTML = '';
   const vt = document.startViewTransition && !RM && ((cur === 'voces' && name === 'chat') || (cur === 'chat' && name === 'voces'));
