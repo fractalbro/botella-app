@@ -274,7 +274,9 @@ function check(form) {
     else if (i.minLength > 0 && i.value.length < i.minLength) m = `Usa al menos ${i.minLength} caracteres.`;
     if (m) { ok = false; i.setAttribute('aria-invalid', 'true'); const e = document.createElement('p'); e.className = 'ferr'; e.textContent = m; (i.closest('label') || i).after(e); }
   });
-  const first = $('[aria-invalid]', form); first && first.focus(); return ok;
+  const first = $('[aria-invalid]', form); first && first.focus();
+  if (first) { const t = first.type === 'checkbox' ? first.closest('label') || first : first; t.classList.remove('shk'); void t.offsetWidth; t.classList.add('shk'); navigator.vibrate && navigator.vibrate([8, 40, 8]); }
+  return ok;
 }
 // Foto viva: sobre una imagen fija se animan solo las luces (olas bioluminiscentes, estrellas, brillo de la luna y la luz dentro de la botella).
 // Las posiciones van en fracciones de la imagen; se recalculan con background-size: cover anclado arriba.
@@ -425,8 +427,10 @@ const CQ = [
   { k: 'n', q: '¿Cómo te llamas?', h: 'Nadie lo ve hasta que tú quieras.', t: 'text', ac: 'given-name', ph: 'Tu nombre' },
   { k: 'e', q: '¿Cuál es tu correo?', h: 'Solo para entrar y avisarte cuando te respondan.', t: 'email', ac: 'email', ph: 'nombre@correo.com' },
   { k: 'p', q: 'Crea una contraseña.', h: 'Al menos 6 caracteres.', t: 'password', ac: 'new-password', ph: '••••••', min: 6 }];
-R.cuenta = ({ i = 0, fresh = 0 } = {}) => { if (fresh) store.set('pending', null); const p = store.get('pending'), f = CQ[i], v = store.get('cta', {}), last = i === CQ.length - 1; return { cls: 'cta', html: `
-  <div class="top"><button class="ib edge" id="bk" aria-label="Atrás">${I.back}</button><span class="cdots" aria-label="Paso ${i + 1} de ${CQ.length}">${CQ.map((_, x) => `<i class="${x <= i ? 'on' : ''}"></i>`).join('')}</span><span style="width:44px"></span></div>
+R.cuenta = ({ i = 0, fresh = 0 } = {}) => { if (fresh) store.set('pending', null); const p = store.get('pending'), f = CQ[i], v = store.get('cta', {}), last = i === CQ.length - 1;
+  // Origen y dirección: si avanzas, la pregunta nueva entra desde la derecha; si vuelves, desde la izquierda.
+  const dir = curName === 'cuenta' ? ((curPar.i || 0) < i ? ' fwd' : ' bwd') : ''; return { cls: 'cta' + dir, html: `
+  <div class="top"><button class="ib edge" id="bk" aria-label="Atrás">${I.back}</button><span class="cdots" aria-label="Paso ${i + 1} de ${CQ.length}">${CQ.map((_, x) => `<i class="${x <= i ? 'on' : ''}${x === i ? ' now' : ''}"></i>`).join('')}</span><span style="width:44px"></span></div>
   ${p && i === 0 ? `<p class="csaved">${I.check}Tu respuesta está guardada. Crea tu cuenta para enviarla.</p>` : i === 0 ? `<p class="csaved">${['Dos', 'Tres', 'Cuatro', 'Cinco'][CQ.length - 2] || CQ.length} preguntas cortas y entras al mar.</p>` : '<div class="csaved-sp"></div>'}
   <form id="f" class="cform" autocomplete="on">
     <label class="cq" for="ci">${f.q}</label>
@@ -457,7 +461,8 @@ R.temas = ({ edit = false } = {}) => { const T = TEMAS; return { html: `
   bind(el) { const DIST = ['Ate', 'Barranco', 'Breña', 'Callao', 'Chorrillos', 'Comas', 'Independencia', 'Jesús María', 'La Molina', 'La Victoria', 'Lima Cercado', 'Lince', 'Los Olivos', 'Magdalena', 'Miraflores', 'Pueblo Libre', 'Rímac', 'San Borja', 'San Isidro', 'San Juan de Lurigancho', 'San Juan de Miraflores', 'San Miguel', 'Santiago de Surco', 'Surquillo', 'Villa El Salvador', 'Otro'];
     const dq = $('#dq', el), ds = $('#dsug', el), norm = x => x.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
     dq.oninput = () => { const q = norm(dq.value.trim()); ds.innerHTML = q && !DIST.includes(dq.value) ? DIST.filter(d => norm(d).includes(q)).slice(0, 4).map(d => `<button type="button" class="dsg">${d}</button>`).join('') : ''; $$('.dsg', ds).forEach(b => b.onclick = () => { dq.value = b.textContent; store.set('dist', dq.value); ds.innerHTML = ''; navigator.vibrate && navigator.vibrate(5); }); };
-    const sel = () => $$('.chip[aria-pressed=true]', el).length; $$('.chip', el).forEach(c => c.onclick = () => { if (c.getAttribute('aria-pressed') === 'false' && sel() >= 3) return; c.setAttribute('aria-pressed', c.getAttribute('aria-pressed') === 'false'); const ok = sel() === 3; $('#go', el).disabled = !ok; $('#go', el).style.opacity = ok ? 1 : .4; });
+    const sel = () => $$('.chip[aria-pressed=true]', el).length, kick = (x, c) => { x.classList.remove(c); void x.offsetWidth; x.classList.add(c); };
+    $$('.chip', el).forEach(c => c.onclick = () => { if (c.getAttribute('aria-pressed') === 'false' && sel() >= 3) { kick(c, 'shk'); navigator.vibrate && navigator.vibrate([8, 40, 8]); !edit && toast('Ya elegiste tres. Quita uno para cambiarlo.'); return; } c.setAttribute('aria-pressed', c.getAttribute('aria-pressed') === 'false'); if (c.getAttribute('aria-pressed') === 'true') kick(c, 'pick'); const ok = sel() === 3, g = $('#go', el), was = !g.disabled; g.disabled = !ok; g.style.opacity = ok ? 1 : .4; if (ok && !was && !edit) kick(g, 'ready'); });
     $('#go', el).onclick = () => { S.temas = $$('.chip[aria-pressed=true]', el).map(c => c.textContent); save(); if (window.LV) return LV.temas(edit, $('#go', el)); if (edit) { go('perfil'); toast('Temas guardados'); return; } const p = store.get('pending'); if (p) { const b = B[p.id]; S.shore = S.shore.filter(x => x !== p.id); S.convs[p.id] = { stage: 0, when: 'Ahora', msgs: [{ f: 'them', v: b.v }, { f: 'me', v: p.url || 'answer-1', s: p.secs }] }; store.set('pending', null); save(); } store.set('onb', 1); track('temas_elegidos', { temas: S.temas }); go('mar'); toast(p ? 'Tu voz va en camino. Te avisamos cuando te responda.' : 'Ya estás en el mar. Abre la primera botella.'); }; } }; };
 
 // Entrar y recuperar contraseña.
