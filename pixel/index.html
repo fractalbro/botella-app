@@ -1222,13 +1222,13 @@ let bellN = -1; const bellBtn = () => { const n = unread(), up = bellN >= 0 && n
 function renderAvisos() {
   const read = store.get('read', []), v = $('#v-avisos');
   const row = a => { const C = CAT[a.cat], on = !read.includes(a.id); return `<button class="mrow av ${on ? 'unr' : ''}" data-a="${a.id}"><span class="mi" style="background:color-mix(in srgb,${C.c} 22%,#fff)">${ico(a.ic, C.k)}</span><span class="tx"><b>${esc(a.t)}</b><small>${esc(a.d)}</small><small class="k mute3" style="font-size:13px">${a.ago}</small></span>${on ? '<i class="udot" aria-label="Sin leer"></i>' : ''}</button>`; };
-  v.innerHTML = `${topbar('playa', '', '', unread() ? `<button class="k" id="all" style="height:48px;color:var(--sea)">Marcar leído</button>` : '')}
+  v.innerHTML = `${topbar('playa', '', '', unread() ? `<button class="k" id="all" style="height:48px;color:#1F5A9E">Marcar leído</button>` : '')}
     <h1 class="h1">Avisos</h1>
     <p class="mute" style="margin:8px 0 0">${unread() ? `Tienes ${unread()} sin leer.` : 'Estás al día.'}</p>
     <div class="sec"><span class="h2">${LIVE ? 'Recientes' : 'Hoy'}</span></div>
     ${AVISOS.length ? `<div class="box menu">${AVISOS.slice(0, 6).map(row).join('')}</div>` : '<div class="box empty"><b>Todavía no tienes avisos.</b><small>Cuando alguien te responda o te escriba, aparece aquí.</small></div>'}
     ${AVISOS.length > 6 ? `<div class="sec"><span class="h2">Antes</span></div><div class="box menu">${AVISOS.slice(6).map(row).join('')}</div>` : ''}
-    <p class="k mute3" style="text-align:center;margin:24px 0 0">Elige qué avisos recibir en <u data-go="ajustes" role="button" style="display:inline-block;padding:12px 4px;margin:-12px 0">Ajustes</u></p>`;
+    <p class="k mute3" style="text-align:center;margin:24px 0 0">Elige qué avisos recibir en <u data-go="ajustes" role="button" style="display:inline-block;padding:15px 4px;margin:-15px 0">Ajustes</u></p>`;
   v.querySelectorAll('[data-a]').forEach(b => b.onclick = () => { const a = AVISOS.find(x => x.id === b.dataset.a), r = store.get('read', []); if (!r.includes(a.id)) { r.push(a.id); store.set('read', r); } go(a.go, a.p); });
   const all = v.querySelector('#all'); if (all) all.onclick = () => { store.set('read', AVISOS.map(a => a.id)); pop(1100); renderAvisos(); };
 }

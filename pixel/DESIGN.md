@@ -108,10 +108,17 @@ Contorno de 1 pixel `#181425`, corcho `#D69A5A`/`#94602F` y papel `#F6EBD0`/`#D9
 |---|---|
 | Selectores repetidos | Resuelto en el paso 3: cada selector aparece una vez en `pixel.css` (los `@media` llevan solo lo que cambia) |
 | Radios | La regla era "esquinas rectas"; hoy son de 6, 10 y 14 px |
-| Pantallas bajas | La regla dice "en el iPhone SE, Escuchar y Responder quedan sobre la barra", pero en el SE y en el 13 mini los controles del reproductor quedan **debajo** de la barra |
+| Pantallas bajas | Resuelto (pulido 2): la isla de la Playa cede alto (`calc(100svh - 588px)`, o `- 464px` bajo 700 px de alto, mínimo 168 px) y Escuchar y Responder quedan sobre la barra en el SE y en el 13 mini |
 | 210 `style=` en el JavaScript | Colores, márgenes y tamaños escritos fuera del CSS |
 | Pixelify Sans 600 en MAYÚSCULAS | La C se lee como O |
 | "Tu noviembre en Botella" | El mes está escrito a mano (la elegante lo calcula) |
+
+## 7b. Pulido 2 (10/12/2026)
+- **Chat:** el compositor es una barra sólida pegada abajo (fondo `--bg`, línea de 2 px arriba y un degradado de 24 px); lo de arriba ya no se asoma por detrás. "Responde con tu voz" es una pista junto al mic, no una caja que parezca campo de texto.
+- **Perfil:** Muelle y Mapa de tu voz lado a lado, Tu presentación a lo ancho (ya no se corta la palabra).
+- **Toques de 44 px:** chips (filtro, Plan, Proponer, Pregunta/Confesión/Historia), controles de la Playa en lista, "Lanzar"/"Regalar" del Muelle, campos de Entrar y "Ajustes" en Avisos.
+- **Contraste:** botón desactivado con texto `--ink-2`; el "+" de las botellas y "Marcar leído" en azul oscuro; la duración de tu nota en el color de texto del tema.
+- **Barra:** "Lanzar" a 13 px, como las demás etiquetas.
 
 ## 8. Reglas que se mantienen
 - El nombre aparece solo cuando los dos deciden compartirlo. El distrito nunca se muestra: se muestra un tema en común.

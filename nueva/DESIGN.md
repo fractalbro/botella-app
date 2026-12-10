@@ -24,7 +24,7 @@ La botella se dibuja distinto según el momento (foto, vidrio con la onda de voz
 | `--fg-2` | `rgb(var(--cream) / .62)` | Texto secundario (≈ 6.8:1) |
 | `--fg-3` | `rgb(var(--cream) / .56)` | Texto terciario (≈ 5:1). Ya pasa AA (antes era .40) |
 | `--line` / `--line-2` | `rgb(var(--cream) / .08)` / `.16` | Divisores / bordes de chips |
-| Placeholder | `rgba(244,239,231,.24)` | ⚠ ≈ 2:1, se lee muy poco |
+| Placeholder | `rgb(var(--cream) / .48)` | ≈ 4:1 (pista, no texto que haya que leer) |
 
 ### Marca
 | Token | Valor | Uso |
@@ -34,7 +34,7 @@ La botella se dibuja distinto según el momento (foto, vidrio con la onda de voz
 | `--a-soft` | `rgb(var(--turq) / .16)` | Fondo de estado activo |
 | Crema (botón) | `#F4EFE7` sólido | Botón **Escuchar** del Mar y opción elegida (chip o idea). Ya no es "el papel de la voz" |
 | `--paper` | `#F3E6C8` | Solo queda en Lecturas y en la tarjeta "Así funciona". ⚠ En el chat se quitó (premium: "sin crema") |
-| `--ink` / `--ink-2` | `#2A2016` / `rgb(var(--umber) / .62)` | Texto sobre crema |
+| `--ink` / `--ink-2` | `#2A2016` / `rgb(var(--umber) / .8)` | Texto sobre crema (`--ink-2` subió de .62 a .8 para pasar 4.5:1) |
 | `--warm` | `#FFE7B0` | Luz del faro, Muelle, dorada |
 | `--danger` | `#FF7B7E` (`#FF8E9E` en errores de formulario) | ⚠ dos rojos para lo mismo |
 
@@ -79,6 +79,7 @@ Al redondear: 14 px pasó a 13, 16 y 18 a 17, 19 a 20, 22 y 25 a 24, y los títu
 
 ### Espacio
 Base de 4 px: todo `gap`, `margin` y `padding` es múltiplo de 4 (salvo bordes finos de 1 a 3 px). Clases `.mt1` 8, `.mt2` 16, `.mt3` 24, `.mt4` 36. Margen lateral `--pad` 24 px (20 px en pantallas bajas). Columna máxima de 480 px.
+`--aire` `clamp(48px,16vh,144px)`: el respiro de arriba en las pantallas de una pregunta (Crear cuenta, Entrar, Olvidé). La pregunta va en `--fs-title`, el campo en `--fs-3xl` light, y el botón queda siempre abajo (también en pantallas altas).
 Al redondear (paso 3), los valores que caían justo en medio bajaron: 6 → 4, 10 → 8, 14 → 12, 18 → 16, 22 → 20, 26 → 24, 30 → 28. Los demás fueron al más cercano (5 → 4, 7 y 9 → 8, 15 y 17 → 16, 45 → 44, 70 → 72).
 
 ### Radios
@@ -159,6 +160,13 @@ Las 8 hojas se unieron en `botella.css`. Ya no hay selectores repetidos: cada co
 
 ## 9. Responsive
 App de 320 a 480 px de ancho; en escritorio queda centrada. Las pantallas bajas (menos de 700 px) reducen el padding (`--pad` 20 px), el mic y el Reel. En el iPhone SE: el mic de "¿Qué quieres que te respondan?" queda debajo del borde, y la hoja "Cuenta" no deja ver su título.
+
+## 9b. Pulido 2 (10/12/2026)
+- **Una pregunta por pantalla:** pregunta grande arriba tras `--aire`, campo grande y botón siempre abajo. En el 13 mini ya no flota a media pantalla.
+- **Perfil:** fichas de tema de 28 px de alto con más aire (12 px a los lados, punto de 8 px, texto en `--fg`). Accesos: Mis botellas y Muelle lado a lado y Tu presentación a lo ancho (ya no se corta "presenta-ción").
+- **Contraste:** hora del chat en `--fg-2` sin opacidad, etiqueta del mes sin opacidad, regalos bloqueados de la Bitácora con el dibujo apagado y el texto en `--fg-2`/`--fg-3` (antes toda la tarjeta al 62 %). Botón principal desactivado: vidrio `--line-2` con texto `--fg-2` (antes turquesa al 40 %). El precio tachado sigue en `--fg-2` con "Gratis".
+- **Toques de 44 px:** `.chip` y `.chip.sm` (Proponer, Opinión), "Ya tengo cuenta", el campo del distrito y "Tu perfil" del Mar.
+- **Barra de abajo:** nombres en `--fs-s` (13 px).
 
 ## 10. Guía para agentes
 - Usa los tokens de `:root`. No escribas un `rgba` nuevo: elige `--fg-2`, `--fg-3`, `--s1`, `--line`, `--line-2` o un tono base con una opacidad de la lista (`rgb(var(--cream) / .12)`).
