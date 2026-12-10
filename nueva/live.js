@@ -287,7 +287,12 @@ window.LVsrc = () => {
     HOY.done = () => !!(D.home && D.home.tide && D.home.tide.answered);
 
     // El momento "te respondieron" se celebra una sola vez por conversación, también tras recargar.
-    const resp = R.respondio; R.respondio = p => { const cel = (store.get('lvcel', {}) || {}); cel[p.id] = 1; store.set('lvcel', cel); return B[p.id] ? resp(p) : { html: '' }; };
+    // Con varias respuestas a la vez llega { ids } y no { id }: se marcan todas y, si ninguna se puede mostrar, se vuelve al Mar en vez de quedar en blanco.
+    const resp = R.respondio; R.respondio = p => { const all = p.ids && p.ids.length ? p.ids : [p.id], cel = (store.get('lvcel', {}) || {});
+      all.forEach(k => { cel[k] = 1; if (S.convs[k]) S.convs[k].cel = true; }); store.set('lvcel', cel);
+      const ok = all.filter(k => B[k]);
+      if (!ok.length) { setTimeout(() => go('mar'), 0); return { html: '' }; }
+      return ok.length > 1 ? resp({ ids: ok }) : resp({ id: ok[0] }); };
   }
 
   /* ---------- lo que la app de ejemplo llama en vivo ---------- */
