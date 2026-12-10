@@ -1,14 +1,14 @@
 # Botella elegante · Lenguaje de diseño (cómo es HOY)
 
 > Actualizado con /map-design (design-superpowers), modo L1 "enriquecer", el 10/12/2026.
-> Fuente: el CSS que carga `nueva/index.html` en este orden: `app.css` → `estilos.css` → `mejoras.css` → `premium.css` → `agencia.css` → `motion.css` → `entrada.css`, más los estilos que escribe `app.js`. Se midió también el estilo calculado en el navegador (iPhone SE y 13 mini).
-> La dirección visual activa es la **3 · Vidrio nocturno** (`data-dir="3"`, por defecto). Las direcciones 2, 4 y 5 de `estilos.css` siguen en el archivo, pero nadie las ve si no usa `?estilo=N`.
-> Las marcas **⚠ choque** señalan valores que se pisan entre capas. Son la lista de trabajo del paso 3 (juntar las capas en una sola hoja).
+> Fuente: **una sola hoja, `nueva/botella.css`** (paso 3, 10/12/2026), más los estilos que escribe `app.js`. Antes eran 8 hojas (`app`, `estilos`, `mejoras`, `premium`, `agencia`, `motion`, `entrada`, `interaccion`); se unieron en ese orden de carga, sin selectores repetidos, y gana lo que se veía. Se comprobó con el estilo calculado y con capturas por píxeles en iPhone SE y 13 mini.
+> La dirección **Vidrio nocturno** es la única. Las direcciones 2, 4 y 5 (`?estilo=N`, `data-dir`) se borraron, y con ellas Geist Mono.
+> Las escalas de abajo son las de `:root` en `botella.css`. Escribe con ellas: no agregues valores sueltos.
 > La revisión que acompaña este documento está en `/mnt/project-files/botella/revision-al-dia/informe.md`.
 
 ## 1. Tema visual
 **Nocturna, íntima, cinematográfica, precisa: una voz que llega por el mar.**
-Todo pasa de noche frente al mar. Detrás de cada pantalla está el mismo mar (foto real con grano, `premium.css`). Los momentos grandes (bienvenida, abrir, lanzada, te respondieron) usan fotos vivas a pantalla completa: la imagen está quieta y solo se animan las luces (olas que brillan, estrellas, luna). El resto de la app es vidrio oscuro sobre ese mar, con letra Geist y mucho aire.
+Todo pasa de noche frente al mar. Detrás de cada pantalla está el mismo mar (foto real con grano). Los momentos grandes (bienvenida, abrir, lanzada, te respondieron) usan fotos vivas a pantalla completa: la imagen está quieta y solo se animan las luces (olas que brillan, estrellas, luna). El resto de la app es vidrio oscuro sobre ese mar, con letra Geist y mucho aire.
 La botella se dibuja distinto según el momento (foto, vidrio con la onda de voz adentro, botella acostada del Muelle, dibujo pequeño de las listas). **Es una decisión del dueño: no se unifica.**
 
 ## 2. Color
@@ -18,23 +18,23 @@ La botella se dibuja distinto según el momento (foto, vidrio con la onda de voz
 |---|---|---|
 | `--bg` | `#05121F` | Fondo de todo |
 | `--bg-2` | `#0A1B2B` | Superficie elevada (hoja, tarjeta) |
-| `--s1` | `rgba(244,239,231,.05)` | Superficie plana (filas de conversación) |
+| `--s1` | `rgb(var(--cream) / .04)` | Superficie plana (filas de conversación) |
 | `--s2` | `#0C1E2F` | Superficie sólida (tarjeta del mes) |
 | `--fg` | `#F4EFE7` | Texto principal |
-| `--fg-2` | `rgba(244,239,231,.62)` | Texto secundario (≈ 6.8:1) |
-| `--fg-3` | `rgba(244,239,231,.56)` | Texto terciario (≈ 5:1). Ya pasa AA (antes era .40) |
-| `--line` / `--line-2` | `rgba(244,239,231,.09)` / `.18` | Divisores / bordes de chips |
+| `--fg-2` | `rgb(var(--cream) / .62)` | Texto secundario (≈ 6.8:1) |
+| `--fg-3` | `rgb(var(--cream) / .56)` | Texto terciario (≈ 5:1). Ya pasa AA (antes era .40) |
+| `--line` / `--line-2` | `rgb(var(--cream) / .08)` / `.16` | Divisores / bordes de chips |
 | Placeholder | `rgba(244,239,231,.24)` | ⚠ ≈ 2:1, se lee muy poco |
 
 ### Marca
 | Token | Valor | Uso |
 |---|---|---|
 | `--a` | `#7FD8C9` | Turquesa: botón principal, micrófono de la barra, "Gratis", estado vivo |
-| `--on-a` | `#04121C` | Texto sobre turquesa (11:1) |
-| `--a-soft` | `rgba(127,216,201,.14)` | Fondo de estado activo |
+| `--on-a` | `#020A14` | Texto sobre turquesa (11:1) |
+| `--a-soft` | `rgb(var(--turq) / .16)` | Fondo de estado activo |
 | Crema (botón) | `#F4EFE7` sólido | Botón **Escuchar** del Mar y opción elegida (chip o idea). Ya no es "el papel de la voz" |
 | `--paper` | `#F3E6C8` | Solo queda en Lecturas y en la tarjeta "Así funciona". ⚠ En el chat se quitó (premium: "sin crema") |
-| `--ink` / `--ink-2` | `#2A2016` / `rgba(42,32,22,.6)` | Texto sobre crema |
+| `--ink` / `--ink-2` | `#2A2016` / `rgb(var(--umber) / .62)` | Texto sobre crema |
 | `--warm` | `#FFE7B0` | Luz del faro, Muelle, dorada |
 | `--danger` | `#FF7B7E` (`#FF8E9E` en errores de formulario) | ⚠ dos rojos para lo mismo |
 
@@ -45,53 +45,64 @@ Se usan en el vidrio de la botella, en el punto de cada etiqueta, en las ondas d
 ⚠ Tecnología usa el mismo turquesa que la marca (`#7FD8C9`), así que una botella de Tecnología parece "la acción".
 
 ### Cuántos colores hay de verdad
-En las 7 hojas activas hay **188 colores distintos** escritos a mano (55 hex y 133 `rgba`), más 68 atributos `style=` en `app.js`. La mayoría son el mismo crema o la misma noche con otra opacidad (`.04`, `.05`, `.06`, `.08`, `.085`, `.09`, `.1`, `.12`, `.14`…). `#000` aparece 17 veces en sombras, aunque la regla dice que las sombras van teñidas de noche.
+Antes: **188 colores distintos** escritos a mano en 8 hojas. Ahora todo color sale de `:root`:
+- **Tonos base** en tripletas `r g b`, para usar con transparencia: `--cream`, `--white`, `--night`, `--abyss` (en lugar del negro), `--night-2`, `--night-3`, `--sea`, `--sea-2`, `--sky`, `--mist`, `--turq`, `--sand`, `--umber`, `--honey`, `--coral`, `--a-2`, `--a-hi`, `--gold`, `--rose`, `--violet`, `--lilac`, `--pink`, `--amber`, `--green`. Ejemplo: `rgb(var(--cream) / .08)`.
+- **Opacidades permitidas:** .04 · .08 · .12 · .16 · .24 · .32 · .48 · .56 · .62 · .72 · .8 · .9 · .96.
+- **Colores con nombre:** `--bg`, `--bg-2`, `--s1`, `--s2`, `--fg`, `--fg-2`, `--fg-3`, `--line`, `--line-2`, `--a`, `--on-a`, `--a-soft`, `--paper`, `--ink`, `--ink-2`, `--warm`, `--danger`.
+- Solo quedan escritos a mano los tonos de las ilustraciones (atardecer de Salidas, botellas del Muelle) y dos tonos de texto de estado (`#FFB3B5`, `#FFD27A`). No hay `#000`: las sombras van teñidas de noche (`--abyss`).
 
 ## 3. Letra
-**Familia:** Geist 300 / 400 / 500 (Google Fonts). Geist Mono se descarga, pero solo la usa la dirección 5, que nadie ve: ⚠ es una carga de letra que sobra.
-**Regla de titulares:** dos tonos por peso (500 y luego 300), nunca en color. `agencia.css` fija que nada pase de 500.
+**Familia:** Geist 300 / 400 / 500 (Google Fonts). Geist Mono ya no se descarga.
+**Regla de titulares:** dos tonos por peso (500 y luego 300), nunca en color. Nada pasa de 500.
 **Tracking:** −0.035em en titulares (premium), −0.01em en el cuerpo, +0.01em en la etiqueta de la barra.
 
-| Rol | Tamaño real (medido) | Peso | Dónde |
-|---|---|---|---|
-| Momento | 39–56 px (`clamp`) y números de 72–88 px | 500 / 300 | "Te respondieron.", "Va en camino.", racha |
-| Título de pantalla | 27.75 px (Perfil), 31.5 px (Lanzar), 32.25 px (Mis botellas, Muelle, Temas) | 500 | ⚠ tres tamaños para el mismo rol |
-| Pregunta de registro | 26–30 px (`--t4`) | 500 | Cuenta, Entrar |
-| Título de sección o de hoja | 22 px | 500 | "Las que mandaste", hojas |
-| Botón | 17 px | 500 | `.btn` |
-| Cuerpo | 15 px | 400 | `.sub`, filas |
-| Pregunta en una fila | 17 px | 400 | Conversaciones (`.cq`) |
-| Leyenda | 13 px | 400 | `.cap`, metadatos |
-| Precio tachado | 12 px | 400 | Muelle. ⚠ bajo el mínimo de 13 px que fija `mejoras.css` |
-| Nombre en la barra | 11 px | 400–500 | ⚠ `agencia.css` lo baja a 11 px; `mejoras.css` dice "mínimo 13 px" |
+**Escala (paso 3):** de **41 valores** de `font-size` a **12 tokens**: 9 de texto y 3 de cifras grandes. Entre paréntesis, el tamaño a 375 px de ancho.
 
-**Cuántos tamaños hay de verdad:** **41 valores de `font-size`** distintos en las hojas activas: 25 en píxeles (3.4, 3.6, 11, 12, 12.5, 13, 14, 15, 16, 17, 18, 19, 20, 22, 24, 25, 26, 28, 30, 44, 48, 56, 72, 84 y 88), 11 `clamp()` y 5 variables (`--t1` a `--t5`). Las variables cubren menos de la cuarta parte de los usos. La escala objetivo del 26/11 (6 pasos) **no se aplicó**.
-⚠ Los tokens de `:root` ya no coinciden con lo que decía este documento: hoy `--t4` es `clamp(26px,7.4vw,30px)` y `--t5` es `clamp(34px,10.4vw,44px)`.
+| Token | Valor | Rol |
+|---|---|---|
+| `--fs-xs` | 12 px | Etiqueta de la barra, precio tachado, metadatos mínimos |
+| `--fs-s` | 13 px | Leyenda, metadatos, texto de apoyo en filas |
+| `--fs-m` | 15 px | Cuerpo (`.sub`, filas) |
+| `--fs-l` | 17 px | Botón, pregunta en una fila, campos (no bajar: iOS hace zoom con menos de 16) |
+| `--fs-xl` | 20 px | Título de bloque |
+| `--fs-2xl` | 24 px | Título de sección o de hoja, campo del registro |
+| `--fs-3xl` | `clamp(26px,7.4vw,30px)` (27.75) | Pregunta de registro, pregunta en papel, cifra del mes |
+| `--fs-title` | `clamp(30px,8.6vw,36px)` (32.25) | Título de pantalla (uno solo para todas) |
+| `--fs-display` | `clamp(34px,10.4vw,44px)` (39) | Momento: "Te respondieron.", "Va en camino." |
+| `--fs-num` | `clamp(56px,17vw,72px)` (63.75) | Cifra grande |
+| `--fs-big` | `clamp(80px,23vw,96px)` (86.25) | Racha, cifra del Mes |
+| `--fs-giant` | `clamp(96px,30vw,150px)` (112.5) | Número gigante de Tu mes |
+
+Al redondear: 14 px pasó a 13, 16 y 18 a 17, 19 a 20, 22 y 25 a 24, y los títulos de 27.75, 31.5 y 32.25 quedaron en `--fs-3xl` o `--fs-title`. La etiqueta de la barra subió de 11 a 12 px.
 
 ## 4. Espacio, radios y profundidad
 
 ### Espacio
-Base de 4 px (`.mt1` 8, `.mt2` 16, `.mt3` 24, `.mt4` 36). Margen lateral `--pad` 24 px (20 px en pantallas bajas). Columna máxima de 480 px.
-En la práctica hay **36 valores distintos** de `gap`, `margin` y `padding`. Los más usados son 8, 10, 6, 14, 12, 4, 16 y 18 px: 6, 10, 14 y 18 no están en la base de 4.
+Base de 4 px: todo `gap`, `margin` y `padding` es múltiplo de 4 (salvo bordes finos de 1 a 3 px). Clases `.mt1` 8, `.mt2` 16, `.mt3` 24, `.mt4` 36. Margen lateral `--pad` 24 px (20 px en pantallas bajas). Columna máxima de 480 px.
+Al redondear (paso 3), los valores que caían justo en medio bajaron: 6 → 4, 10 → 8, 14 → 12, 18 → 16, 22 → 20, 26 → 24, 30 → 28. Los demás fueron al más cercano (5 → 4, 7 y 9 → 8, 15 y 17 → 16, 45 → 44, 70 → 72).
 
 ### Radios
-Tokens: `--r-s` 12 px · `--r-m` 20 px · `--r` 22 px · redondo 999 px / 50%.
-En las hojas activas hay **26 valores de `border-radius` distintos** (2, 3, 4, 5, 7, 8, 9, 12, 13, 14, 16, 18, 20, 24, 26 y 28 px, más 999 px, 50% y radios de cuatro esquinas, como las burbujas del chat `22 22 22 8`). El objetivo de 3 radios del 26/11 **no se cumplió**.
-⚠ `premium.css` aplica `border-radius:12px` a **todo** lo que recibe foco (`:focus-visible`). Por eso el campo de texto del registro, que es una línea sin caja, se ve como una caja redondeada con el texto pegado al borde.
+**4 tokens:** `--r-xs` 4 px (barras, puntos, rabito de la burbuja) · `--r-s` 12 px (campos, ideas, foco) · `--r-m` 20 px (tarjetas, hojas, burbujas) · `--r-f` 999 px (cápsulas). Más `50%` para círculos. Antes había 26 valores.
+⚠ `:focus-visible` sigue poniendo `border-radius:var(--r-s)` a lo enfocado.
 
 ### Profundidad
-| Nivel | Valor de hoy | Uso |
+**Sombras de altura: 3 niveles** (antes 93 sombras distintas):
+| Token | Valor | Uso |
 |---|---|---|
-| 0 | Foto del mar + `--bg` | Fondo |
-| 1 | `rgba(244,239,231,.05)` plano, o vidrio `linear-gradient(180deg,rgba(244,239,231,.085),rgba(244,239,231,.03))` con brillo arriba (dir 3) | Filas, tarjetas, ideas |
-| 2 | `--bg-2` + `0 24px 48px -24px rgba(2,10,20,.85)` | Hoja, papel |
-| Botón | Brillo interior arriba + `0 10px 24px -12px rgba(0,0,0,.8)` | `.btn-a`, Escuchar |
-| Cápsula | `backdrop-filter: blur(22px) saturate(1.3)` | Barra de abajo |
+| `--sh-1` | `0 10px 24px -12px rgb(2 10 20 / .8)` | Botón, chip elevado |
+| `--sh-2` | `0 20px 40px -20px rgb(2 10 20 / .85)` | Tarjeta, burbuja, micrófono |
+| `--sh-3` | `0 30px 60px -30px rgb(2 10 20 / .8)` | Hoja, papel, tarjeta grande |
 
-**Cuántas sombras hay de verdad:** **93 `box-shadow` distintas** en las hojas activas. ⚠ Las sombras negras (`rgba(0,0,0,.8)` y `.9`) volvieron con `premium.css`.
+Lo demás que usa `box-shadow` no es altura: bordes finos por dentro (`inset 0 0 0 1px var(--line-2)`), brillo de arriba del vidrio (`inset 0 1px 0 rgb(var(--white) / .16)`) y halos con el color del tema (`var(--c)`) o turquesa. Esos se escriben con los tonos de `:root`.
+| Nivel | Uso |
+|---|---|
+| 0 | Foto del mar + `--bg` (fondo) |
+| 1 | `--s1` plano, o vidrio `linear-gradient(180deg, rgb(var(--cream) / .12), var(--s1))` con brillo arriba (filas, tarjetas, ideas) |
+| 2 | `--bg-2` + `--sh-2`/`--sh-3` (hoja, papel) |
+| Cápsula | `backdrop-filter: blur(22px) saturate(1.3)` (barra de abajo) |
 
 ## 5. Componentes
-| Componente | Nivel | Para qué | Variantes de hoy | ⚠ Se define en |
+| Componente | Nivel | Para qué | Variantes de hoy | Venía de (antes del paso 3; hoy todo está en `botella.css`) |
 |---|---|---|---|---|
 | Botón `.btn` | Primitivo | Acción | `btn-a` turquesa sólido · crema (`rbtn`, Escuchar) · `btn-2` vidrio · `btn-q` solo texto · `danger` | `btn-a` en app + estilos (degradado) + premium (vuelve a sólido). Gana premium |
 | Botón de icono `.ib` | Primitivo | Atrás, cerrar | 44 × 44, vidrio | app |
@@ -126,19 +137,8 @@ En las hojas activas hay **26 valores de `border-radius` distintos** (2, 3, 4, 5
 - **Bucles:** marca de voz (1.8 s), balanceo de las botellas del Mar (3.6 a 4.6 s), luces de la foto viva. El 3D no se pausa cuando la app queda en segundo plano.
 - Todo se apaga con "reducir movimiento" (las reglas están repartidas en varias hojas).
 
-## 7. Choques entre capas (para el paso 3)
-| Qué | Capas | Qué pasa hoy |
-|---|---|---|
-| `.tabs` (barra de abajo) | app, mejoras, estilos dir 3, agencia | Cápsula de vidrio de mejoras + degradado de estilos encima + ancho de agencia. Nadie ve el blur de mejoras como se diseñó |
-| `.tab` (etiqueta) | app 12 px, mejoras 13 px en fila, agencia 11 px en columna | Gana 11 px. Contradice "letra mínima 13 px" |
-| `.btn-a` | app sólido, estilos degradado con halo, premium sólido con sombra negra | Gana premium. El degradado de estilos sobra |
-| `.title` | app (`--t4`), premium (más apretado y más grande), agencia (peso 500) | El tamaño cambia según la pantalla: 27.75, 31.5 y 32.25 px |
-| `.sub` | app, premium (15 px), entrada (animación) | Bien, pero en 3 hojas |
-| `.chat .msg.them` | app (crema), mejoras (sin burbuja), premium (burbuja del color del tema) | Tres ideas distintas del mismo mensaje. Gana premium |
-| `.month .mrow span` | app 12 px, mejoras 13 px, premium `!important` | Hace falta `!important` para ganar |
-| `:focus-visible` | premium, global con `border-radius:12px` | Rompe el campo del registro y cambia el radio de cualquier cosa enfocada |
-| `.field`, `.tabs`, `.mic` y 62 más | Repetidos dentro de `app.css` | 65 selectores se escriben 2 o más veces en la misma hoja |
-| En total | — | **111 selectores** se definen en 2 o más hojas, y **10** en 3 o más |
+## 7. Choques entre capas (resuelto en el paso 3)
+Las 8 hojas se unieron en `botella.css`. Ya no hay selectores repetidos: cada componente (`.tabs`, `.btn-a`, `.title`, `.chat .msg.them`, `.mic`…) se define en un solo lugar con el valor que se veía. Las direcciones 2, 4 y 5 y las clases que ningún archivo usa se borraron.
 
 ## 8. Hacer y no hacer
 ### Hacer
@@ -161,8 +161,9 @@ En las hojas activas hay **26 valores de `border-radius` distintos** (2, 3, 4, 5
 App de 320 a 480 px de ancho; en escritorio queda centrada. Las pantallas bajas (menos de 700 px) reducen el padding (`--pad` 20 px), el mic y el Reel. En el iPhone SE: el mic de "¿Qué quieres que te respondan?" queda debajo del borde, y la hoja "Cuenta" no deja ver su título.
 
 ## 10. Guía para agentes
-- Usa los tokens de `:root`. No escribas un `rgba` nuevo de crema o de noche: elige `--fg-2`, `--fg-3`, `--s1`, `--line` o `--line-2`.
-- Antes de tocar un componente, busca su selector en las 7 hojas: lo más probable es que ya esté definido en 2 o 3.
+- Usa los tokens de `:root`. No escribas un `rgba` nuevo: elige `--fg-2`, `--fg-3`, `--s1`, `--line`, `--line-2` o un tono base con una opacidad de la lista (`rgb(var(--cream) / .12)`).
+- Todo el estilo está en `botella.css`. Cada selector aparece una sola vez: edítalo ahí, no agregues otra regla igual más abajo.
+- Usa las escalas de `:root`: `--fs-*` para letra, `--r-*` para radios, `--sh-*` para sombras, múltiplos de 4 para espacio.
 - Botón principal: uno por pantalla (`btn-a`, o `rbtn` crema en el Mar).
 - Titulares: Geist 500 + 300, máximo 500, sin color.
 - Texto de al menos 13 px y contraste de al menos 4.5:1; toques de al menos 44 px.

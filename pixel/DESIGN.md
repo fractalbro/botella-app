@@ -1,8 +1,8 @@
 # Botella · Pixel 16-bit (modo claro) · cómo es HOY
 
 > Actualizado con /map-design (design-superpowers), modo L1 "enriquecer", el 10/12/2026.
-> Fuente: el `<style>` de `pixel/index.html` (630 líneas), `agencia.css`, `motion.css` y `entrada.css`, los 210 atributos `style=` que escribe el JavaScript, y el estilo calculado en el navegador (iPhone SE y 13 mini).
-> Las marcas **⚠ choque** señalan valores que se contradicen. Son la lista de trabajo del paso 3.
+> Fuente: **una sola hoja, `pixel/pixel.css`** (paso 3, 10/12/2026), más los atributos `style=` que escribe el JavaScript. Antes eran el `<style>` de `index.html` (630 líneas) y `agencia.css`, `motion.css`, `entrada.css` e `interaccion.css`; se unieron en ese orden, sin selectores repetidos. El estilo calculado en el navegador quedó igual en todas las pantallas (iPhone SE, 13 mini y 340 px de ancho).
+> Las marcas **⚠** señalan deudas que siguen abiertas.
 > La revisión que acompaña este documento está en `/mnt/project-files/botella/revision-al-dia/informe.md`.
 
 Proyecto aparte de Botella, con otra interfaz. No reemplaza a `nueva/`.
@@ -103,10 +103,10 @@ Contorno de 1 pixel `#181425`, corcho `#D69A5A`/`#94602F` y papel `#F6EBD0`/`#D9
 - **Cambiar de pestaña:** instantáneo. El barrido de bloques queda para los momentos grandes.
 - **28 duraciones** y 3 curvas distintas. Con "reducir movimiento" se apaga todo.
 
-## 7. Choques y deudas (para el paso 3)
+## 7. Choques y deudas
 | Qué | Qué pasa hoy |
 |---|---|
-| 99 selectores repetidos dentro del `<style>` | `.box`, `.push`, `.btn`, `.chip`, `.player`, `.nav`… se reescriben más abajo, en "pulido", "esquinas medio redondeadas" y en los `@media` |
+| Selectores repetidos | Resuelto en el paso 3: cada selector aparece una vez en `pixel.css` (los `@media` llevan solo lo que cambia) |
 | Radios | La regla era "esquinas rectas"; hoy son de 6, 10 y 14 px |
 | Pantallas bajas | La regla dice "en el iPhone SE, Escuchar y Responder quedan sobre la barra", pero en el SE y en el 13 mini los controles del reproductor quedan **debajo** de la barra |
 | 210 `style=` en el JavaScript | Colores, márgenes y tamaños escritos fuera del CSS |
@@ -130,3 +130,4 @@ De 320 a 432 px de ancho. Bajo 360 px de ancho, la barra se aprieta (etiquetas d
 - Lo que se toca lleva bisel y sombra de 4 px; la información, borde de 2 px.
 - Medidas en múltiplos de 4. Toques de al menos 44 × 44 px.
 - El color viene de `CAT[tema]`: nunca escribas un hex nuevo en un `style=`.
+- Todo el CSS está en `pixel.css`. Cada selector aparece una sola vez: edítalo ahí, no agregues otra regla igual más abajo.
