@@ -24,7 +24,10 @@ body{font:500 15px/1.5 var(--sans);-webkit-font-smoothing:antialiased;overflow-x
   background-image:radial-gradient(rgba(24,20,37,.07) 1px,transparent 1.2px);background-size:12px 12px}
 button,input{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
 svg.px,.px svg{shape-rendering:crispEdges;image-rendering:crisp-edges;display:block}
-:focus-visible{outline:none}
+:focus-visible{outline:3px dashed var(--sea);outline-offset:3px}
+/* El foco que la app pone en el título de cada pantalla no dibuja anillo: no es un control. */
+h1[tabindex="-1"]:focus{outline:none}
+.sr{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
 #app{max-width:432px;margin:0 auto;padding:calc(var(--safe-t) + 16px) var(--pad) calc(var(--safe-b) + 120px);min-height:100vh}
 #app.bare{padding-bottom:calc(var(--safe-b) + 24px)}
 .view{display:none}
@@ -752,3 +755,14 @@ details.fin .card{opacity:.7}
 .swrow[aria-checked=true]:active .sw i{transform:translateX(20px)}
 
 @media (prefers-reduced-motion:reduce){.pmas[open] .menu{animation:none}.pacc,.pmas>summary>svg{transition:none}}
+/* Zoom al 200 % (unos 188 px de ancho en un celular): nada se sale de la pantalla. A 320 px o más no cambia nada. */
+@media (max-width:300px){
+  :root{--pad:12px}
+  .nav{width:calc(100% - 16px);grid-template-columns:repeat(5,minmax(0,1fr))}.launch{width:52px;height:52px}
+  .nb{font-size:11px;gap:4px}.nb svg{width:20px;height:20px}
+  .ctrls{flex-wrap:wrap;gap:8px}.ctrls .resp{flex:1 1 100%}
+  .hx{font-size:28px;overflow-wrap:break-word;hyphens:auto}
+  .callbtns{gap:12px}
+  .chip{white-space:normal;height:auto;min-height:44px}
+  .wavebox,.player.mini .mctl{flex-wrap:wrap}
+}
