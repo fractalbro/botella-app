@@ -12,7 +12,11 @@
   --px:"Pixelify Sans",ui-monospace,monospace;--px8:"Press Start 2P",ui-monospace,monospace;--num:"VT323",ui-monospace,monospace;
   --sans:"Plus Jakarta Sans",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;
   --pad:20px;--safe-b:env(safe-area-inset-bottom,0px);--safe-t:env(safe-area-inset-top,0px);
-  --spring:cubic-bezier(.34,1.56,.64,1);--r-l:14px;--r-m:10px;--r-s:6px;
+  --r-l:14px;--r-m:10px;--r-s:6px;
+  /* Movimiento a saltos de consola: steps() en lo que es interfaz; --spring solo en los saltos de las botellas (momentos).
+     Entrar --d-in, apretar --d-press; nada de interfaz pasa de --d-panel. Las coreografías (lanzar, destapar, caer) llevan sus tiempos propios */
+  --spring:cubic-bezier(.34,1.56,.64,1);--px-step:steps(4,end);--px-snap:steps(2);
+  --d-press:50ms;--d-tap:100ms;--d-in:240ms;--d-panel:400ms;--d-moment:700ms;
 }
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--bg);color:var(--ink)}
@@ -37,7 +41,7 @@ svg.px,.px svg{shape-rendering:crispEdges;image-rendering:crisp-edges;display:bl
 .box{background:var(--paper);border:2px solid var(--ink);box-shadow:3px 3px 0 #D9CDB4}
 .push{position:relative;background:var(--btn);border:3px solid var(--ink);user-select:none;-webkit-user-select:none;
   box-shadow:inset 2px 2px 0 var(--hl,#fff),inset -2px -2px 0 var(--k,var(--bevel)),4px 4px 0 var(--ink);
-  transform:translate(0,0);transition:transform .05s,box-shadow .05s}
+  transform:translate(0,0);transition:transform var(--d-press),box-shadow var(--d-press)}
 .push:active,.push.down{transform:translate(3px,3px);box-shadow:inset 2px 2px 0 var(--hl,#fff),inset -2px -2px 0 var(--k,var(--bevel)),1px 1px 0 var(--ink)}
 .push.card{background:var(--paper);--k:#E6DAC0;--hl:#fff}
 /* puntero ▶ al apuntar o al llegar con el teclado */
@@ -100,7 +104,7 @@ svg.px,.px svg{shape-rendering:crispEdges;image-rendering:crisp-edges;display:bl
 /* ---------- filtro por color ---------- */
 .legend{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:20px calc(-1*var(--pad)) 0;padding:4px var(--pad) 8px}
 .legend::-webkit-scrollbar{display:none}
-.chip{flex:none;display:flex;align-items:center;justify-content:center;gap:8px;height:44px;min-width:44px;padding:0 12px;border:2px solid var(--ink);background:var(--paper);font:700 13px/1 var(--sans);box-shadow:2px 2px 0 var(--ink);transition:transform .05s,box-shadow .05s}
+.chip{flex:none;display:flex;align-items:center;justify-content:center;gap:8px;height:44px;min-width:44px;padding:0 12px;border:2px solid var(--ink);background:var(--paper);font:700 13px/1 var(--sans);box-shadow:2px 2px 0 var(--ink);transition:transform var(--d-press),box-shadow var(--d-press)}
 .chip:active{transform:translate(2px,2px);box-shadow:0 0 0 var(--ink)}
 .chip i{width:12px;height:12px;background:var(--c);outline:2px solid var(--ink)}
 .chip[aria-pressed=true]{background:var(--ink);color:#fff}
@@ -108,7 +112,7 @@ svg.px,.px svg{shape-rendering:crispEdges;image-rendering:crisp-edges;display:bl
 
 /* ---------- reproductor ---------- */
 .player{margin-top:16px;padding:16px 16px 16px 20px}
-.pop{animation:rise .42s var(--spring) both}
+.pop{animation:rise var(--d-panel) var(--px-step) both}
 @keyframes rise{0%{transform:translateY(32px) scale(.96);opacity:0}60%{transform:translateY(-4px) scale(1.05);opacity:1}100%{transform:none}}
 .badge{display:inline-flex;align-items:center;gap:8px;height:28px;padding:0 8px;background:var(--cb,var(--c));color:var(--on,#fff);border:2px solid var(--ink);font:600 13px/1 var(--px);text-transform:uppercase;letter-spacing:.05em}
 .badge svg{width:12px;height:12px}
@@ -127,6 +131,7 @@ svg.px,.px svg{shape-rendering:crispEdges;image-rendering:crisp-edges;display:bl
 .nb{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;height:64px;color:var(--ink-3);font:600 13px/1 var(--px);text-transform:none !important;letter-spacing:0 !important}
 .nb svg{width:24px;height:24px}
 .nb[aria-current=page]{color:var(--ink)}
+.nb svg{transition:transform var(--d-press) var(--px-snap)}.nb:active svg{transform:translateY(2px)}
 .nb[aria-current=page] svg{animation:wave 1.2s steps(2) infinite}
 .launch svg{width:24px;height:24px}
 
@@ -154,7 +159,7 @@ svg.px,.px svg{shape-rendering:crispEdges;image-rendering:crisp-edges;display:bl
 .top{display:flex;align-items:center;justify-content:space-between;margin-bottom:24px;min-height:48px}
 .top .k{color:var(--ink-2)}
 .shelf{position:relative;display:flex;justify-content:space-between;align-items:flex-end;padding:24px 12px 12px;margin-top:24px;background:linear-gradient(180deg,transparent 68%,var(--sand) 68%)}
-.pick{position:relative;padding:4px;transition:transform .2s var(--spring);min-width:44px}
+.pick{position:relative;padding:4px;transition:transform var(--d-in) var(--px-step);min-width:44px}
 .pick svg{width:36px;height:auto;margin:0 auto}
 .pick[aria-checked=true]{transform:translateY(-12px)}
 .pick[aria-checked=true]::after{content:"";position:absolute;left:50%;top:-12px;width:8px;height:8px;margin-left:-4px;background:var(--c);box-shadow:0 0 0 2px var(--ink);animation:wave .8s steps(2) infinite}
@@ -172,7 +177,7 @@ svg.px,.px svg{shape-rendering:crispEdges;image-rendering:crisp-edges;display:bl
 @keyframes blink{50%{opacity:0}}
 .life i{flex:1;background:var(--line)}
 .life i.on{background:var(--c);box-shadow:inset 0 -3px 0 var(--k,rgba(0,0,0,.2))}
-.life i.tip{background:#fff;box-shadow:0 0 0 2px var(--c) inset;animation:blink .25s steps(1) 2}
+.life i.tip{background:#fff;box-shadow:0 0 0 2px var(--c) inset;animation:blink var(--d-in) steps(1) 2}
 .ideas{display:grid;gap:8px;width:100%;margin-top:8px}
 .idea{text-align:left;padding:12px 16px;font:600 14px/1.36 var(--sans);border:2px dashed var(--ink-3);background:transparent;min-height:44px}
 .idea:active{border-style:solid;transform:translate(2px,2px)}
@@ -185,7 +190,7 @@ svg.px,.px svg{shape-rendering:crispEdges;image-rendering:crisp-edges;display:bl
 .hint svg{width:16px;animation:up 1s steps(2) infinite}
 @keyframes up{50%{transform:translateY(-6px)}}
 .ready{padding:16px}
-.toast{position:fixed;left:50%;transform:translateX(-50%);z-index:40;padding:12px 16px;max-width:calc(100% - 32px);width:max-content;font-size:14px;font-weight:700;display:flex;gap:12px;align-items:center;animation:tin .36s var(--spring) both;top:calc(var(--safe-t) + 76px)}
+.toast{position:fixed;left:50%;transform:translateX(-50%);z-index:40;padding:12px 16px;max-width:calc(100% - 32px);width:max-content;font-size:14px;font-weight:700;display:flex;gap:12px;align-items:center;animation:tin var(--d-in) var(--px-step) both;top:calc(var(--safe-t) + 76px)}
 .toast svg{width:16px;flex:none}
 @keyframes tin{from{opacity:0;transform:translate(-50%,-24px)}}
 
@@ -202,7 +207,7 @@ svg.px,.px svg{shape-rendering:crispEdges;image-rendering:crisp-edges;display:bl
 .uncork{position:fixed;inset:0;z-index:30;display:grid;place-items:center;background:rgba(250,246,238,.97);
   background-image:conic-gradient(rgba(24,20,37,.06) 25%,transparent 0 50%,rgba(24,20,37,.06) 0 75%,transparent 0);background-size:4px 4px;cursor:pointer}
 .uc{position:relative;width:144px;height:240px}
-.uc .ub{position:absolute;left:0;bottom:0;width:144px;animation:rise .5s var(--spring) both}
+.uc .ub{position:absolute;left:0;bottom:0;width:144px;animation:rise .5s var(--px-step) both}
 .uc .cork{position:absolute;left:50%;top:0;width:48px;margin-left:-24px;transform-origin:50% 100%;animation:cork .9s .5s both}
 @keyframes cork{0%{transform:none}12%{transform:scale(1.3,.6)}30%{transform:translateY(-120px) rotate(160deg) scale(.9,1.15)}60%{transform:translate(40px,-200px) rotate(320deg)}100%{transform:translate(80px,-320px) rotate(540deg);opacity:0}}
 .uc .popw{position:absolute;left:-32px;top:-16px;font:700 32px/1 var(--px);color:var(--c);text-shadow:3px 3px 0 var(--ink);animation:popw .5s .56s var(--spring) both}
@@ -247,7 +252,7 @@ svg.px,.px svg{shape-rendering:crispEdges;image-rendering:crisp-edges;display:bl
 .chead .tile{width:44px;height:44px}
 .chead small{font-size:12px;color:var(--ink-3);display:block}
 .thread{display:flex;flex-direction:column;gap:16px;margin:20px 0}
-.msg{display:flex;align-items:center;gap:12px;padding:8px 12px 8px 8px;width:min(88%,296px);animation:rise .4s var(--spring) both}
+.msg{display:flex;align-items:center;gap:12px;padding:8px 12px 8px 8px;width:min(88%,296px);animation:rise var(--d-in) var(--px-step) both}
 .msg.me{align-self:flex-end;background:var(--c)}
 .msg .sq{width:44px;height:44px}
 .msg svg.w{flex:1;height:24px}
@@ -284,7 +289,7 @@ svg.px,.px svg{shape-rendering:crispEdges;image-rendering:crisp-edges;display:bl
 .bars{display:flex;gap:4px;margin-bottom:24px}
 .bars i{flex:1;height:8px;border:2px solid var(--ink);background:#fff}
 .bars i.on{background:var(--ink)}
-.slide{flex:1;display:none;flex-direction:column;justify-content:center;gap:16px;animation:rise .4s var(--spring) both}
+.slide{flex:1;display:none;flex-direction:column;justify-content:center;gap:16px;animation:rise var(--d-panel) var(--px-step) both}
 .slide.on{display:flex}
 .slide .num{font-size:120px;line-height:.8}
 .hbars{display:grid;gap:12px;margin-top:8px}
@@ -352,7 +357,7 @@ button.mrow:active{background:#F7EFDF}
 .tick[aria-checked=true] .tbox svg{opacity:1}
 .firstb{display:flex;justify-content:center;margin:8px 0 -12px;position:relative;z-index:1}
 .firstb .fbot{width:64px;animation:float 3s ease-in-out infinite}
-.firstb .fbot.away{animation:none;transform:translateY(-160px) rotate(200deg) scale(.4);opacity:0;transition:transform .42s cubic-bezier(.5,0,.75,0),opacity .42s steps(3)}
+.firstb .fbot.away{animation:none;transform:translateY(-160px) rotate(200deg) scale(.4);opacity:0;transition:transform var(--d-panel) cubic-bezier(.5,0,.75,0),opacity var(--d-panel) steps(3)}
 .say{margin-top:24px;padding:16px;border-style:dashed;box-shadow:none}
 .say p{margin:8px 0 0;font:700 17px/1.4 var(--sans)}
 .lbl{display:block;margin-top:32px;font:600 13px/1 var(--px);text-transform:uppercase;letter-spacing:.06em;color:var(--ink-2)}
@@ -456,8 +461,8 @@ svg.i-chev{width:8px!important;height:auto!important;flex:none;opacity:.6}
 .av.unr{background:#FFFDF7}
 .av .tx small.k{margin-top:2px}
 .udot{width:10px;height:10px;flex:none;background:#D63434;border:2px solid var(--ink);border-radius:2px;margin-top:6px}
-.sw{width:56px;height:32px;flex:none;border:3px solid var(--ink);border-radius:8px;background:var(--line);transition:background .1s steps(2);position:relative}
-.sw i{position:absolute;top:2px;left:2px;width:22px;height:22px;background:#fff;border:2px solid var(--ink);border-radius:4px;transition:transform .12s steps(3)}
+.sw{width:56px;height:32px;flex:none;border:3px solid var(--ink);border-radius:8px;background:var(--line);transition:background var(--d-tap) var(--px-snap);position:relative}
+.sw i{position:absolute;top:2px;left:2px;width:22px;height:22px;background:#fff;border:2px solid var(--ink);border-radius:4px;transition:transform var(--d-tap) steps(3)}
 .sw[aria-checked=true]{background:#21854F}
 .sw[aria-checked=true] i{transform:translateX(24px)}
 .sw:focus-visible{outline:3px dashed var(--sea);outline-offset:3px}
@@ -520,7 +525,9 @@ svg.i-chev{width:8px!important;height:auto!important;flex:none;opacity:.6}
   .ctrls .play,.ctrls .resp{height:48px}.ctrls .play{width:48px}.sq{width:44px;height:44px}.nav{height:64px}.launch{width:64px;height:64px}
   .recz{margin:24px 0 16px}.pad{height:200px}.hero{height:208px;margin-top:12px}.ask{margin-top:32px}.orb,.orb.big{width:176px;height:176px}
 }
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+/* Reducir movimiento: sin animaciones; cada cosa queda en su estado final */
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+  ::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none!important}}
 
 /* ================= mejoras de la evaluación (27/11) ================= */
 /* lanzar: al terminar de grabar, la botella para deslizar y el botón quedan a la vista */
@@ -642,21 +649,21 @@ details.fin .card{opacity:.7}
 @keyframes seekb{50%{opacity:.45}}
 #cnt:not(.found) .od{opacity:.3}
 /* 3 · Exageración: el número da un salto pixelado al llegar la primera persona */
-#cnt.found{animation:hopn .36s steps(4)}
+#cnt.found{animation:hopn .36s var(--px-step)}
 @keyframes hopn{0%{transform:scale(1)}40%{transform:translateY(-10px) scale(1.12,.9)}100%{transform:none}}
 
 /* 2 · Cascada: las tarjetas aparecen una tras otra, a saltos */
-.view.on .cards>*{animation:cardin .28s steps(4) both}
+.view.on .cards>*{animation:cardin var(--d-in) var(--px-step) both}
 .view.on .cards>*:nth-child(2){animation-delay:.05s}.view.on .cards>*:nth-child(3){animation-delay:.1s}
 .view.on .cards>*:nth-child(4){animation-delay:.15s}.view.on .cards>*:nth-child(5){animation-delay:.2s}
 .view.on .cards>*:nth-child(n+6){animation-delay:.24s}
 @keyframes cardin{from{opacity:0;transform:translateY(12px)}}
 
 /* 4 y 6 · Elemento compartido: la tarjeta de Voces se convierte en la pregunta del chat */
-::view-transition-group(pxcard){animation-duration:.3s;animation-timing-function:steps(6,end)}
+::view-transition-group(pxcard){animation-duration:var(--d-in);animation-timing-function:steps(6,end)}
 ::view-transition-old(pxcard),::view-transition-new(pxcard){height:100%;object-fit:none;overflow:clip}
 ::view-transition-old(root){animation:none}
-::view-transition-new(root){animation:.24s steps(4) both pxin}
+::view-transition-new(root){animation:var(--d-in) var(--px-step) both pxin}
 @keyframes pxin{from{opacity:0;transform:translateY(8px)}}
 
 /* 16 · Ceguera al cambio: la campana se sacude cuando llegan avisos nuevos */
@@ -672,12 +679,12 @@ details.fin .card{opacity:.7}
 /* ==== entrada.css ==== */
 /* Pixel · registro con principios de movimiento (diciembre 2026), a saltos 16-bit.
    Entre preguntas ya no hay barrido de píxeles (es una acción frecuente): la pregunta entra desde el lado hacia donde vas. */
-#v-cuenta.fwd .ask{animation:pqf .24s steps(4) both}
-#v-cuenta.bwd .ask{animation:pqb .24s steps(4) both}
+#v-cuenta.fwd .ask{animation:pqf var(--d-in) var(--px-step) both}
+#v-cuenta.bwd .ask{animation:pqb var(--d-in) var(--px-step) both}
 @keyframes pqf{from{opacity:0;transform:translateX(40px)}}
 @keyframes pqb{from{opacity:0;transform:translateX(-40px)}}
 /* El paso actual se llena de izquierda a derecha */
-.steps i.now{animation:pfill .3s steps(4) both;transform-origin:left}
+.steps i.now{animation:pfill var(--d-in) var(--px-step) both;transform-origin:left}
 @keyframes pfill{from{transform:scaleX(.25)}}
 @media (prefers-reduced-motion:reduce){#v-cuenta.fwd .ask,#v-cuenta.bwd .ask,.steps i.now{animation:none}}
 
@@ -713,7 +720,7 @@ details.fin .card{opacity:.7}
 .pacc3{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px}
 .pacc3 .pacc:nth-child(2){grid-column:1/-1;grid-row:2;display:grid;grid-template-columns:auto 1fr;column-gap:16px;row-gap:4px;align-items:center;min-height:0;padding:12px 16px}
 .pacc3 .pacc:nth-child(2) .pa-art{grid-row:1/3;margin:0}.pacc3 .pacc:nth-child(2) b{align-self:end}.pacc3 .pacc:nth-child(2) small{align-self:start}
-.pacc{display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-height:128px;padding:12px 16px;text-align:left;transition:transform .1s steps(2);border-width:2px;box-shadow:3px 3px 0 #D9CDB4}
+.pacc{display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-height:128px;padding:12px 16px;text-align:left;transition:transform var(--d-tap) var(--px-snap);border-width:2px;box-shadow:3px 3px 0 #D9CDB4}
 .pacc:active{transform:translate(2px,2px)}
 .pacc .pa-art{display:flex;align-items:flex-end;gap:2px;height:44px;margin-bottom:6px}
 .pacc .pa-art>span{width:14px;display:block}
@@ -728,10 +735,10 @@ details.fin .card{opacity:.7}
 .pmas>summary .tx{flex:1;display:grid;gap:4px}
 .pmas>summary b{font:700 16px/1.2 var(--sans)}
 .pmas>summary small{font-size:13px;color:var(--ink-2)}
-.pmas>summary>svg{width:8px;flex:none;transition:transform .12s steps(3)}
+.pmas>summary>svg{width:8px;flex:none;transition:transform var(--d-tap) steps(3)}
 .pmas[open]>summary>svg{transform:rotate(90deg)}
 .pmas .menu{border-top:2px dashed var(--line)}
-.pmas[open] .menu{animation:pmas .2s steps(4) both}
+.pmas[open] .menu{animation:pmas var(--d-in) var(--px-step) both}
 @keyframes pmas{from{opacity:0;transform:translateY(-6px)}}
 
 /* ---------- 5. Ajustes: toda la fila es el interruptor ---------- */

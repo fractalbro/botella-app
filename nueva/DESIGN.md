@@ -131,12 +131,35 @@ Lo demás que usa `box-shadow` no es altura: bordes finos por dentro (`inset 0 0
 
 **Estados que faltan:** el foco del campo de texto (sale una caja), carga en las listas (solo existe `#cargando`), error de red en la elegante (la pixel sí tiene "Te quedaste sin internet") y estado vacío de Conversaciones.
 
-## 6. Movimiento (`motion.css`, `entrada.css` y `app.js`)
-- **Curvas:** salida `--in` `cubic-bezier(.16,1,.3,1)` (la principal) · entrada `--out` `(.7,0,.84,0)` · movimiento `--move` `(.65,0,.35,1)` · rebote `(.34,1.56,.64,1)`. Hay **8 curvas** y **47 duraciones** distintas.
-- **Duraciones:** toques de 100 a 150 ms; transiciones de 150 a 300 ms (entrar a una pantalla, 320 ms; salir, 180 ms); momentos de 600 a 900 ms (odómetro 900 ms, cascada de la bienvenida 600 ms).
-- **Patrones:** números que ruedan; cascada en listas y en la bienvenida; elemento compartido (View Transitions) de la fila al chat; la pregunta del registro entra desde el lado hacia donde vas; un campo que falta se sacude; el tema elegido se aplasta y rebota; la hoja sigue al dedo; el botón de reproducir gira al cambiar; el punto de "nueva conversación" salta; la botella toma impulso antes de abrirse.
-- **Bucles:** marca de voz (1.8 s), balanceo de las botellas del Mar (3.6 a 4.6 s), luces de la foto viva. El 3D no se pausa cuando la app queda en segundo plano.
-- Todo se apaga con "reducir movimiento" (las reglas están repartidas en varias hojas).
+## 6. Movimiento (`botella.css` y `app.js`)
+**Pulido 2 (10/12/2026):** curvas y duraciones son variables de `:root`. No escribas un `cubic-bezier` ni un tiempo suelto: usa estas.
+
+| Curva | Valor | Para qué |
+|---|---|---|
+| `--in` | `cubic-bezier(.16,1,.3,1)` | Entrar y casi todo (respuesta al toque, cambios de estado) |
+| `--out` | `cubic-bezier(.7,0,.84,0)` | Salir (pantalla, hoja, aviso) |
+| `--move` | `cubic-bezier(.65,0,.35,1)` | Algo que va de un lugar a otro en pantalla |
+| `--spring` | `cubic-bezier(.34,1.56,.64,1)` | Rebote corto: tema elegido, punto nuevo, número que aparece, botón listo |
+| `--drawer` | `cubic-bezier(.32,.72,0,1)` | Hoja que sube |
+| `--shake` | `cubic-bezier(.36,.07,.19,.97)` | Campo que falta (se sacude) |
+| `--rise` | `cubic-bezier(.2,.9,.25,1.1)` | Solo la botella que se abre |
+
+| Duración | Valor | Para qué |
+|---|---|---|
+| `--d-tap` | 120 ms | Apretar, hover, cambios mínimos |
+| `--d-out` | 180 ms | Salir (siempre más rápido que entrar) |
+| `--d-in` | 280 ms | Entrar a una pantalla o un estado |
+| `--d-panel` | 400 ms | Hojas, cascadas, tarjetas grandes. Tope para la interfaz |
+| `--d-moment` | 700 ms | Solo momentos grandes: el mar 3D que aparece, la foto viva, el papel que se desenrolla, el anillo de notas de voz |
+
+- **Pares entrar / salir:** pantalla 280 / 180 ms; hoja 280 / 180 ms; aviso 400 / 180 ms; View Transition 280 / 120 ms.
+- **Coreografías con tiempos propios (no se tocan):** abrir la botella (`morise` .95 s, `cork` 1.2 s, `moglow`, `moring`, `spark`, `motx`), el final de la ficha (`ffin` 1.6 s), la barra de "Tu mes" (`wbar` 5.2 s) y los bucles (balanceo, luces, marca de voz, foto viva).
+- **Lo que se toca responde:** botón, chip, botón de icono, fila, "Más", pestaña y accesos se hunden (`scale` .92 a .98) en `--d-tap`.
+- **Propiedades baratas:** todo es `transform` y `opacity`; la onda en vivo al grabar ahora usa `scaleY` (antes cambiaba la altura). Quedan en `width` solo los puntos de pasos (6 a 18 px).
+- **Sin `transition: all`.** Origen: la hoja sale de abajo, el aviso de arriba, Lanzar crece desde el botón de la barra (`transform-origin: 50% 100%`).
+- **Interrupciones:** la hoja sigue al dedo y al soltar vuelve desde donde está (`--spring`, 400 ms); el deslizador de lanzar igual.
+- **Reducir movimiento:** duración de 1 ms, sin esperas de cascada y sin View Transitions: todo aparece ya terminado. El JavaScript (odómetro, cascadas) también lo mira.
+- **Patrones de antes (siguen):** números que ruedan, cascada, elemento compartido de la fila al chat, la pregunta del registro entra hacia donde vas, el tema elegido rebota, el botón de reproducir gira, la botella toma impulso antes de abrirse.
 
 ## 7. Choques entre capas (resuelto en el paso 3)
 Las 8 hojas se unieron en `botella.css`. Ya no hay selectores repetidos: cada componente (`.tabs`, `.btn-a`, `.title`, `.chat .msg.them`, `.mic`…) se define en un solo lugar con el valor que se veía. Las direcciones 2, 4 y 5 y las clases que ningún archivo usa se borraron.

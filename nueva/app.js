@@ -157,10 +157,10 @@ function slider(el, label, done) {
   const k = $('.knob', el), fill = $('.fill', el); let x0 = 0, x = 0, drag = false, max = 0, vx = 0, lt = 0, lx = 0;
   const set = v => { x = v; k.style.transform = `translateX(${v}px)`; fill.style.width = (v + 60) + 'px'; $('.lbl', el).style.opacity = 1 - v / max * 1.4; };
   // Llega al final: la botella se aplasta un instante al chocar (squash and stretch) y el texto avisa que se está enviando (Doherty).
-  const finish = (anim) => { if (anim) { k.style.transition = fill.style.transition = 'transform .22s cubic-bezier(.16,1,.3,1),width .22s cubic-bezier(.16,1,.3,1)'; } set(max); el.classList.add('done'); navigator.vibrate && navigator.vibrate(18);
+  const finish = (anim) => { if (anim) { k.style.transition = fill.style.transition = 'transform var(--d-out) var(--in),width var(--d-out) var(--in)'; } set(max); el.classList.add('done'); navigator.vibrate && navigator.vibrate(18);
     setTimeout(() => { k.style.transition = fill.style.transition = ''; el.classList.add('hit'); $('.lbl em', el).textContent = 'Enviando…'; }, anim ? 200 : 0); setTimeout(done, anim ? 380 : 180); };
   // Al soltar: si pasó el 82 %, o si la lanzaste rápido desde más de un tercio (fling), se completa. Si no, vuelve con un rebote.
-  const end = () => { if (!drag) return; drag = false; const fast = vx > .55 && x > max * .3; if (x > max * .82 || fast) finish(fast && x < max * .82); else { k.style.transition = fill.style.transition = 'transform .45s cubic-bezier(.34,1.56,.64,1),width .45s cubic-bezier(.34,1.56,.64,1)'; set(0); setTimeout(() => k.style.transition = fill.style.transition = '', 460); } };
+  const end = () => { if (!drag) return; drag = false; const fast = vx > .55 && x > max * .3; if (x > max * .82 || fast) finish(fast && x < max * .82); else { k.style.transition = fill.style.transition = 'transform var(--d-panel) var(--spring),width var(--d-panel) var(--spring)'; set(0); setTimeout(() => k.style.transition = fill.style.transition = '', 460); } };
   k.addEventListener('pointerdown', e => { if (el.classList.contains('done')) return; drag = true; max = el.clientWidth - 64; k.style.transition = fill.style.transition = ''; const m = getComputedStyle(k).transform; x = m && m !== 'none' ? new DOMMatrix(m).m41 : x; x0 = e.clientX - x; vx = 0; lt = e.timeStamp; lx = e.clientX; k.setPointerCapture(e.pointerId); });
   k.addEventListener('pointermove', e => { if (!drag) return; const dt = e.timeStamp - lt; if (dt > 0) { vx = vx * .4 + ((e.clientX - lx) / dt) * .6; lt = e.timeStamp; lx = e.clientX; } let v = e.clientX - x0; if (v < 0) v = v / 4; if (v > max) v = max + (v - max) / 4; set(Math.max(-12, v)); });
   k.addEventListener('pointerup', end); k.addEventListener('pointercancel', end);
@@ -198,7 +198,7 @@ function dragSheet(sh, scrim, close) {
   sh.addEventListener('pointermove', e => { if (!on) return; const dt = e.timeStamp - lt; if (dt > 0) { v = v * .4 + ((e.clientY - ly) / dt) * .6; lt = e.timeStamp; ly = e.clientY; } const d = e.clientY - y0; put(d < 0 ? band(d) : d); });
   const end = () => { if (!on) return; on = false; sh.classList.remove('dragging'); const t = ty();
     if (t > H * .33 || v > .5) { sh._flung = () => { const left = H - t, ms = Math.max(120, Math.min(260, left / Math.max(v, 1.2))); sh.style.transition = `transform ${ms}ms cubic-bezier(.2,.7,.4,1)`; scrim.style.transition = `opacity ${ms}ms`; put(H + 20); }; close(); }
-    else { sh.style.transition = 'transform .38s cubic-bezier(.34,1.3,.64,1)'; scrim.style.transition = 'opacity .25s'; put(0); setTimeout(() => { sh.style.transition = scrim.style.transition = ''; }, 400); } };
+    else { sh.style.transition = 'transform var(--d-panel) var(--spring)'; scrim.style.transition = 'opacity var(--d-in) var(--in)'; put(0); setTimeout(() => { sh.style.transition = scrim.style.transition = ''; }, 400); } };
   sh.addEventListener('pointerup', end); sh.addEventListener('pointercancel', end);
 }
 let tt; function toast(t, c = '#7FD8C9', undo) { $$('.toast').forEach(x => x.remove()); const d = document.createElement('div'); d.className = 'toast'; d.setAttribute('role', 'status'); d.innerHTML = `<i class="orb" style="background:${c}"></i>${esc(t)}${undo ? '<button class="undo">Deshacer</button>' : ''}`; document.body.append(d); const bye = () => { d.classList.add('out'); setTimeout(() => d.remove(), 220); }; if (undo) $('.undo', d).onclick = () => { clearTimeout(tt); bye(); undo(); }; clearTimeout(tt); tt = setTimeout(bye, undo ? 5000 : 2600); }
@@ -365,7 +365,7 @@ R.abrir = ({ id = 'majo', first = false, zin = 0 }) => { const b = B[id]; return
     const h = $('#hold', el), ring = $('circle', h); let t0 = 0, raf, done = false;
     const tick = () => { const p = Math.min(1, (performance.now() - t0) / 900); ring.style.strokeDashoffset = 295 * (1 - p); live.boost(p); el.style.setProperty('--u', p.toFixed(3)); if (p >= 1) return open(); raf = requestAnimationFrame(tick); };
     const down = e => { if (done) return; e.preventDefault(); t0 = performance.now(); tick(); };
-    const up = () => { if (done) return; cancelAnimationFrame(raf); ring.style.transition = 'stroke-dashoffset .3s'; ring.style.strokeDashoffset = 295; setTimeout(() => ring.style.transition = '', 300); live.boost(0); };
+    const up = () => { if (done) return; cancelAnimationFrame(raf); ring.style.transition = 'stroke-dashoffset var(--d-in) var(--in)'; ring.style.strokeDashoffset = 295; setTimeout(() => ring.style.transition = '', 300); live.boost(0); };
     h.addEventListener('pointerdown', down); h.addEventListener('pointerup', up); h.addEventListener('pointerleave', up);
     h.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') open(); });
     function open() {
@@ -413,7 +413,7 @@ function recUI(el, slideLabel, onSend, hintTop = '') {
   const start = async () => {
     rw.innerHTML = `<div class="timer" id="rtm">0:00</div><div class="livewave" id="lw">${'<i></i>'.repeat(28)}</div><button class="mic live" id="mic" aria-label="Terminar"><span class="sq"></span></button><p class="cap">Toca para terminar</p>`;
     const bars = $$('#lw i', el);
-    const mic = $('#mic', el); const acc = new Array(28).fill(0); let cnt = 0; rec = recorder((t, lv) => { lv.forEach((v, i) => { if (i < 28) acc[i] += v; }); cnt++; el._pk = acc.map(x => x / Math.max(cnt, 1)); $('#rtm', el).textContent = fmt(t); bars.forEach((b, i) => b.style.height = (4 + (lv[i] || 0) * 40) + 'px'); const a = lv.length ? lv.reduce((x, y) => x + y, 0) / lv.length : 0; mic.style.setProperty('--lv', (1 + Math.min(a, 1) * .14).toFixed(3)); if (t >= 60) stop(); });
+    const mic = $('#mic', el); const acc = new Array(28).fill(0); let cnt = 0; rec = recorder((t, lv) => { lv.forEach((v, i) => { if (i < 28) acc[i] += v; }); cnt++; el._pk = acc.map(x => x / Math.max(cnt, 1)); $('#rtm', el).textContent = fmt(t); bars.forEach((b, i) => b.style.transform = `scaleY(${(4 + (lv[i] || 0) * 40) / 44})`); const a = lv.length ? lv.reduce((x, y) => x + y, 0) / lv.length : 0; mic.style.setProperty('--lv', (1 + Math.min(a, 1) * .14).toFixed(3)); if (t >= 60) stop(); });
     $('#mic', el).onclick = stop; await rec.start();
   };
   const dk = el.dataset.s + JSON.stringify(curPar);

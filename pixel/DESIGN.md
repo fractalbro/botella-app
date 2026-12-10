@@ -94,14 +94,26 @@ Contorno de 1 pixel `#181425`, corcho `#D69A5A`/`#94602F` y papel `#F6EBD0`/`#D9
 - **Ajustes** es una pantalla (en la elegante es una hoja), con interruptores de 56 × 32 px.
 
 ## 6. Movimiento
-- **Ritmo de consola:** `steps()` en casi todo: la onda rebota a 12 cuadros por segundo; el barrido entre pantallas y las partículas, a 15.
-- **Flotar:** las botellas se mecen con un seno (de −3° a 3°, de 4 a 8 px), cada una con su ritmo.
-- **Saltar, lanzar y destapar:** aplastar y estirar; lanzar con resorte y parábola hasta un splash; destapar con "¡Pop!" y partículas del color.
-- **Números:** marcador de arcade que rueda a saltos (`steps(5)`); el número da un salto al llegar la primera persona; parpadea mientras busca.
-- **Cascada:** las tarjetas entran una tras otra a saltos (50 ms entre cada una).
-- **Registro:** la pregunta entra desde el lado hacia donde vas (240 ms, `steps(4)`); el paso actual se llena de izquierda a derecha.
+**Pulido 2 (10/12/2026):** curvas y duraciones son variables de `:root` en `pixel.css`.
+
+| Variable | Valor | Para qué |
+|---|---|---|
+| `--px-step` | `steps(4,end)` | Entrar: tarjetas, pantalla, pregunta del registro, aviso, reproductor, menú "Más" |
+| `--px-snap` | `steps(2)` | Interruptores, accesos, iconos de la barra |
+| `--spring` | `cubic-bezier(.34,1.56,.64,1)` | Solo los saltos de las botellas (momentos), nunca la interfaz |
+| `--d-press` | 50 ms | Botón de consola que se hunde 3 px |
+| `--d-tap` | 100 ms | Interruptores, accesos, flecha de "Más" |
+| `--d-in` | 240 ms | Entrar (tarjeta, nota de voz, pregunta, aviso, View Transition) |
+| `--d-panel` | 400 ms | Reproductor y diapositivas; tope de la interfaz |
+| `--d-moment` | 700 ms | Reservado para momentos |
+
+- **Ritmo de consola:** todo lo que es interfaz va a saltos con `steps()`. La onda rebota a 12 cuadros por segundo; el barrido entre pantallas y las partículas, a 15. El aviso y las tarjetas ya no rebotan suave: entran a saltos.
+- **Flotar:** las botellas se mecen con un seno (de −3° a 3°, de 4 a 8 px); es el único movimiento suave a propósito.
+- **Coreografías con tiempos propios:** saltar (`hop`), lanzar y caer (`drop` 1 s), destapar (`cork`, `popw`, `vap`), campana (`jolt`) y el marcador que rueda a saltos (`steps(5)`).
+- **Cascada:** 50 ms entre tarjetas. **Registro:** la pregunta entra desde el lado hacia donde vas (240 ms, `steps(4)`).
+- **Toque:** botones con bisel bajan 3 px en 50 ms; chips 2 px; iconos de la barra bajan 2 px.
 - **Cambiar de pestaña:** instantáneo. El barrido de bloques queda para los momentos grandes.
-- **28 duraciones** y 3 curvas distintas. Con "reducir movimiento" se apaga todo.
+- **Reducir movimiento:** sin animaciones ni View Transitions; cada cosa queda en su estado final.
 
 ## 7. Choques y deudas
 | Qué | Qué pasa hoy |
