@@ -1,0 +1,99 @@
+/* =====================================================================
+   Botella elegante · Interacción (paso 2 de la revisión del 10/12/2026)
+   Formularios del registro, hojas que suben, Ajustes, Borrar, Perfil y Muelle.
+   Todo lo visual nuevo vive aquí. Para volver atrás, quita su <link> en index.html.
+   Curvas: salida fuerte (Emil Kowalski) y la de cajón de iOS para las hojas.
+   ===================================================================== */
+:root{--ease-o:cubic-bezier(.23,1,.32,1);--ease-drawer:cubic-bezier(.32,.72,0,1)}
+
+/* ---------- 1. Campo de una pregunta: una línea, nunca una caja ---------- */
+/* El foco global de premium.css pone border-radius:12px a lo enfocado. Aquí cada pieza recupera su forma. */
+.cin:focus-visible{outline:none;border-radius:0}
+.btn:focus-visible,.chip:focus-visible,.dockc:focus-visible{border-radius:999px}
+.ib:focus-visible{border-radius:50%}
+.tcard:focus-visible{border-radius:18px}
+:is(.acc,.mas>summary,.vcard,.conv,.month,.dockhero):focus-visible{border-radius:var(--r-m)}
+.cin{background:linear-gradient(var(--a),var(--a)) 0 100%/0 1.5px no-repeat;transition:border-color .25s ease,background-size .42s var(--ease-o)}
+.cin:focus{background-size:100% 1.5px}
+.cin::placeholder{color:rgba(244,239,231,.45)}
+.cin[aria-invalid]{background-image:linear-gradient(#FF8E9E,#FF8E9E)}
+.cin:-webkit-autofill{-webkit-text-fill-color:var(--fg);transition:background-color 9999s}
+
+/* Paso N de M: los puntos dicen dónde vas; el texto lo confirma */
+.cpaso{display:flex;flex-direction:column;align-items:center;gap:8px}
+.cpaso small{font-size:13px;color:var(--fg-3);font-variant-numeric:tabular-nums;letter-spacing:.01em}
+.cpaso .cdots i.on:last-of-type{width:6px;border-radius:50%;background:var(--fg-2)}
+.cpaso .cdots i.now{width:18px!important;border-radius:3px!important;background:var(--fg)!important}
+
+/* Temas: cuántos llevas, junto al botón */
+.tcount{display:flex;align-items:center;justify-content:flex-start;gap:10px;min-height:22px;font-size:14px;color:var(--fg-2);text-align:center}
+.tcount b{font-weight:500;color:var(--a)}
+.tc3{display:inline-flex;gap:5px}
+.tc3 i{width:8px;height:8px;border-radius:50%;box-shadow:inset 0 0 0 1.5px var(--line-2);transition:background .2s ease,box-shadow .2s ease,transform .3s var(--ease-o)}
+.tc3 i.on{background:var(--a);box-shadow:none;transform:scale(1.15)}
+
+/* ---------- 2. Hojas que suben ---------- */
+.sheet{max-height:calc(100dvh - 12px - env(safe-area-inset-top,0px));overflow-y:auto;overscroll-behavior:contain;
+  box-shadow:0 -1px 0 var(--line-2),0 -24px 60px -20px rgba(2,10,20,.7);animation-timing-function:var(--ease-drawer)}
+.sheet [tabindex="-1"]:focus{outline:none}
+.sheet.out{animation-duration:.2s}
+
+/* ---------- 3. Perfil: la tarjeta del mes arriba, tres accesos y el resto en "Más" ---------- */
+.scr[data-s=perfil] .top .ib svg{width:22px;height:22px}
+.acc3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.acc{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-height:132px;padding:12px 10px 14px;border-radius:var(--r-m);text-align:left;
+  background:linear-gradient(180deg,rgba(244,239,231,.085),rgba(244,239,231,.03));box-shadow:inset 0 1px 0 rgba(255,255,255,.1),inset 0 0 0 1px rgba(244,239,231,.06);
+  transition:transform .16s var(--ease-o)}
+.acc:active{transform:scale(.97)}
+.acc .vart{height:56px;width:100%;margin-bottom:8px;gap:0}
+.acc .vart .mb .vbot{height:52px}
+.acc .vart.vic{align-items:center}
+.acc .vart.vic svg{width:34px;height:34px;padding:9px;box-sizing:content-box;border-radius:50%;fill:none;stroke:var(--a);stroke-width:1.7;background:var(--a-soft)}
+.acc b{font-size:14.5px;font-weight:500;line-height:1.2;hyphens:auto;-webkit-hyphens:auto;overflow-wrap:break-word;max-width:100%}
+.acc small{font-size:13px;line-height:1.3;color:var(--fg-3)}
+.mas{border-radius:var(--r-m);background:var(--s1)}
+.mas>summary{list-style:none;display:flex;align-items:center;gap:12px;min-height:64px;padding:12px 16px;cursor:pointer;border-radius:var(--r-m)}
+.mas>summary::-webkit-details-marker{display:none}
+.mas>summary>span{flex:1;display:grid;gap:2px}
+.mas>summary b{font-weight:500;font-size:16px}
+.mas>summary small{font-size:13px;color:var(--fg-3)}
+.mas>summary>svg{width:18px;height:18px;flex:none;fill:none;stroke:var(--fg-3);stroke-width:1.8;transition:transform .22s var(--ease-o)}
+.mas[open]>summary>svg{transform:rotate(90deg)}
+.mas .masin{padding:0 16px 8px}
+.mas[open] .masin{animation:masin .26s var(--ease-o) both}
+.mas .list .item:last-child{border-bottom:0}
+@keyframes masin{from{opacity:0;transform:translateY(-6px)}}
+
+/* ---------- 4. Ajustes: pantalla, grupos y interruptores con zona de toque de fila completa ---------- */
+.scr[data-s=ajustes] .eyebrow{font-size:15px;color:var(--fg-2);margin:28px 0 2px}
+.scr[data-s=ajustes] .list{border-radius:var(--r-m)}
+.tog{min-height:64px}
+.tog .sw{width:51px;height:31px;border-radius:16px}
+.tog .sw i{top:3px;left:3px;width:25px;height:25px;transition:transform .26s var(--ease-o),background .2s ease}
+.tog[aria-checked="true"] .sw i{transform:translateX(20px)}
+.tog:active .sw i{width:29px}
+.tog[aria-checked="true"]:active .sw i{transform:translateX(16px)}
+.delrow{margin-bottom:12px}
+
+/* ---------- 5. Borrar la cuenta ---------- */
+.scr[data-s=borrar] .delart{display:flex;gap:4px;height:84px;align-items:flex-end;opacity:.7}
+.scr[data-s=borrar] .delart .vbot{height:78px;filter:saturate(.6)}
+.scr[data-s=borrar] .delart .mb:nth-child(1) .vbot{transform:rotate(-8deg)}
+.scr[data-s=borrar] .delart .mb:nth-child(3) .vbot{transform:rotate(6deg)}
+.scr[data-s=borrar] .cage{margin-top:28px;min-height:44px}
+.scr[data-s=borrar] #bye{transition:opacity .2s ease,transform .16s var(--ease-o)}
+.scr[data-s=borrar] #bye:disabled{opacity:.38}
+.scr[data-s=borrar] #bye:not(:disabled):active{transform:scale(.97)}
+
+/* ---------- 6. Muelle y precios ---------- */
+.price s{color:var(--fg-2)!important;opacity:1!important;font-size:13px!important}
+.dockc b{white-space:nowrap}
+
+@media (prefers-reduced-motion:reduce){
+  .cin,.tc3 i,.mas>summary>svg,.tog .sw i,.acc{transition:none}
+  .mas[open] .masin{animation:none}
+}
+
+/* Dentro de "Más", la lista va sin su propia caja: un solo nivel de caja (región común) */
+.mas .list{background:none!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;padding:0!important;border-radius:0!important}
+.mas .streakmini{border-bottom:1px solid var(--line)}

@@ -204,7 +204,7 @@ window.LVsrc = () => {
       const raw = c.raw; c.unread = false; const sn = (store.get('lvseen', {}) || {}); sn[id] = raw.last_at; store.set('lvseen', sn);
       const who = () => b.name || `Alguien que ama ${b.theme}`;
       return { cls: 'chat', html: `
-      <div class="top ctop2" style="--c:${b.c}"><button class="ib" data-go="charlas" aria-label="Atrás">${I.back}</button><span class="chead">${theirMark(id)}<span><b id="who">${esc(who())}</b><small>Les une ${esc(b.theme)}</small></span></span><button class="ib" id="menu" aria-label="Más opciones">${I.more}</button></div>
+      <div class="top ctop2" style="--c:${b.c}"><button class="ib" data-go="charlas" aria-label="Atrás">${I.back}</button><span class="chead">${theirMark(id)}<span><b id="who">${esc(who())}</b><small>Los une ${esc(b.theme)}</small></span></span><button class="ib" id="menu" aria-label="Más opciones">${I.more}</button></div>
       <div class="ficha" style="--c:${b.c}"><p class="fk"><i></i>${raw.i_launched ? 'Tu' : 'Su'} ${esc(b.kind.toLowerCase())}</p><p class="q">${esc(b.q || 'Solo su voz, sin texto.')}</p><div id="st"></div></div>
       <div class="thread" id="th"></div>
       <div class="dock"><button class="next" id="next"></button>${raw.closed ? '' : `<button class="rec" id="rec" aria-label="Grabar nota de voz">${I.mic}</button>`}</div>`,

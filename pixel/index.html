@@ -642,6 +642,7 @@ details.fin .card{opacity:.7}
 <link rel="stylesheet" href="agencia.css">
 <link rel="stylesheet" href="motion.css">
 <link rel="stylesheet" href="entrada.css">
+<link rel="stylesheet" href="interaccion.css">
 </head>
 <body>
 <div class="loader" id="loader" aria-label="Cargando"><div class="lw"><span class="lb" id="lb"></span><span class="lwave" id="lwv"></span><span class="k">Buscando botellas</span></div></div>
@@ -810,8 +811,15 @@ const BOT = [
 ];
 BOT.forEach((b, i) => b.wv = W(i + 1));
 const S = { sel: 'oro', filt: null, heard: store.get('heard', []), temas: store.get('temas', []), mine: store.get('mine', [
-  { cat:'amor', q:'¿Alguna vez te enamoraste de una voz antes que de una cara?', reach:214, ans:2, nuevo:true },
-  { cat:'viajar', q:'Cuéntame el viaje más improvisado que hiciste.', reach:96, ans:1, nuevo:false }]), left: store.get('left', 4) };
+  { cat:'musica', q:'¿Qué canción le dedicarías a alguien que todavía no conoces?', reach:214, opened:31, ans:2, nuevo:true },
+  { cat:'viajar', q:'Cuéntame el viaje más improvisado que hiciste.', reach:96, opened:12, ans:1, nuevo:false },
+  { cat:'cine', q:'¿Qué película viste más veces de las que admites?', reach:58, opened:9, ans:1, nuevo:false },
+  { cat:'ciudad', q:'¿Dónde ves el mejor atardecer de tu ciudad?', reach:40, opened:5, ans:0, nuevo:false }]), left: store.get('left', 4) };
+// Cifras de ejemplo: todas salen de tus botellas. Nadie responde sin haber escuchado, así que "la escucharon" nunca es menos que las respuestas.
+const oyeron = m => Math.max(m.ans || 0, m.opened || 0);
+const NUMS = () => { const t = {}; S.mine.forEach(m => { if (m.ans) t[m.cat] = (t[m.cat] || 0) + m.ans; }); const temas = Object.entries(t).sort((a, b) => b[1] - a[1]).map(([k, n]) => [CAT[k].n, n, k]);
+  return { heard: S.mine.reduce((a, m) => a + oyeron(m), 0), ans: S.mine.reduce((a, m) => a + (m.ans || 0), 0), temas }; };
+const MES = (d = 0) => { const x = new Date(); x.setDate(1); x.setMonth(x.getMonth() + d); return x.toLocaleDateString('es-PE', { month: 'long', timeZone: 'America/Lima' }).toLowerCase(); };
 const CFG = window.BOTELLA || null;
 const LIVE = !!(window.supabase && CFG && CFG.url && !/[?&]demo\b/.test(location.search));
 const sb = LIVE ? window.supabase.createClient(CFG.url, CFG.key, { auth: { persistSession: true, autoRefreshToken: true } }) : null;
@@ -977,6 +985,9 @@ const QS = [
   { k: 'correo', q: '¿Cuál es tu correo?', ph: 'tu@correo.com', h: 'Solo para entrar y avisarte cuando te respondan.', type: 'email', ac: 'email' },
   { k: 'clave', q: 'Crea una contraseña', ph: 'Mínimo 8 letras', h: 'Solo tú la sabes.', type: 'password', ac: 'new-password' }
 ];
+// Un solo contador para todo el registro (cuenta, distrito y temas): barras + "Paso N de M".
+const pasoTot = () => (LIVE && !store.get('codeok', false) ? 1 : 0) + QS.length + 2;
+const pasos = (i, n = pasoTot()) => `<span class="steps" role="img" aria-label="Paso ${i + 1} de ${n}">${Array.from({ length: n }, (_, j) => `<i class="${j <= i ? 'on' : ''}${j === i ? ' now' : ''}"></i>`).join('')}</span><span class="k mute3 paso" aria-hidden="true">${i + 1} de ${n}</span>`;
 const pendBanner = () => store.get('pend', null) ? `<div class="banner box" style="${cvars(CAT[store.get('pend').cat])}"><span class="tile">${bottle(store.get('pend').cat)}</span><span><b>Tu respuesta está guardada.</b><small>Crea tu cuenta y la enviamos.</small></span></div>` : '';
 function renderCuenta({ i = 0 } = {}) {
   S.ci = i;
@@ -985,7 +996,7 @@ function renderCuenta({ i = 0 } = {}) {
   const Q = QL[i], val = Q.type === 'password' ? (R.pass || '') : store.get('c.' + Q.k, Q.k === 'codigo' ? store.get('code', '') : ''), n = QL.length;
   const v = $('#v-cuenta'), q = s => v.querySelector(s);
   let okBox = store.get('c.normas', false);
-  v.innerHTML = `<div class="top"><button class="push sq" id="cb" aria-label="Volver">${ico('back')}</button><span class="steps" role="img" aria-label="Paso ${i + 1} de ${n}">${QL.map((_, j) => `<i class="${j <= i ? 'on' : ''}${j === i ? ' now' : ''}"></i>`).join('')}</span><span class="k mute3">${i + 1}/${n}</span></div>
+  v.innerHTML = `<div class="top"><button class="push sq" id="cb" aria-label="Volver">${ico('back')}</button>${pasos(i, n + 2)}</div>
     ${i === 0 ? pendBanner() : ''}
     <div class="ask pop" ${i === 0 && store.get('pend', null) ? 'style="margin-top:32px"' : ''}><h1 class="hx">${Q.q}</h1>
     <input class="field${Q.type === 'email' ? ' em' : ''}" id="fi" type="${Q.type}" inputmode="${Q.type === 'number' ? 'numeric' : Q.type === 'email' ? 'email' : 'text'}" autocomplete="${Q.ac}" ${Q.k === 'codigo' ? 'autocapitalize="characters" spellcheck="false"' : ''} placeholder="${Q.ph}" value="${esc(val)}" aria-label="${Q.q}">
@@ -1102,7 +1113,7 @@ function renderPrimera({ i = 0, auto } = {}) {
 /* ---------- tu voz de presentación: en vez de foto, tu voz ---------- */
 function renderPresenta({ edit, back } = {}) {
   const v = $('#v-presenta'), C = CAT.azul;
-  v.innerHTML = `${edit ? topbar('tu', 'Tu presentación') : `<div class="top"><button class="push sq" data-go="cuenta" data-p='{"i":3}' aria-label="Volver">${ico('back')}</button><span class="k mute">Tu perfil · 1 de 3</span><span class="k mute3">1/3</span></div>`}
+  v.innerHTML = `${edit ? topbar('tu', 'Tu presentación') : `<div class="top"><button class="push sq" data-go="cuenta" data-p='{"i":3}' aria-label="Volver">${ico('back')}</button>${pasos(pasoTot() - 2)}</div>`}
     <h1 class="hx">En vez de foto, tu voz.</h1>
     <p class="mute" style="margin:12px 0 0;font-size:16px">Di tu apodo y algo que te guste. Es lo primero que escucha quien quiere conocerte.</p>
     <div class="say box"><span class="k mute3">Por ejemplo</span><p>“Soy Dani y veo cine de terror con las luces prendidas.”</p></div>
@@ -1118,7 +1129,7 @@ const DIST = ['Barranco', 'Jesús María', 'Lince', 'Miraflores', 'Pueblo Libre'
 function renderSobre() {
   const v = $('#v-sobre'); let d = store.get('dist', null);
   const draw = () => {
-    v.innerHTML = `<div class="top">${uid() ? '<span style="width:48px"></span>' : `<button class="push sq" data-go="cuenta" data-p='{"i":3}' aria-label="Volver">${ico('back')}</button>`}<span class="k mute">Tu perfil · 1 de 2</span><span class="k mute3">1/2</span></div>
+    v.innerHTML = `<div class="top">${uid() ? '<span style="width:48px"></span>' : `<button class="push sq" data-go="cuenta" data-p='{"i":3}' aria-label="Volver">${ico('back')}</button>`}${pasos(pasoTot() - 2)}</div>
       <h1 class="hx">¿En qué distrito vives?</h1>
       <p class="hint3" style="font-size:15px;margin-top:16px">${ico('lock', '#4A4458')}<span><b>Nunca se muestra.</b> Solo sirve para que te lleguen voces de gente cerca.</span></p>
       <div class="tgrid" role="radiogroup" aria-label="Distrito">${DIST.map(t => `<button class="chip" role="radio" style="--c:#181425;--on:#fff" aria-checked="${d === t}" data-d="${t}">${t}</button>`).join('')}</div>
@@ -1133,7 +1144,7 @@ function renderTemas({ edit } = {}) {
   const v = $('#v-temas');
   const draw = () => {
     const sel = S.temas, n = sel.length;
-    v.innerHTML = `<div class="top"><button class="push sq" data-go="${edit ? 'tu' : 'sobre'}" aria-label="Volver">${ico('back')}</button><span class="k mute">${edit ? 'Tus temas' : 'Tu perfil · 2 de 2'}</span><span class="k mute3">${n}/3</span></div>
+    v.innerHTML = `<div class="top"><button class="push sq" data-go="${edit ? 'tu' : 'sobre'}" aria-label="Volver">${ico('back')}</button>${edit ? '<span class="k mute">Tus temas</span><span style="width:48px"></span>' : pasos(pasoTot() - 1)}</div>
       <h1 class="hx">¿Qué te mueve?</h1>
       <p class="mute" style="margin:12px 0 0;font-size:16px">Elige tres. Tus botellas llegan a gente que ama lo mismo.</p>
       <div class="tgrid" role="group" aria-label="Temas">${TEMAS.map((t, i) => { const C = CAT[tk(t)]; return `<button class="chip" style="${cvars(C)}" aria-pressed="${sel.includes(t)}" data-t="${t}"><i></i>${t}</button>`; }).join('')}</div>
@@ -1392,21 +1403,20 @@ function renderLanzada({ cat = store.get('lastcat', 'amor') } = {}) {
 
 /* ================= INVENTARIO ================= */
 function renderBotellas() {
-  const tot = S.mine.reduce((a, m) => a + (m.opened || 0), 0), ans = S.mine.reduce((a, m) => a + m.ans, 0), h = haveSp(), t0 = tk(S.temas[0] || '') || 'viajar';
+  const { heard: tot, ans } = NUMS(), h = haveSp(), t0 = tk(S.temas[0] || '') || 'viajar', esp = (h.far || 0) + (h.tide || 0) + (h.gift || 0);
   // Primero las que tienen respuesta nueva, luego las que siguen viajando y al final las que ya cumplieron.
   const ord = m => m.nuevo ? 0 : m.ans ? 2 : 1; S.mine.sort((a, b) => ord(a) - ord(b));
   // Lo primero: las botellas que tienes. Cada una lleva tu voz a gente que ama lo mismo que tú; las especiales tienen color propio.
   const MIAS = [['free', 'Normales', S.left, 'Llegan a 12 personas que aman tu tema.'], ['far', 'Llegan lejos', h.far || 0, 'Llegan a 30 personas, también de temas cercanos.'], ['tide', 'Doradas', h.tide || 0, 'Salen primero en el mar de todos.'], ['gift', 'De regalo', h.gift || 0, 'Se las mandas a alguien con quien conversas.']];
   $('#v-botellas').innerHTML = `<h1 class="h1">Mis botellas</h1>
-    <div class="box mias"><span class="k mute3">Tus botellas</span><b class="mias-t">Cada botella lleva tu voz a gente que ama lo mismo que tú.</b><small class="mute">Graba algo, lánzala y sigue llegando a más gente hasta que alguien te responde. El color es el tema. Las especiales tienen colores propios.</small>
-      <div class="mias-g">${MIAS.map(([k, t, n, d]) => `<div class="mia ${n ? '' : 'cero'}"><span class="mia-b">${bottle(t0, !n, false, k === 'free' ? null : k)}</span><span class="tx"><b>${t}</b><small>${d}</small></span><span class="num mia-n" aria-label="Tienes ${n}">×${n}</span></div>`).join('')}</div>
-      <div class="row mias-f"><span class="k mute3">${quedan(S.left)} · ${LIVE ? 'Mañana +1' : 'Mañana +5'}</span></div>
+    <div class="box mias"><b class="mias-t">Tienes ${S.left === 1 ? '1 botella' : S.left + ' botellas'} para lanzar${esp ? ` y ${esp === 1 ? '1 especial' : esp + ' especiales'}` : ''}.</b><small class="mute">Cada una lleva tu voz a gente que ama lo mismo que tú. Sigue llegando a más gente hasta que alguien te responde.</small>
+      <div class="row mias-f"><span class="k mute3">${quedan(S.left)} · Mañana +1</span></div>
       <button class="push btn blue" data-go="lanzar" style="margin-top:16px">${ico('mic', '#fff')} Lanzar una botella</button></div>
     <div class="sec"><span class="h2">Las que mandaste</span></div>
-    <div class="cards">${S.mine.length ? '' : '<div class="box empty"><b>Todavía no lanzas ninguna.</b><small>Toca Lanzar, graba lo que quieras contar y llega a gente que ama lo mismo que tú.</small></div>'}${S.mine.map((m, i) => { const C = CAT[m.cat]; return `<button class="card push" style="--c:${C.c};--on:${C.on}" data-m="${i}"><span class="tile">${bottle(m.cat, false, false, corkOf(m))}</span><span class="tx"><b>${esc(m.q)}</b><small>${m.ans ? `${m.ans === 1 ? '1 respuesta' : m.ans + ' respuestas'} · ` : ''}${(m.opened || 0) === 1 ? '1 persona la escuchó' : `${m.opened || 0} personas la escucharon`}</small><small class="k mute3" style="font-size:13px">${m.nuevo ? 'Respuesta nueva' : m.ans ? 'Ya te respondieron · dejó de viajar' : 'Viajando hasta que alguien responda'}</small></span>${m.nuevo ? '<span class="new">Nueva</span>' : ''}</button>`; }).join('')}</div>
+    <div class="cards">${S.mine.length ? '' : '<div class="box empty"><b>Todavía no lanzas ninguna.</b><small>Toca Lanzar, graba lo que quieras contar y llega a gente que ama lo mismo que tú.</small></div>'}${S.mine.map((m, i) => { const C = CAT[m.cat]; return `<button class="card push" style="--c:${C.c};--on:${C.on}" data-m="${i}"><span class="tile">${bottle(m.cat, false, false, corkOf(m))}</span><span class="tx"><b>${esc(m.q)}</b><small>${m.ans ? `${m.ans === 1 ? '1 respuesta' : m.ans + ' respuestas'} · ` : ''}${oyeron(m) === 1 ? '1 persona la escuchó' : `${oyeron(m)} personas la escucharon`}</small><small class="k mute3" style="font-size:13px">${m.nuevo ? 'Respuesta nueva' : m.ans ? 'Ya te respondieron · dejó de viajar' : 'Viajando hasta que alguien responda'}</small></span>${m.nuevo ? '<span class="new">Nueva</span>' : ''}</button>`; }).join('')}</div>
     <div class="sec"><span class="h2">En números</span></div>
     <div class="stats box"><div><span class="num" data-n="${S.mine.length}">${S.mine.length}</span><small>${S.mine.length === 1 ? 'botella lanzada' : 'botellas lanzadas'}</small></div><div><span class="num" data-n="${tot}">${tot}</span><small>${tot === 1 ? 'persona las escuchó' : 'personas las escucharon'}</small></div><div><span class="num" data-n="${ans}">${ans}</span><small>${ans === 1 ? 'respuesta' : 'respuestas'}</small></div></div>
-    <button class="push muellehero" data-go="muelle" style="margin-top:24px"><span class="mh-art" aria-hidden="true">${[null, 'far', 'tide', 'gift'].map(k => `<span>${bottle(t0, false, false, k)}</span>`).join('')}</span><span class="mh-tx"><span class="k">Muelle</span><b>Cómo conseguir más botellas</b><span class="mh-how">${[[null, 'Normales', 'Una cada día y otra por cada botella que respondes.'], ['far', 'Llegan lejos', 'Al terminar tu primer día y a los 10 días seguidos.'], ['tide', 'Doradas', 'A los 2 días seguidos y cada lunes, si esa semana respondiste a alguien.'], ['gift', 'De regalo', 'A los 5 y a los 21 días seguidos.']].map(([k, t, d]) => `<span class="mh-r"><span class="mh-b">${bottle(t0, false, false, k)}</span><span><b>${t}</b><small>${d}</small></span></span>`).join('')}</span></span><span class="push btn sm mh-go" aria-hidden="true">Ver el Muelle</span></button>`;
+    <div class="box menu" style="margin-top:24px">${menuRow(`<span style="width:16px;display:block">${bottle(t0, false, false, 'far')}</span>`, 'Muelle', 'Qué hace cada botella especial y cómo se gana', 'muelle', '', '#E9F4FF')}</div>`;
   document.querySelectorAll('[data-m]').forEach(el => el.onclick = () => {
     const m = S.mine[+el.dataset.m], C = CAT[m.cat];
     if (LIVE) return mineTap(m, +el.dataset.m);
@@ -1481,7 +1491,7 @@ function renderLlamada({ id = 'leo', demo } = {}) {
     <div class="orb"><i></i><i></i><i></i><span class="core voice" id="oc">${wave(W(7).slice(0, 12), C.c, 1, 6)}</span></div>
     <h1 class="h1">${esc(c.who)}</h1>
     <span class="num" id="ct" style="font-size:36px">0:00</span>
-    <p class="mute" style="max-width:28ch;margin:0 auto">Solo sus voces. Nadie ve una cara hasta que los dos quieran.</p>
+    <p class="mute" style="max-width:28ch;margin:0 auto">Solo sus voces. Su número de teléfono queda en privado.</p>
     <button class="push hang" id="hang" aria-label="Colgar">${ico('phone', '#fff')}</button>`;
   const t = setInterval(() => { const ct = $('#ct'); if (!ct || cur !== 'llamada') return clearInterval(t); s++; if (s % 12 === 0) ct.textContent = mmss(s / 12); $('#oc').innerHTML = wave(W(7).slice(0, 12), C.c, 1, 6, true); }, 83);
   if (LIVE && demo && c.raw && c.raw.call_voice) signed([c.raw.call_voice]).then(() => { if (cur === 'llamada') play({ url: R.urls.get(c.raw.call_voice), t: c.raw.call_secs || 20 }, () => {}); }).catch(() => {});
@@ -1538,32 +1548,30 @@ function renderTu() {
   const days = ['L', 'M', 'M', 'J', 'V', 'S', 'D'], on = [1, 1, 1, 1, 0, 0, 0], temas = S.temas.length ? S.temas : ['Música', 'Cine', 'Viajar'];
   const LS = LIVE ? liveStats() : null, mix = LIVE ? LS.mix.map(x => x || (LS.n ? 0 : 1)) : [5, 3, 2, 1, 1], pres = LIVE ? { secs: (R.me && R.me.intro_secs) || 0 } : store.get('pres', { secs: 6 }), C = CAT.azul, v = $('#v-tu');
   if (LIVE) { on.splice(0, 7, ...LS.week); }
-  v.innerHTML = `<div class="row" style="justify-content:space-between;margin-bottom:16px"><h1 class="h1">Perfil</h1><button class="push sq" data-go="invitar" aria-label="Invitar">${ico('gift')}</button></div>
+  // Perfil: arriba tu círculo y tu mes; tres accesos a la vista; lo demás, en "Más". Ajustes, arriba a la derecha, como en toda app.
+  const hasPres = (LIVE ? !!(R.me && R.me.intro_voice) : !!store.get('pres', null)), nT = LIVE ? 0 : NUMS().temas.length;
+  v.innerHTML = `<div class="row" style="justify-content:space-between;margin-bottom:16px"><h1 class="h1">Perfil</h1><button class="push sq" data-go="ajustes" aria-label="Ajustes">${ico('more')}</button></div>
     <div class="orbwrap"><canvas id="vorb" width="400" height="400" role="img" aria-label="Tu círculo de voz, único y hecho con tu voz"></canvas><div class="orbtx"><span class="k mute">Tu círculo de voz</span><b>${esc(store.get('c.nombre', 'Tú'))}</b><small>Único: lo dibuja tu voz y sus colores salen de cómo suenas.</small><span class="orbcols">${orbPalette().keys.map(k => `<i style="background:${CAT[k].c}"></i>`).join('')}<em>${orbPalette().name}</em></span></div></div>
-    <div class="box pres" style="${cvars(C)}"><span class="k mute">Tu voz de presentación</span>
-      <p class="from" style="margin:4px 0 12px">Es lo primero que escucha quien quiere conocerte. En vez de foto.</p>
-      ${LIVE && !(R.me && R.me.intro_voice) ? '<p class="from" style="margin:0">Todavía no la grabas. Con 10 segundos basta.</p>' : voiceRow(LIVE ? R.urls.get(R.me.intro_voice) || '' : (S.presUrl || localStorage.getItem('bp.presurl') || 'answer-1'), C, mmss(pres.secs), 0, 33)}
-      <button class="push btn" data-go="presenta" data-p='{"edit":1}' style="margin-top:12px;height:48px;font-size:15px">${ico('mic', INK, '#fff')} ${LIVE ? (R.me && R.me.intro_voice ? 'Grabar otra vez' : 'Grabar mi presentación') : (store.get('pres', null) ? 'Grabar otra vez' : 'Grabar mi presentación')}</button></div>
-    <button class="push muellehero" data-go="muelle" style="margin-top:24px"><span class="mh-art" aria-hidden="true">${[null, 'far', 'tide', 'gift'].map(k => `<span>${bottle('viajar', false, false, k)}</span>`).join('')}</span><span class="mh-tx"><span class="k">Muelle</span><b>Tus botellas especiales</b><small>Te quedan ${S.left} para lanzar. Aquí ves tus botellas que llegan lejos, doradas y de regalo, y cómo ganar más.</small></span><span class="push btn sm mh-go" aria-hidden="true">Ver el Muelle</span></button>
-    <button class="push mcard" data-go="mes"><span class="k">Tu ${LIVE ? LS.month : 'noviembre'} en Botella</span><b>${LIVE ? (LS.heard ? `${LS.heard} ${LS.heard === 1 ? 'persona escuchó' : 'personas escucharon'} tu voz este mes` : 'Este mes empieza tu voz: lanza una botella') : '36 personas escucharon tu voz este mes'}</b><span class="cbars">${KEYS.map((k, i) => `<i style="--c:${CAT[k].c};flex:${mix[i]}"></i>`).join('')}</span></button>
-    <div class="sec"><span class="h2">Tus temas</span><button class="k" data-go="temas" data-p='{"edit":1}' style="height:44px;color:var(--sea)">Cambiar</button></div>
-    <div class="tchips">${temas.map(t => `<span class="chip">${esc(t)}</span>`).join('')}</div>
-    <div class="sec"><span class="h2">Tu voz en Botella</span></div>
-    <div class="box menu">
-      ${menuRow(ico('map', INK), 'Mapa de tu voz', LIVE ? 'Con qué temas conectó tu voz' : 'Conectó con 4 temas', 'mapa')}
-      ${LIVE ? '' : menuRow(`<span style="width:16px;display:block">${bottle('cine')}</span>`, 'Botella para dos', 'Tu voz y la de un amigo en una sola', 'dos')}
+    <button class="push mcard" style="margin-top:16px" data-go="mes"><span class="k">Tu ${LIVE ? LS.month : MES()} en Botella</span><b>${LIVE ? (LS.heard ? `${LS.heard} ${LS.heard === 1 ? 'persona escuchó' : 'personas escucharon'} tu voz este mes` : 'Este mes empieza tu voz: lanza una botella') : `${NUMS().heard} personas escucharon tu voz este mes`}</b><span class="cbars">${KEYS.map((k, i) => `<i style="--c:${CAT[k].c};flex:${mix[i]}"></i>`).join('')}</span></button>
+    <div class="pacc3">
+      <button class="push box pacc" data-go="muelle"><span class="pa-art" aria-hidden="true">${['far', 'tide', 'gift'].map(k => `<span>${bottle('viajar', false, false, k)}</span>`).join('')}</span><b>Muelle</b><small>Botellas especiales</small></button>
+      <button class="push box pacc" data-go="presenta" data-p='{"edit":1}'><span class="pa-art" aria-hidden="true"><span class="pa-ic">${ico('mic', '#fff')}</span></span><b>Tu presentación</b><small>${hasPres ? 'Escúchala o grábala otra vez' : 'Tu voz, en vez de foto'}</small></button>
+      <button class="push box pacc" data-go="mapa"><span class="pa-art" aria-hidden="true"><span class="pa-ic map">${ico('map', INK)}</span></span><b>Mapa de tu voz</b><small>${LIVE ? 'Con qué temas conectó' : `Conectó con ${nT === 1 ? '1 tema' : nT + ' temas'}`}</small></button>
+    </div>
+    <details class="pmas box"${store.get('masOpen', false) ? ' open' : ''}><summary><span class="tx"><b>Más</b><small>Tus temas, racha, amigos, doradas e invitar</small></span>${ico('chev', INK)}</summary>
+      <div class="menu">
+      ${menuRow(ico('heart', INK), 'Tus temas', esc(temas.join(', ')), 'temas', '{"edit":1}')}
+      ${menuRow(ico('star', INK), 'Racha', LIVE ? (LS.streak ? `${LS.streak} ${LS.streak === 1 ? 'día seguido' : 'días seguidos'} grabando` : 'Graba hoy y empieza') : '4 días seguidos grabando', 'racha')}
       ${menuRow(ico('voz', INK), '¿Qué piensan de ti?', LIVE ? 'Tus amigos te responden con su voz' : '3 amigos te respondieron', 'lecturas')}
-      ${menuRow(ico('people', INK), 'Salidas en grupo', LIVE ? 'Planes en lugares públicos' : '3 planes en Lima esta semana', 'salidas')}</div>
-    <div class="sec"><span class="h2">Más botellas</span></div>
-    <div class="box menu">
+      ${LIVE ? '' : menuRow(`<span style="width:16px;display:block">${bottle('cine')}</span>`, 'Botella para dos', 'Tu voz y la de un amigo en una sola', 'dos')}
+      ${menuRow(ico('people', INK), 'Salidas en grupo', LIVE ? 'Planes en lugares públicos' : '3 planes esta semana', 'salidas')}
       ${menuRow(`<span style="width:16px;display:block">${bottle('dorada')}</span>`, 'Botellas doradas', 'Salen primero en tu mar. Las abre cualquiera', 'mar', '', '#FFF1C2')}
       ${menuRow(ico('gift', INK), 'Invitar a un amigo', 'Mándale tu enlace para que entre', 'invitar')}
-      ${menuRow(ico('star', INK), 'Racha', LIVE ? (LS.streak ? `${LS.streak} ${LS.streak === 1 ? 'día seguido' : 'días seguidos'} grabando` : 'Graba hoy y empieza') : '4 días seguidos grabando', 'racha')}</div>
+      ${menuRow(ico('flag', INK), 'Normas y privacidad', 'Pocas reglas, para que todos hablen', 'normas')}</div>
+    </details>
     <div class="sec"><span class="h2">Lo que nadie ve</span></div>
-    <div class="box priv"><div>${ico('lock', INK)}<span>Tu nombre aparece solo cuando los dos deciden compartirlo.</span></div><div>${ico('lock', INK)}<span>Tu distrito nunca se muestra. A la gente la une un tema en común.</span></div><div>${ico('check', INK)}<span>Tu voz llega tal como la grabas. Nunca se modifica.</span></div></div>
-    <div class="box menu" style="margin-top:24px">
-      ${menuRow(ico('flag', INK), 'Normas y privacidad', 'Pocas reglas, para que todos hablen', 'normas')}
-      ${menuRow(ico('more', INK), 'Ajustes', 'Avisos, sonido y tu cuenta', 'ajustes')}</div>`;
+    <div class="box priv"><div>${ico('lock', INK)}<span>Tu nombre aparece solo cuando los dos deciden compartirlo.</span></div><div>${ico('lock', INK)}<span>Tu distrito nunca se muestra. A la gente la une un tema en común.</span></div><div>${ico('check', INK)}<span>Tu voz llega tal como la grabas. Nunca se modifica.</span></div></div>`;
+  { const d = v.querySelector('.pmas'); d.addEventListener('toggle', () => store.set('masOpen', d.open)); }
   bindVoices(v);
   startOrb(v.querySelector('#vorb'));
 }
@@ -1581,13 +1589,9 @@ function renderMuelle(p = {}) {
     ? `<div class="vlist">${INV.map(([k, t, n, d]) => `<div class="box stk ${n ? '' : 'zero'}" style="${cvars(CAT.vidrio)}"><span class="sbot">${bottle('viajar', !n, false, k === 'free' ? undefined : k)}</span><span class="tx"><b>${t}</b><small>${d}</small></span><span class="ir"><span class="num" aria-label="Tienes ${n}">×${n}</span>${n ? use(k) : `<button class="link sm" data-mt="mas">Cómo conseguir</button>`}</span></div>`).join('')}</div>
       <div class="box menu earn" style="margin-top:16px"><button class="mrow" data-go="dos"><span class="eb">${bottle('cine')}</span><span class="tx"><b>Botella para dos</b><small>Tu voz y la de un amigo. Usa una normal</small></span>${ico('chev', INK)}</button></div>
       <p class="k mute3" style="text-align:center;margin:16px 0 0">Toda botella sigue llegando a más gente hasta que alguien responde.</p>`
-    : `<div class="sec" style="margin-top:4px"><span class="h2">Tienda</span></div>
-      <div class="vlist">${[['free', 'Normal', 'Empieza con 12 personas que aman tu tema.'], ...SPECIAL.map(([k, c, t, d]) => [k, t, d])].map(([k, t, d]) => `<div class="box shopc"><span class="sbot">${bottle('viajar', false, false, k === 'free' ? undefined : k)}</span><span class="tx"><b>${t}</b><small>${d}</small>${precio(k)}</span></div>`).join('')}</div>
-      <p class="from" style="margin:12px 2px 0">Mientras probamos Botella, nadie paga.</p>
-      <div class="sec"><span class="h2">Gratis, con tu voz</span></div>
-      <div class="box menu earn">
-        <div class="mrow"><span class="eb">${ico('mic', INK, '#fff')}</span><span class="tx"><b>Normales</b><small>Te llega una cada día y ganas otra cada vez que respondes una botella.</small></span></div>
-        ${SPECIAL.map(([k, c, t]) => `<div class="mrow"><span class="eb">${bottle('viajar', false, false, k)}</span><span class="tx"><b>${t}</b><small>${GANA[k]}</small></span></div>`).join('')}
+    : `<p class="gratis box"><b>Todas son gratis.</b> Mientras probamos Botella, nadie paga: se ganan usando tu voz.</p>
+      <div class="vlist">${[['free', 'Normal', 'Empieza con 12 personas que aman tu tema.', 'Te llega una cada día y ganas otra cada vez que respondes una botella.'], ...SPECIAL.map(([k, c, t, d]) => [k, t, d, GANA[k]])].map(([k, t, d, g]) => `<div class="box shopc"><span class="sbot">${bottle('viajar', false, false, k === 'free' ? undefined : k)}</span><span class="tx"><b>${t}</b><small>${d}</small><small class="gana">${ico('star', INK)}${g}</small>${precio(k)}</span></div>`).join('')}</div>
+      <div class="box menu earn" style="margin-top:16px">
         <button class="mrow" data-go="racha"><span class="eb">${ico('star', INK)}</span><span class="tx"><b>Tus días seguidos</b><small>Mira cuánto te falta para el próximo regalo</small></span>${ico('chev', INK)}</button></div>`);
   v.querySelectorAll('[data-mt]').forEach(b => b.onclick = () => { renderMuelle({ tab: b.dataset.mt }); scrollTo(0, 0); });
 }
@@ -1598,26 +1602,26 @@ function renderRacha() {
     <div class="row" style="align-items:flex-end;gap:16px"><span class="num" style="font-size:112px;line-height:.8;color:var(--sea)">${n}</span><h1 class="h1" style="padding-bottom:4px">${n === 1 ? 'día seguido' : 'días seguidos'} grabando tu voz.</h1></div>
     <p class="mute" style="margin:16px 0 0">Cuenta cada día en que grabas algo: una botella, una respuesta o la pregunta de hoy.</p>
     <div class="box" style="padding:16px;margin-top:24px"><div class="week" style="margin:0">${days.map((d, i) => `<span class="${on[i] ? 'on' : ''}"><i></i>${d}</span>`).join('')}</div></div>
-    ${LIVE && LS.today ? `<div class="box today2"><span class="tile" style="width:44px;height:44px;background:#E6F3FF">${ico('check', INK)}</span><span class="tx" style="flex:1"><b>Hoy ya grabaste.</b><small>Vuelve mañana y tu racha sigue creciendo.</small></span></div>` : `<div class="box today2"><span class="tile" style="width:44px;height:44px;background:#E6F3FF">${ico('mic', INK, '#E6F3FF')}</span><span class="tx" style="flex:1"><b>Hoy todavía no grabas.</b><small>Si el día termina sin grabar, empiezas desde 0.</small></span><button class="push btn blue sm" data-go="lanzar">Grabar</button></div>`}
+    ${LIVE && LS.today ? `<div class="box today2"><span class="tile" style="width:44px;height:44px;background:#E6F3FF">${ico('check', INK)}</span><span class="tx" style="flex:1"><b>Hoy ya grabaste.</b><small>Vuelve mañana y tu racha sigue creciendo.</small></span></div>` : `<div class="box today2"><span class="tile" style="width:44px;height:44px;background:#E6F3FF">${ico('mic', INK, '#E6F3FF')}</span><span class="tx" style="flex:1"><b>Hoy todavía no grabas.</b><small>Graba algo hoy y sumas un día más.</small></span><button class="push btn blue sm" data-go="lanzar">Grabar</button></div>`}
     <div class="box nextg" style="${cvars(CAT[nx[2]])}"><span class="k mute3">Con ${nx[0]} días seguidos te regalamos</span><b>${nx[1]}</b><div class="life" style="max-width:none;padding:0;height:20px">${life((n - prev) / (nx[0] - prev), 16)}</div><span class="k mute3">${nx[0] > n ? `${nx[0] - n === 1 ? 'Falta 1 día' : `Faltan ${nx[0] - n} días`}` : 'Ya tienes todos los regalos'}</span></div>
     <div class="sec"><span class="h2">Regalos por días seguidos</span></div>
     <div class="grid2">${UL.map(([d, t, k, ck]) => `<div class="box spc ${d <= n ? '' : 'lock'}" style="${cvars(CAT[k])}"><span class="sbot">${bottle(k, d > n, false, ck)}</span><b>${t}</b><small>${d <= n ? 'Ya es tuyo' : `A los ${d} días`}</small></div>`).join('')}</div>`;
 }
-const MAPA = [['Cine', 5, 'cine'], ['Música', 3, 'musica'], ['Libros', 2, 'libros'], ['La ciudad', 1, 'ciudad']];
 function renderMapa() {
   if (LIVE) return renderMapaLive();
+  const MAPA = NUMS().temas, mx = Math.max(1, ...MAPA.map(p => p[1]));
   const tot = MAPA.reduce((a, p) => a + p[1], 0);
-  const pts = MAPA.map(([t, n, k], i) => { const a = -Math.PI / 2 + i * (Math.PI * 2 / MAPA.length) + .5, r = 22 - n * 1.6; return { t, n, k, x: Math.round(32 + Math.cos(a) * r * 1.2), y: Math.round(24 + Math.sin(a) * r * .8) }; });
+  const pts = MAPA.map(([t, n, k], i) => { const a = -Math.PI / 2 + i * (Math.PI * 2 / MAPA.length) + .5, r = 22 - (n / mx) * 8; return { t, n, k, x: Math.round(32 + Math.cos(a) * r * 1.2), y: Math.round(24 + Math.sin(a) * r * .8) }; });
   let s = '';
   pts.forEach(p => { const steps = 14; for (let j = 2; j < steps - 1; j++) { if (j % 2) continue; const x = Math.round(32 + (p.x - 32) * j / steps), y = Math.round(24 + (p.y - 24) * j / steps); s += `<rect x="${x}" y="${y}" width="1" height="1" fill="${CAT[p.k].c}"/>`; } });
   pts.forEach(p => { const z = 2 + p.n; s += `<rect x="${p.x - z / 2 - 1}" y="${p.y - z / 2 - 1}" width="${z + 2}" height="${z + 2}" fill="${INK}"/><rect x="${p.x - z / 2}" y="${p.y - z / 2}" width="${z}" height="${z}" fill="${CAT[p.k].c}"/><rect x="${p.x - z / 2}" y="${p.y - z / 2}" width="1" height="1" fill="${CAT[p.k].h}"/>`; });
   s += `<rect x="29" y="21" width="6" height="6" fill="${INK}"/><rect x="30" y="22" width="4" height="4" fill="#fff"/>`;
   $('#v-mapa').innerHTML = `${topbar('tu', 'Mapa de tu voz')}
-    <h1 class="h1">Tu voz conectó con ${MAPA.length} temas.</h1>
-    <p class="mute" style="margin:8px 0 0">${tot} personas te respondieron. Más cerca de ti, el tema que más te escuchó.</p>
+    <h1 class="h1">Tu voz conectó con ${MAPA.length === 1 ? '1 tema' : MAPA.length + ' temas'}.</h1>
+    <p class="mute" style="margin:8px 0 0">${tot === 1 ? '1 persona te respondió' : tot + ' personas te respondieron'}. Más cerca de ti, el tema que más te respondió.</p>
     <div class="box mapbox"><svg class="px" viewBox="0 0 64 48" aria-label="Temas con los que conectó tu voz" role="img">${s}</svg>
       ${pts.map(p => `<span class="ml" style="left:${p.x / 64 * 100}%;top:${(p.y + 3 + p.n / 2) / 48 * 100}%">${p.t}</span>`).join('')}<span class="ml you" style="left:50%;top:${30 / 48 * 100}%">Tu voz</span></div>
-    <div class="box menu">${MAPA.map(([t, n, k]) => `<div class="mrow"><i class="dot" style="background:${CAT[k].c}"></i><span class="tx"><b>${t}</b></span><span class="life" style="max-width:96px;height:16px;padding:0;--c:${CAT[k].c};--k:${CAT[k].k}">${life(n / 5, 5)}</span><span class="num" style="font-size:22px;width:28px;text-align:right">${n}</span></div>`).join('')}</div>`;
+    <div class="box menu">${MAPA.map(([t, n, k]) => `<div class="mrow"><i class="dot" style="background:${CAT[k].c}"></i><span class="tx"><b>${t}</b></span><span class="life" style="max-width:96px;height:16px;padding:0;--c:${CAT[k].c};--k:${CAT[k].k}">${life(n / mx, 5)}</span><span class="num" style="font-size:22px;width:28px;text-align:right">${n}</span></div>`).join('')}</div>`;
 }
 function renderDos({ st = store.get('duo', 0) } = {}) {
   const v = $('#v-dos'), C = CAT.morada, F = CAT.azul; v.setAttribute('style', cvars(C));
@@ -1639,7 +1643,7 @@ function renderDos({ st = store.get('duo', 0) } = {}) {
   if (q('#ln')) q('#ln').onclick = () => { store.set('duo', 0); const k = tk(store.get('lasttema', '')) || 'cine'; store.set('lastcat', k); launch(k); };
   if (q('#del')) q('#del').onclick = () => { store.set('duo', 0); renderDos({ st: 0 }); };
 }
-const LQ = ['¿Qué fue lo primero que pensaste de mí?', '¿En qué canción me ves?', '¿Qué crees que no me animo a hacer?', '¿A qué lugar de Lima me llevarías?', '¿Cómo me describirías en tres palabras?'];
+const LQ = ['¿Qué fue lo primero que pensaste de mí?', '¿En qué canción me ves?', '¿Qué crees que no me animo a hacer?', '¿A qué lugar de tu ciudad me llevarías?', '¿Cómo me describirías en tres palabras?'];
 const LEC = [{ q: LQ[0], ans: [['answer-1', 'Andrea', 'amor', 71], ['answer-2', 'Pato', 'viajar', 72], ['answer-3', 'Lu', 'filo', 73]] }];
 function renderLecturas() {
   if (LIVE) return renderLecturasLive();
@@ -1724,10 +1728,10 @@ function renderMes() {
   const v = $('#v-mes'); let i = 0;
   const LS = LIVE ? liveStats() : null, mix = LIVE ? KEYS.map((k, j) => [k, LS.mix[j]]).sort((a, b) => b[1] - a[1]) : [['amor', 12], ['viajar', 8], ['ciudad', 5], ['filo', 3], ['cine', 2]];
   const sl = LIVE ? liveMes(LS, mix) : [
-    `<span class="k mute">Tu noviembre en Botella</span><span class="num" style="color:var(--sea)">36</span><h1 class="hx">personas escucharon tu voz.</h1><p class="mute" style="font-size:16px;margin:0">Ninguna vio tu cara. Les bastó lo que dijiste.</p>`,
+    `<span class="k mute">Tu ${MES()} en Botella</span><span class="num" style="color:var(--sea)">${NUMS().heard}</span><h1 class="hx">personas escucharon tu voz.</h1><p class="mute" style="font-size:16px;margin:0">Les bastó escuchar lo que dijiste.</p>`,
     `<span class="k mute">Tus temas</span><h1 class="hx">De lo que más hablaste fue de amor.</h1><div class="hbars">${mix.map(([k, n]) => `<div><span>${CAT[k].n}</span><span class="life box" style="--c:${CAT[k].c};--k:${CAT[k].k}">${life(n / 12, 12)}</span><span class="num" style="font-size:24px">${n}</span></div>`).join('')}</div>`,
-    `<span class="k mute">Tu mejor momento</span><span class="num" style="color:#E03B3B">4</span><h1 class="hx">personas te respondieron con su voz.</h1><p class="mute" style="font-size:16px;margin:0">Una de ellas ya sabe tu nombre.</p>`,
-    `<span class="k mute">Para diciembre</span><h1 class="hx">Lanza una botella de un color que nunca usaste.</h1><div class="count3">${bottle('cine')}${bottle('filo')}</div><button class="push btn blue" data-go="lanzar" style="margin-top:16px;position:relative;z-index:3">Lanzar una botella</button>`
+    `<span class="k mute">Tu mejor momento</span><span class="num" style="color:#E03B3B">${NUMS().ans}</span><h1 class="hx">personas te respondieron con su voz.</h1><p class="mute" style="font-size:16px;margin:0">Una de ellas ya sabe tu nombre.</p>`,
+    `<span class="k mute">Para ${MES(1)}</span><h1 class="hx">Lanza una botella de un color que nunca usaste.</h1><div class="count3">${bottle('cine')}${bottle('filo')}</div><button class="push btn blue" data-go="lanzar" style="margin-top:16px;position:relative;z-index:3">Lanzar una botella</button>`
   ];
   const draw = () => {
     v.innerHTML = `<div class="top"><span class="bars" style="flex:1;margin:0 16px 0 0">${sl.map((_, j) => `<i class="${j <= i ? 'on' : ''}"></i>`).join('')}</span><button class="push sq" data-go="tu" aria-label="Cerrar">${ico('x')}</button></div>
@@ -1756,14 +1760,14 @@ function renderHoy() {
   if (done && !LIVE) bindVoices(v); else if (!done) recorder(v.querySelector('#hz'), { C, max: 60, seed: 44, cta: 'Enviar', onSend: async (secs, url, blob, w) => { if (LIVE) { try { const path = await upload(blob, 'ciudad'); await rpc('tide_answer', { p_voice: path, p_secs: Math.max(1, secs), p_peaks: peaksOf(w) }); await Promise.all([loadHome(), loadMarea()]); } catch (e) { toast(errMsg(e), '#D63434'); return; } } store.set('hoy', true); toast('Respuesta enviada. Tu voz ya está en el mar.', C.c); go('hoy'); } });
   if (LIVE && done) bindTide(v);
 }
-function renderRespondio({ cat = 'amor', i = 0 } = {}) {
+function renderRespondio({ cat, i = 0 } = {}) {
+  const m = S.mine[i] || S.mine[0] || { q: '' }; cat = CAT[cat] ? cat : CAT[m.cat] ? m.cat : 'musica';
   const C = CAT[cat], v = $('#v-respondio'); v.setAttribute('style', cvars(C));
-  const m = S.mine[i] || S.mine[0] || { q: '' };
   v.innerHTML = `<div class="sp"></div>
     <div class="orb big"><i></i><i></i><i></i><span class="ob">${bottle(cat, false, true)}</span></div>
     <span class="badge" style="align-self:center">${C.n}</span>
     <h1 class="hx" style="text-align:center;margin-top:16px">¡Te respondieron!</h1>
-    <p class="mute" style="text-align:center;margin:12px auto 0;max-width:30ch;font-size:16px">${esc(LIVE ? ((CONV.find(c => c.id === m.convo) || {}).who || 'Alguien') : 'Alguien que ama la música')} le contestó a tu voz:<br>${qq(m.q)}</p>
+    <p class="mute" style="text-align:center;margin:12px auto 0;max-width:30ch;font-size:16px">${esc(LIVE ? ((CONV.find(c => c.id === m.convo) || {}).who || 'Alguien') : `Alguien que ama ${AMA[cat] || C.n.toLowerCase()}`)} respondió tu botella:<br>${qq(m.q)}</p>
     <div class="sp"></div>
     <button class="push btn c" data-go="chat" data-p='{"id":"${LIVE && m.convo ? m.convo : 'leo'}"}'>${ico('play', C.on)} Escuchar su respuesta</button>
     <button class="link" data-go="botellas">Después</button>`;
@@ -1912,13 +1916,13 @@ function renderMic() {
 }
 
 /* ================= AJUSTES ================= */
-const sw = (k, t, d, def = true) => `<div class="mrow"><span class="tx"><b>${t}</b>${d ? `<small>${d}</small>` : ''}</span><button class="sw" role="switch" aria-checked="${store.get(k, def)}" data-sw="${k}" aria-label="${t}"><i></i></button></div>`;
+const sw = (k, t, d, def = true) => `<button class="mrow swrow" role="switch" aria-checked="${store.get(k, def)}" data-sw="${k}"><span class="tx"><b>${t}</b>${d ? `<small>${d}</small>` : ''}</span><span class="sw" aria-hidden="true"><i></i></span></button>`;
 function renderAjustes() {
   const v = $('#v-ajustes');
   v.innerHTML = `${topbar('tu', '')}
     <h1 class="h1">Ajustes</h1>
     <div class="sec"><span class="h2">Avisos</span></div>
-    <div class="box menu">${sw('n.resp', 'Cuando te responden', 'Una botella o una nota de voz')}${sw('n.hoy', 'Pregunta de hoy', 'Una vez al día, a las 8 de la mañana')}${sw('n.racha', 'Recordatorio de racha', 'Si el día se acaba sin grabar', false)}${sw('n.mail', 'También por correo', 'Solo lo importante', false)}</div>
+    <div class="box menu">${sw('n.resp', 'Cuando te responden', 'Una botella o una nota de voz')}${sw('n.hoy', 'Pregunta de hoy', 'Una vez al día, a las 8 de la mañana')}${sw('n.racha', 'Recordatorio de racha', 'Por la tarde, si ese día todavía no grabas', false)}${sw('n.mail', 'También por correo', 'Solo lo importante', false)}</div>
     <div class="sec"><span class="h2">Sonido</span></div>
     <div class="box menu">${sw('snd', 'Sonidos de consola', 'Un pequeño “pop” al tocar, lanzar y destapar')}${sw('vib', 'Vibración', 'Al lanzar, enviar y destapar')}</div>
     <div class="sec"><span class="h2">Tu cuenta</span></div>
@@ -2421,7 +2425,7 @@ function liveStats() {
 function liveMes(L, mix) {
   const top = mix[0] && mix[0][1] ? CAT[mix[0][0]] : null, mx = Math.max(1, ...mix.map(x => x[1]));
   return [
-    `<span class="k mute">Tu ${L.month} en Botella</span><span class="num" style="color:var(--sea)">${L.heard}</span><h1 class="hx">${L.heard === 1 ? 'persona escuchó' : 'personas escucharon'} tu voz.</h1><p class="mute" style="font-size:16px;margin:0">${L.heard ? 'Ninguna vio tu cara. Les bastó lo que dijiste.' : 'Lanza una botella y empieza a contar.'}</p>`,
+    `<span class="k mute">Tu ${L.month} en Botella</span><span class="num" style="color:var(--sea)">${L.heard}</span><h1 class="hx">${L.heard === 1 ? 'persona escuchó' : 'personas escucharon'} tu voz.</h1><p class="mute" style="font-size:16px;margin:0">${L.heard ? 'Les bastó escuchar lo que dijiste.' : 'Lanza una botella y empieza a contar.'}</p>`,
     `<span class="k mute">Tus temas</span><h1 class="hx">${top ? `De lo que más hablaste: ${top.g.toLowerCase()}.` : 'Todavía no lanzas botellas este mes.'}</h1><div class="hbars">${mix.map(([k, n]) => `<div><span>${CAT[k].n}</span><span class="life box" style="--c:${CAT[k].c};--k:${CAT[k].k}">${life(n / mx, 12)}</span><span class="num" style="font-size:24px">${n}</span></div>`).join('')}</div>`,
     `<span class="k mute">Tu mejor momento</span><span class="num" style="color:#E03B3B">${L.ans}</span><h1 class="hx">${L.ans === 1 ? 'persona te respondió' : 'personas te respondieron'} con su voz.</h1><p class="mute" style="font-size:16px;margin:0">${L.ans ? 'Cada una empezó una conversación.' : 'La próxima puede ser la tuya.'}</p>`,
     `<span class="k mute">Para el próximo mes</span><h1 class="hx">Lanza una botella de un color que nunca usaste.</h1><div class="count3">${bottle('cine')}${bottle('filo')}</div><button class="push btn blue" data-go="lanzar" style="margin-top:16px;position:relative;z-index:3">Lanzar una botella</button>`
@@ -2459,7 +2463,7 @@ function renderLlamadaLive(id) {
     <div class="orb"><i></i><i></i><i></i><span class="core voice" id="oc">${wave(W(7).slice(0, 12), C.c, 1, 6)}</span></div>
     <h1 class="h1">${esc(c.name)}</h1>
     <span class="num" id="ct" style="font-size:36px">${lab()}</span>
-    <p class="mute" style="max-width:28ch;margin:0 auto">Solo sus voces. Nadie ve una cara hasta que los dos quieran.</p>
+    <p class="mute" style="max-width:28ch;margin:0 auto">Solo sus voces. Su número de teléfono queda en privado.</p>
     <button class="push hang" id="hang" aria-label="Colgar">${ico('phone', '#fff')}</button>`;
   const t = setInterval(() => { const ct = $('#ct'); if (!ct || cur !== 'llamada' || !CALL) return clearInterval(t); ct.textContent = lab(); if (CALL.state === 'live') $('#oc').innerHTML = wave(W(7).slice(0, 12), C.c, 1, 6, true); }, 250);
   $('#hang').onclick = () => { clearInterval(t); callEnd(CALL && CALL.state === 'live' ? 'La llamada terminó.' : ''); };
