@@ -37,6 +37,10 @@ svg.px,.px svg{shape-rendering:crispEdges;image-rendering:pixelated;image-render
 .view.full.on{display:flex;flex-direction:column;min-height:calc(100vh - var(--safe-t) - var(--safe-b) - 40px)}
 @supports (height:100svh){.view.full.on{min-height:calc(100svh - var(--safe-t) - var(--safe-b) - 40px)}}
 #v-bienvenida .sp{flex:0 0 24px}
+.wtop{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.link.toplink{margin:0;flex:none;padding:0 4px}
+/* pantallas bajas (iPhone SE): la isla manda; el título y el texto se ajustan para que quepa grande */
+@media (max-height:700px){#v-bienvenida .hx{font-size:30px}#v-bienvenida .wlong{display:none}#v-bienvenida .wsub{margin:8px 0 16px!important;font-size:15px!important}#v-bienvenida .sp{flex-basis:8px}#v-bienvenida .link{margin-top:4px}}
 
 /* ---------- bloques: borde grueso, bisel interno de pantalla CRT y sombra sólida ---------- */
 .box{background:var(--paper);border:3px solid var(--ink);box-shadow:inset 2px 2px 0 #fff,inset -2px -2px 0 #E6DAC0,4px 4px 0 var(--ink)}
@@ -635,6 +639,7 @@ details.fin summary{list-style:none;cursor:pointer;justify-content:center}
 details.fin summary::-webkit-details-marker{display:none}
 details.fin .card{opacity:.7}
 </style>
+<link rel="stylesheet" href="agencia.css">
 </head>
 <body>
 <div class="loader" id="loader" aria-label="Cargando"><div class="lw"><span class="lb" id="lb"></span><span class="lwave" id="lwv"></span><span class="k">Buscando botellas</span></div></div>
@@ -794,12 +799,12 @@ const ico = (n, col = 'currentColor', x = '#fff') => sprite(IC[n], { o: col, y: 
 const W = n => { let s = n * 9301 + 49297; return Array.from({ length: 30 }, (_, i) => { s = (s * 9301 + 49297) % 233280; const v = s / 233280; return .25 + .75 * Math.abs(Math.sin(i * .45 + n)) * (.55 + .45 * v); }); };
 // x, y en unidades de la isla (112 × 84)
 const BOT = [
-  { id:'oro',   cat:'musica',   q:'Mañana renuncio a mi trabajo para estudiar música. Díganme algo bonito.', who:'Alguien que ama la música', ago:'hace 8 min', v:'ivan-say', t:14, x:56, y:44, w:28, gold:1 },
+  { id:'oro',   cat:'musica',   q:'Mañana renuncio a mi trabajo para estudiar música. Díganme algo bonito.', who:'Alguien que ama la música', ago:'hace 8 min', v:'px-oro', t:14, x:56, y:44, w:28, gold:1 },
   { id:'leo',   cat:'cine',    q:'Me mudé a Lima hace tres meses y todavía no tengo con quién ir al cine.', who:'Alguien que ama el cine', ago:'hace 12 min', v:'leo-say', t:13, x:28, y:36, w:36 },
-  { id:'belen', cat:'libros',     q:'El día que me perdí en el Centro y terminó siendo lo mejor de mi semana.', who:'Alguien que ama los libros', ago:'hace 40 min', v:'belen-say', t:17, x:44, y:23, w:28 },
-  { id:'ivan',  cat:'musica',     q:'¿Qué canción te devuelve a tus 15 años? La mía todavía me da vergüenza.', who:'Alguien que ama la música', ago:'hace 1 h', v:'ivan-say', t:14, x:73, y:25, w:24, sea:1, d:3.4, dl:-1.2, a:'5px' },
-  { id:'caro',  cat:'viajar', q:'¿Cuál es el mejor atardecer que has visto? El mío fue en una combi, sin batería.', who:'Alguien que ama viajar', ago:'hace 2 h', v:'caro-say', t:13, x:88, y:37, w:24, sea:1, d:2.8, dl:-.4, a:'7px' },
-  { id:'noche', cat:'cine',   q:'Hay una ventana frente a mi cuarto que se prende todas las noches a las 3 de la mañana.', who:'Alguien que ama el cine', ago:'hace 3 h', v:'majo-say', t:14, x:63, y:48, w:28, sea:1, d:3.8, dl:-2.3, a:'6px' }
+  { id:'belen', cat:'libros',     q:'El día que me perdí en el Centro y terminó siendo lo mejor de mi semana.', who:'Alguien que ama los libros', ago:'hace 40 min', v:'px-belen', t:14, x:44, y:23, w:28 },
+  { id:'ivan',  cat:'musica',     q:'¿Qué canción te devuelve a tus 15 años? La mía todavía me da vergüenza.', who:'Alguien que ama la música', ago:'hace 1 h', v:'px-ivan', t:13, x:73, y:25, w:24, sea:1, d:3.4, dl:-1.2, a:'5px' },
+  { id:'caro',  cat:'viajar', q:'¿Cuál es el mejor atardecer que has visto? El mío fue en una combi, sin batería.', who:'Alguien que ama viajar', ago:'hace 2 h', v:'px-caro', t:14, x:88, y:37, w:24, sea:1, d:2.8, dl:-.4, a:'7px' },
+  { id:'noche', cat:'cine',   q:'Hay una ventana frente a mi cuarto que se prende todas las noches a las 3 de la mañana.', who:'Alguien que ama el cine', ago:'hace 3 h', v:'px-noche', t:15, x:63, y:48, w:28, sea:1, d:3.8, dl:-2.3, a:'6px' }
 ];
 BOT.forEach((b, i) => b.wv = W(i + 1));
 const S = { sel: 'oro', filt: null, heard: store.get('heard', []), temas: store.get('temas', []), mine: store.get('mine', [
@@ -943,17 +948,20 @@ const center = el => { const r = el.getBoundingClientRect(); return [r.left + r.
 /* ================= ENTRADA ================= */
 function renderBienvenida() {
   const deco = WB.map(b => ({ ...b }));
-  $('#v-bienvenida').innerHTML = `<div class="wm xl" aria-label="Botella">${[...'BOTELLA'].map((ch, i) => `<span style="animation-delay:${i * .12}s">${ch}</span>`).join('')}</div>
+  $('#v-bienvenida').innerHTML = `<div class="wtop"><div class="wm xl" aria-label="Botella">${[...'BOTELLA'].map((ch, i) => `<span style="animation-delay:${i * .12}s">${ch}</span>`).join('')}</div><button class="link toplink" data-go="entrar">Ya tengo cuenta</button></div>
     <p class="mute" style="margin:6px 0 0;font-size:14px">App para conversar por voz</p>
     <div class="hero"><div class="stage">${scene()}${bottlesOn(deco, { deco: 1 })}</div></div>
     <div class="sp"></div>
     <h1 class="hx">Conversa por voz con gente que comparte tus gustos.</h1>
-    <p class="mute" style="margin:12px 0 24px;font-size:16px;max-width:34ch">Eliges tus temas, como cine o fútbol, y respondes con tu voz lo que preguntan otras personas.</p>
-    <button class="push btn blue" id="first">Escuchar un audio</button>
-    <button class="link" data-go="entrar">Ya tengo cuenta</button>`;
+    <p class="mute wsub" style="margin:12px 0 24px;font-size:16px;max-width:34ch"><span class="wlong">Eliges tus temas, como cine o fútbol. </span>Respondes con tu voz lo que preguntan otras personas.</p>
+    <button class="push btn blue" id="mk">Crear mi cuenta</button>
+    <button class="link" id="first">Escuchar un audio primero</button>`;
   fitHero();
+  $('#mk').onclick = () => { ev('cuenta_directa'); newAccount(); };
   $('#first').onclick = () => ev('destapo') || uncork(WB[0], tap => go('primera', { i: 0, auto: tap }), 'Alguien que ama el cine te dejó una botella');
 }
+// crear la cuenta sin pasar por la botella de ejemplo: no arrastra una respuesta guardada de antes
+const newAccount = () => { R.pend = null; store.set('pend', null); try { localStorage.removeItem('bp.pendurl'); } catch (e) {} go('cuenta', { i: 0 }); };
 const QCODE = { k: 'codigo', q: 'Tu código de invitación', ph: 'BOTELLA-01', h: 'Por ahora se entra con invitación. Te lo pasa quien te invitó.', type: 'text', ac: 'off' };
 const QS = [
   { k: 'nombre', q: '¿Cómo te llamas?', ph: 'Tu nombre', h: 'Nadie lo ve hasta que los dos decidan compartirlo.', type: 'text', ac: 'given-name' },
@@ -1064,7 +1072,7 @@ function bindVoices(v, onDone) {
 function renderPrimera({ i = 0, auto } = {}) {
   const b = WB[i % WB.length], C = CAT[b.cat], v = $('#v-primera'), q = s => v.querySelector(s);
   v.setAttribute('style', cvars(C));
-  v.innerHTML = `${topbar('bienvenida', 'Tu primera botella')}
+  v.innerHTML = `${topbar('bienvenida', '', '', '<button class="link toplink" id="mk2">Crear mi cuenta</button>')}
     <div class="firstb pop"><span class="fbot">${bottle(b.cat, false, true)}</span></div>
     <div class="box player" style="margin-top:0"><div class="row"><span class="badge">${ico(b.cat === 'amor' ? 'heart' : 'star', C.on)}${C.n}</span><span class="sp"></span><span class="from">${esc(b.who)}</span></div>
       <p class="q">${qq(b.q)}</p>
@@ -1077,6 +1085,7 @@ function renderPrimera({ i = 0, auto } = {}) {
   const btn = q('#fp');
   btn.onclick = () => { if (playing) { stop(); btn.innerHTML = ico('play', C.on); return; } btn.innerHTML = ico('pause', C.on); play(b, (p, cur) => { q('#fw').innerHTML = wave(b.wv, C.c, p, 9, true, C.h); q('#ft').textContent = mmss(cur); }, () => { ev('escucho_primera'); btn.innerHTML = ico('play', C.on); q('#fw').innerHTML = wave(b.wv, C.c, 1); }); };
   q('#fr').onclick = () => go('lanzar', { reply: b, onb: 1, i });
+  q('#mk2').onclick = () => { stop(); ev('cuenta_desde_ejemplo'); newAccount(); };
   if (auto) setTimeout(() => { if (cur === 'primera' && !playing) btn.click(); }, RM ? 0 : 320);
   q('#fd').onclick = () => { stop(); const el = q('.fbot'); el.classList.add('away'); pop(420); setTimeout(() => { burst(...center(el), ['#fff', '#BDEBFA', '#63C4F2', C.c], 30); toast('Volvió al mar. Llega otra.', C.c); go('primera', { i: i + 1 }); }, RM ? 0 : 420); };
 }
@@ -1127,9 +1136,9 @@ function renderTemas({ edit } = {}) {
       if (LIVE) { const undo = busyBtn(v.querySelector('#tn'), edit ? 'Guardando…' : 'Preparando tu playa…');
         try { if (edit) { const { error } = await sb.from('profiles').update({ topics: S.temas.map(T2S) }).eq('id', uid()); if (error) throw error; if (R.me) R.me.topics = S.temas.map(T2S); go('tu'); toast('Temas guardados'); return; }
           if (!uid()) { undo(); go('cuenta', { i: 0 }); return; }
-          const first = await createProfile(); await enter(first ? 'chat' : 'playa', first ? { id: first } : {}); setTimeout(() => toast(first ? 'Tu respuesta llegó. Te va a contestar con su voz.' : 'Ya estás en la playa.', '#368DDB'), 600);
+          const first = await createProfile(); await enter(first ? 'chat' : 'playa', first ? { id: first } : {}); setTimeout(() => toast(first ? 'Tu respuesta llegó. Te va a contestar con su voz.' : 'Ya estás en la playa. Abre la primera botella.', '#368DDB'), 600);
         } catch (e) { undo(); toast(errMsg(e), '#D63434'); } return; }
-      if (edit) { go('tu'); toast('Temas guardados'); return; } const pend = store.get('pend', null); store.set('onb', true); store.set('pend', null); go('playa'); setTimeout(() => toast(pend ? 'Tu respuesta va en camino. Te avisamos cuando conteste.' : 'Bienvenida a la playa.', '#368DDB'), 500); };
+      if (edit) { go('tu'); toast('Temas guardados'); return; } const pend = store.get('pend', null); store.set('onb', true); store.set('pend', null); go('playa'); setTimeout(() => toast(pend ? 'Tu respuesta va en camino. Te avisamos cuando conteste.' : 'Ya estás en la playa. Abre la primera botella.', '#368DDB'), 500); };
   };
   draw();
 }
@@ -1145,7 +1154,8 @@ function renderEntrar() {
     <span class="row" style="justify-content:space-between"><button class="link" style="margin:8px 0 0;text-align:left" data-go="olvide">Olvidé mi contraseña</button><button class="link" style="margin:8px 0 0" id="eye2" type="button">Mostrar</button></span>
     <div class="sp" style="min-height:32px"></div>
     <button class="push btn blue" id="en" disabled>Entrar</button>
-    <button class="link" data-go="bienvenida">Todavía no tengo cuenta</button>`;
+    <button class="link" id="nw">Todavía no tengo cuenta</button>`;
+  q('#nw').onclick = () => newAccount();
   const ok = () => /.+@.+\..+/.test(q('#ec').value) && q('#ep').value.length >= 6;
   q('#ec').oninput = q('#ep').oninput = () => q('#en').disabled = !ok();
   q('#eye2').onclick = () => { const f = q('#ep'), sh = f.type === 'password'; f.type = sh ? 'text' : 'password'; q('#eye2').textContent = sh ? 'Ocultar' : 'Mostrar'; };
@@ -1251,7 +1261,7 @@ function renderLanzar(p = {}) {
       <h1 class="hx">Por hoy lanzaste todas.</h1>
       <p class="mute" style="margin:12px 0 0;font-size:16px">Mañana te llega una más. Y cada vez que respondes la botella de alguien, ganas otra.</p>
       <button class="push btn blue" data-go="mar" style="margin-top:32px">Responder una botella</button>
-      <button class="link" data-go="muelle">Ver mis botellas especiales</button>`;
+      <button class="link" data-go="muelle" data-p='{"tab":"tienes"}'>Ver mis botellas especiales</button>`;
     return;
   }
   let rec = 0, timer = null, secs = 0, tipo = p.dorada ? 'tide' : (p.tipo && TIPO[p.tipo] && (p.tipo === 'free' || haveSp()[p.tipo]) ? p.tipo : 'free'), myT = S.temas.length ? S.temas : TEMAS.slice(0, 3), tema = myT.includes(store.get('lasttema')) ? store.get('lasttema') : myT[0], kind = KINDS.includes(store.get('lastkind')) ? store.get('lastkind') : 'Pregunta', cat = p.reply ? p.reply.cat : tk(tema);
@@ -1550,10 +1560,10 @@ const PRECIO = { free: 'S/ 0.90', far: 'S/ 3.90', tide: 'S/ 5.90', gift: 'S/ 2.9
 const precio = k => `<span class="price"><s>${PRECIO[k]}</s><b>Gratis</b></span>`;
 const SPECIAL = [['far', 'vidrio', 'Que llega lejos', 'Empieza con 30 personas, también de temas cercanos.'], ['tide', 'vidrio', 'Dorada', 'Sale primero en el mar de todos y cualquiera puede abrirla.'], ['gift', 'vidrio', 'De regalo', 'Se la mandas a alguien con quien conversas y recibe una botella más.']];
 function renderMuelle(p = {}) {
-  if (p.tab) S.mtab = p.tab; const tab = S.mtab || 'tienes', v = $('#v-muelle'), have = haveSp();
+  const tab = S.mtab = p.tab || 'mas', v = $('#v-muelle'), have = haveSp();
   const INV = [['free', 'Normales', S.left, 'Empiezan con 12 personas que aman tu tema.'], ...SPECIAL.map(([k, c, t, d]) => [k, t, have[k] || 0, d])];
-  const seg = `<div class="seg" role="tablist" aria-label="Muelle">${[['tienes', 'Tus botellas'], ['mas', 'Conseguir más']].map(([k, t]) => `<button class="push" role="tab" aria-selected="${tab === k}" data-mt="${k}">${t}</button>`).join('')}</div>`;
-  const use = k => k === 'gift' ? `<button class="push btn sm" data-go="voces">Regalar</button>` : `<button class="push btn sm blue" data-go="lanzar" data-p='{"tipo":"${k}"}'>Lanzar</button>`;
+  const seg = `<div class="seg" role="tablist" aria-label="Muelle">${[['mas', 'Conseguir más'], ['tienes', 'Tus botellas']].map(([k, t]) => `<button class="push" role="tab" aria-selected="${tab === k}" data-mt="${k}">${t}</button>`).join('')}</div>`;
+  const use = k => k === 'gift' ? `<button class="push btn sm" data-go="voces">Regalar</button>` : `<button class="push btn sm" data-go="lanzar" data-p='{"tipo":"${k}"}'>Lanzar</button>`;
   v.innerHTML = `${topbar('tu', '')}
     <h1 class="h1">Muelle</h1><p class="mute" style="margin:8px 0 20px">${tab === 'tienes' ? 'Las botellas que tienes para lanzar.' : 'Así consigues más botellas.'}</p>${seg}` + (tab === 'tienes'
     ? `<div class="vlist">${INV.map(([k, t, n, d]) => `<div class="box stk ${n ? '' : 'zero'}" style="${cvars(CAT.vidrio)}"><span class="sbot">${bottle('viajar', !n, false, k === 'free' ? undefined : k)}</span><span class="tx"><b>${t}</b><small>${d}</small></span><span class="ir"><span class="num" aria-label="Tienes ${n}">×${n}</span>${n ? use(k) : `<button class="link sm" data-mt="mas">Cómo conseguir</button>`}</span></div>`).join('')}</div>
@@ -1567,7 +1577,7 @@ function renderMuelle(p = {}) {
         <div class="mrow"><span class="eb">${ico('mic', INK, '#fff')}</span><span class="tx"><b>Normales</b><small>Te llega una cada día y ganas otra cada vez que respondes una botella.</small></span></div>
         ${SPECIAL.map(([k, c, t]) => `<div class="mrow"><span class="eb">${bottle('viajar', false, false, k)}</span><span class="tx"><b>${t}</b><small>${GANA[k]}</small></span></div>`).join('')}
         <button class="mrow" data-go="racha"><span class="eb">${ico('star', INK)}</span><span class="tx"><b>Tus días seguidos</b><small>Mira cuánto te falta para el próximo regalo</small></span>${ico('chev', INK)}</button></div>`);
-  v.querySelectorAll('[data-mt]').forEach(b => b.onclick = () => { S.mtab = b.dataset.mt; renderMuelle(); scrollTo(0, 0); });
+  v.querySelectorAll('[data-mt]').forEach(b => b.onclick = () => { renderMuelle({ tab: b.dataset.mt }); scrollTo(0, 0); });
 }
 const UNLOCK = [[2, 'Una botella dorada', 'vidrio', 'tide'], [3, 'Vidrio coral', 'amor'], [5, 'Una botella de regalo', 'vidrio', 'gift'], [7, 'Vidrio violeta', 'cine'], [10, 'Una que llega lejos', 'vidrio', 'far'], [14, 'Vidrio aurora', 'filo'], [21, 'Dos botellas de regalo', 'vidrio', 'gift'], [30, 'Vidrio de luna', 'dorada']];
 function renderRacha() {
@@ -1577,7 +1587,7 @@ function renderRacha() {
     <p class="mute" style="margin:16px 0 0">Cuenta cada día en que grabas algo: una botella, una respuesta o la pregunta de hoy.</p>
     <div class="box" style="padding:16px;margin-top:24px"><div class="week" style="margin:0">${days.map((d, i) => `<span class="${on[i] ? 'on' : ''}"><i></i>${d}</span>`).join('')}</div></div>
     ${LIVE && LS.today ? `<div class="box today2"><span class="tile" style="width:44px;height:44px;background:#E6F3FF">${ico('check', INK)}</span><span class="tx" style="flex:1"><b>Hoy ya grabaste.</b><small>Vuelve mañana y tu racha sigue creciendo.</small></span></div>` : `<div class="box today2"><span class="tile" style="width:44px;height:44px;background:#E6F3FF">${ico('mic', INK, '#E6F3FF')}</span><span class="tx" style="flex:1"><b>Hoy todavía no grabas.</b><small>Si el día termina sin grabar, empiezas desde 0.</small></span><button class="push btn blue sm" data-go="lanzar">Grabar</button></div>`}
-    <div class="box nextg" style="${cvars(CAT[nx[2]])}"><span class="k mute3">Con ${nx[0]} días seguidos te regalamos</span><b>${nx[1]}</b><div class="life" style="max-width:none;padding:0;height:20px">${life((n - prev) / (nx[0] - prev), 16)}</div><span class="k mute3">${nx[0] > n ? `Faltan ${nx[0] - n} ${nx[0] - n === 1 ? 'día' : 'días'}` : 'Ya tienes todos los regalos'}</span></div>
+    <div class="box nextg" style="${cvars(CAT[nx[2]])}"><span class="k mute3">Con ${nx[0]} días seguidos te regalamos</span><b>${nx[1]}</b><div class="life" style="max-width:none;padding:0;height:20px">${life((n - prev) / (nx[0] - prev), 16)}</div><span class="k mute3">${nx[0] > n ? `${nx[0] - n === 1 ? 'Falta 1 día' : `Faltan ${nx[0] - n} días`}` : 'Ya tienes todos los regalos'}</span></div>
     <div class="sec"><span class="h2">Regalos por días seguidos</span></div>
     <div class="grid2">${UL.map(([d, t, k, ck]) => `<div class="box spc ${d <= n ? '' : 'lock'}" style="${cvars(CAT[k])}"><span class="sbot">${bottle(k, d > n, false, ck)}</span><b>${t}</b><small>${d <= n ? 'Ya es tuyo' : `A los ${d} días`}</small></div>`).join('')}</div>`;
 }
@@ -1758,7 +1768,7 @@ addEventListener('resize', () => { fitShore(); fitHero(); });
 function fitHero() {
   const v = $('#v-bienvenida'), h = v && v.querySelector('.hero'); if (!h || cur !== 'bienvenida') return;
   let rest = 0; for (let n = h.nextElementSibling; n; n = n.nextElementSibling) { const cs = getComputedStyle(n); rest += n.offsetHeight + parseFloat(cs.marginTop) + parseFloat(cs.marginBottom); }
-  h.style.height = Math.max(168, Math.min(520, innerHeight - (h.getBoundingClientRect().top + scrollY) - rest - 32)) + 'px';
+  h.style.height = Math.max(innerHeight < 700 ? 120 : 200, Math.min(520, innerHeight - (h.getBoundingClientRect().top + scrollY) - rest - 32)) + 'px';
 }
 function renderMar(p = {}) {
   if (p.v) S.marV = p.v; const mv = S.marV || 'mapa', v = $('#v-mar');
@@ -1771,7 +1781,7 @@ function renderMar(p = {}) {
     : `<h1 class="h1">Botellas que te llegaron</h1>
     <p class="mute" style="margin:8px 0 0">${BOT.length ? `${BOT.length} ${BOT.length === 1 ? 'botella' : 'botellas'} de gente que ama lo mismo que tú.` : 'Todavía no llega ninguna. Mientras, lanza la tuya.'}</p>
     ${groups.map(([k, t, d, l]) => `<div class="sec"><span class="h2">${t}</span><span class="k mute3">${l.length}</span></div><p class="mute" style="margin:-8px 0 12px;font-size:15px">${d}</p>
-      <div class="cards">${l.map(b => `<button class="card push" style="${cvars(CAT[gk(b)])}" data-pick="${b.id}"><span class="tile">${bottle(b.cat, false, false, corkOf(b))}</span><span class="tx"><b>${qq(b.q)}</b><small>${b.gold ? 'Dorada · ' : ''}${esc(b.who)} · ${b.ago}</small></span>${S.heard.includes(b.id) ? '' : '<span class="new">Nueva</span>'}</button>`).join('')}</div>`).join('')}`);
+      <div class="cards">${l.map(b => `<button class="card push" style="${cvars(CAT[gk(b)])}" data-pick="${b.id}"><span class="tile">${bottle(b.cat, false, false, corkOf(b))}</span><span class="tx"><b>${qq(b.q)}</b><small>${b.gold ? 'Dorada · ' : ''}${esc(b.who)} · ${b.ago}</small></span>${S.heard.includes(b.id) || k === 'nuevas' ? '' : '<span class="new">Nueva</span>'}</button>`).join('')}</div>`).join('')}`);
   if (mv === 'mapa') { renderBeach(); renderLegend(); renderPlayer(true); fitShore(); }
   v.querySelectorAll('[data-mv]').forEach(b => b.onclick = () => { if (b.dataset.mv === mv) return; stop(); S.marV = b.dataset.mv; renderMar(); });
   v.querySelectorAll('[data-pick]').forEach(el => el.onclick = () => { S.sel = el.dataset.pick; S.filt = null; S.marV = 'mapa'; renderMar(); scrollTo(0, 0); });
