@@ -23,10 +23,11 @@
    "featured": true,
    "kind": "Pregunta",
    "body": "¿Qué harías un domingo si nadie en esta ciudad te conociera?",
-   "say": "Hola, soy Majo. Te pregunto algo que me da vueltas desde hace días. ¿Qué harías un domingo si nadie en esta ciudad te conociera? Yo creo que me iría sola al malecón, con audífonos, a ver el atardecer sin apuro. Cuéntame el tuyo.",
+   "say": "Hola. Te pregunto algo que me da vueltas desde hace días. ¿Qué harías un domingo si nadie en esta ciudad te conociera? Yo creo que me iría sola al malecón, con audífonos, a ver el atardecer sin apuro. Cuéntame el tuyo.",
    "reply": "¡Qué bonito escucharte! Me encantó lo que contaste. Yo también tengo esa idea de perderme un domingo cualquiera. Si quieres seguimos hablando por aquí, me hace bien esta conversa.",
-   "intro": "Hola, soy Majo, de Barranco. Me gusta la música en vivo y caminar sin rumbo por la ciudad.",
-   "call": "¡Hola! Qué raro y qué lindo escuchar tu voz así, en vivo. Te cuento que hoy estuve en el malecón pensando justo en lo que me dijiste."
+   "intro": "Hola, soy Majo. Me gusta la música en vivo y caminar sin rumbo por la ciudad.",
+   "call": "¡Hola! Qué raro y qué lindo escuchar tu voz así, en vivo. Te cuento que hoy estuve en el malecón pensando justo en lo que me dijiste.",
+   "mai": "valeria_ilusion"
   },
   {
    "id": "leo",
@@ -44,8 +45,9 @@
    "body": "Me mudé a Lima hace tres meses y todavía no tengo con quién ir al cine.",
    "say": "Te confieso algo. Me mudé a Lima hace tres meses por chamba y todavía no tengo con quién ir al cine. Voy solo los martes porque está más barato, pero me encantaría comentar la película con alguien a la salida.",
    "reply": "Oye, gracias por responder, de verdad. Me alegró el día. Si te animas, la próxima película que vea te la cuento por aquí, y tú me recomiendas otra.",
-   "intro": "Qué tal, soy Leo. Vivo en Lince, me encanta el cine y siempre tengo un libro en la mochila.",
-   "call": "¡Hola! Pucha, qué nervios, es la primera llamada que hago por aquí. ¿Cómo estás? Justo salí del cine."
+   "intro": "Qué tal, soy Leo. Me encanta el cine y siempre tengo un libro en la mochila.",
+   "call": "¡Hola! Pucha, qué nervios, es la primera llamada que hago por aquí. ¿Cómo estás? Justo salí del cine.",
+   "mai": "alejo_suave"
   },
   {
    "id": "rocio",
@@ -63,8 +65,9 @@
    "body": "Lo más raro que me pasó en una combi.",
    "say": "Te cuento lo más raro que me pasó en una combi. Un señor subió con una guitarra, empezó a tocar un vals y al final toda la combi estaba cantando. El cobrador también. Llegué tarde al trabajo, pero feliz. ¿Y a ti qué te pasó en una combi?",
    "reply": "¡Me hiciste reír un montón! Gracias por contarme. Lima tiene esas cosas, ¿no? Cuando quieras me mandas otra historia.",
-   "intro": "Hola, soy Rocío, de Jesús María. Cocino rico, o eso dicen, y me encantan los valses.",
-   "call": "¡Aló! Ay, qué gusto escucharte en vivo. Te iba a mandar otra historia de combi, pero mejor te la cuento ahorita."
+   "intro": "Hola, soy Rocío. Cocino rico, o eso dicen, y me encantan los valses.",
+   "call": "¡Aló! Ay, qué gusto escucharte en vivo. Te iba a mandar otra historia de combi, pero mejor te la cuento ahorita.",
+   "mai": "valeria_alegre"
   },
   {
    "id": "ivan",
@@ -82,8 +85,9 @@
    "body": "¿Qué canción te devuelve a tus 15 años?",
    "say": "A ver, una pregunta fácil, o no tanto. ¿Qué canción te devuelve a tus quince años? La mía es una de rock en español que escuchaba en un discman todo rayado. La pongo y vuelvo a estar en el colegio.",
    "reply": "¡Buenazo! Ya me la puse mientras te respondo. Qué buena memoria tienes. Mándame otra canción cuando quieras, armamos una lista entre los dos.",
-   "intro": "Hola, soy Iván, de Surco. Fútbol los sábados, música todo el día.",
-   "call": "¡Hola, hola! Qué bacán poder hablar así. Oye, ¿sigues escuchando esa canción? Yo no me la saco de la cabeza."
+   "intro": "Hola, soy Iván. Fútbol los sábados, música todo el día.",
+   "call": "¡Hola, hola! Qué bacán poder hablar así. Oye, ¿sigues escuchando esa canción? Yo no me la saco de la cabeza.",
+   "mai": "alejo_alegre"
   },
   {
    "id": "vale",
@@ -101,8 +105,9 @@
    "body": "Nunca he ido sola a un concierto y quiero intentarlo.",
    "say": "Confesión. Nunca he ido sola a un concierto y este año quiero intentarlo. Me da un poco de miedo quedarme ahí parada sin nadie con quien cantar. ¿Tú lo has hecho? ¿Qué tal fue?",
    "reply": "Gracias por darme ánimos, en serio. Creo que sí me voy a animar. Si voy, te cuento cómo me fue con una nota de voz desde la salida.",
-   "intro": "Hola, soy Vale, de Miraflores. Fan de los conciertos, aunque todavía no me atrevo a ir sola.",
-   "call": "¡Hola! Qué emoción escucharte. Oye, compré la entrada para el concierto. Ya no hay vuelta atrás."
+   "intro": "Hola, soy Vale. Fan de los conciertos, aunque todavía no me atrevo a ir sola.",
+   "call": "¡Hola! Qué emoción escucharte. Oye, compré la entrada para el concierto. Ya no hay vuelta atrás.",
+   "mai": "valeria_suave"
   },
   {
    "id": "nico",
@@ -118,10 +123,11 @@
    ],
    "kind": "Pregunta",
    "body": "¿Cuál es tu huarique favorito y por qué nadie lo conoce?",
-   "say": "Pregunta seria. ¿Cuál es tu huarique favorito y por qué nadie lo conoce? El mío es una sanguchería en San Miguel que abre solo de noche. El pan con chicharrón no tiene comparación. Pásame el tuyo, prometo no contarle a nadie.",
+   "say": "Pregunta seria. ¿Cuál es tu huarique favorito y por qué nadie lo conoce? El mío es una sanguchería que abre solo de noche. El pan con chicharrón no tiene comparación. Pásame el tuyo, prometo no contarle a nadie.",
    "reply": "Ya lo anoté, causa. Este fin de semana voy a probarlo y te cuento si está a la altura. Gracias por compartir tu secreto.",
-   "intro": "Qué tal, soy Nico, de San Miguel. Siempre buscando el próximo huarique.",
-   "call": "¡Hola! Oye, fui al huarique que me dijiste. Te tengo que contar todo."
+   "intro": "Qué tal, soy Nico. Siempre buscando el próximo huarique.",
+   "call": "¡Hola! Oye, fui al huarique que me dijiste. Te tengo que contar todo.",
+   "mai": "grant"
   },
   {
    "id": "belen",
@@ -139,8 +145,9 @@
    "body": "El día que me perdí en el Centro y terminó siendo lo mejor.",
    "say": "Una historia corta. Una vez me perdí en el Centro de Lima buscando una librería. Terminé en un patio antiguo lleno de plantas, con una señora que me invitó un café y me contó su vida entera. Nunca encontré la librería, pero fue el mejor sábado del año.",
    "reply": "Qué lindo lo que me contaste. Me quedé pensando un buen rato. Gracias por tomarte el tiempo de responderme con tu voz.",
-   "intro": "Hola, soy Belén, de Pueblo Libre. Me pierdo seguido, sobre todo en las librerías.",
-   "call": "¡Hola! Qué bueno escucharte. Te llamo desde una librería, por si te preguntabas dónde estoy."
+   "intro": "Hola, soy Belén. Me pierdo seguido, sobre todo en las librerías.",
+   "call": "¡Hola! Qué bueno escucharte. Te llamo desde una librería, por si te preguntabas dónde estoy.",
+   "mai": "harper_narra"
   },
   {
    "id": "ale",
@@ -158,8 +165,9 @@
    "body": "¿Qué le dirías a tu yo de hace diez años?",
    "say": "Hola. ¿Qué le dirías a tu yo de hace diez años? Yo le diría que se calme, que todo lo que le preocupa se va a resolver, y que llame más seguido a su abuela. Me encantaría escuchar el tuyo.",
    "reply": "Me emocionó tu respuesta, no te voy a mentir. Gracias por tu sinceridad. Aquí estoy si quieres seguir conversando.",
-   "intro": "Hola, soy Ale, de Chorrillos. Me gustan las preguntas difíciles y las caminatas frente al mar.",
-   "call": "¡Hola! Qué bonito que nos animamos a hablar. Hoy llamé a mi abuela, por cierto."
+   "intro": "Hola, soy Ale. Me gustan las preguntas difíciles y las caminatas frente al mar.",
+   "call": "¡Hola! Qué bonito que nos animamos a hablar. Hoy llamé a mi abuela, por cierto.",
+   "mai": "valeria_suave"
   },
   {
    "id": "diego",
@@ -177,8 +185,9 @@
    "body": "Trabajo desde casa y a veces paso días sin hablar con nadie.",
    "say": "Te confieso que trabajo desde casa y a veces paso días enteros sin hablar con nadie en voz alta. Por eso me animé a lanzar esta botella. Solo quería escuchar otra voz. ¿Cómo estuvo tu día?",
    "reply": "No sabes cuánto me alegró escucharte. Ya tengo con quién hablar mientras preparo mi café. Gracias, de verdad.",
-   "intro": "Hola, soy Diego, de San Borja. Programo desde casa y salgo a correr para no volverme loco.",
-   "call": "¡Hola! Qué tal. Hoy por fin hablé con alguien en voz alta, y eres tú."
+   "intro": "Hola, soy Diego. Programo desde casa y salgo a correr para no volverme loco.",
+   "call": "¡Hola! Qué tal. Hoy por fin hablé con alguien en voz alta, y eres tú.",
+   "mai": "alejo_ilusion"
   },
   {
    "id": "caro",
@@ -195,10 +204,11 @@
    "featured": true,
    "kind": "Pregunta",
    "body": "¿Cuál es el mejor atardecer que has visto en Lima?",
-   "say": "Hola, soy Caro. ¿Cuál es el mejor atardecer que has visto en Lima? Para mí fue uno en la Costa Verde, después de un invierno gris eterno. El cielo se puso naranja y la gente se paró a mirarlo. Cuéntame el tuyo.",
+   "say": "Hola. ¿Cuál es el mejor atardecer que has visto en Lima? Para mí fue uno en la Costa Verde, después de un invierno gris eterno. El cielo se puso naranja y la gente se paró a mirarlo. Cuéntame el tuyo.",
    "reply": "¡Ese atardecer suena precioso! Ya quiero ir a verlo. Gracias por responder, me alegraste la tarde.",
-   "intro": "Hola, soy Caro, de Magdalena. Colecciono atardeceres y recetas de mi mamá.",
-   "call": "¡Hola! Te llamo justo cuando se está poniendo el sol. Qué casualidad, ¿no?"
+   "intro": "Hola, soy Caro. Colecciono atardeceres y recetas de mi mamá.",
+   "call": "¡Hola! Te llamo justo cuando se está poniendo el sol. Qué casualidad, ¿no?",
+   "mai": "harper"
   },
   {
    "id": "sebas",
@@ -216,8 +226,9 @@
    "body": "La vez que me quedé dormido en el Metropolitano.",
    "say": "Te cuento. Una vez me quedé dormido en el Metropolitano saliendo de la universidad y desperté en Chorrillos, ya de noche. Terminé comiendo un ceviche frente al mar con plata prestada. Ahora pongo alarma en el bus.",
    "reply": "¡Jajaja, qué buena! Me alegra no ser el único al que le pasan esas cosas. Cuéntame más cuando quieras.",
-   "intro": "Hola, soy Sebas, de La Molina. Duermo en cualquier bus y como ceviche en cualquier lugar.",
-   "call": "¡Hola! Te llamo despierto, para variar. ¿Qué tal tu día?"
+   "intro": "Hola, soy Sebas. Duermo en cualquier bus y como ceviche en cualquier lugar.",
+   "call": "¡Hola! Te llamo despierto, para variar. ¿Qué tal tu día?",
+   "mai": "alejo_alegre"
   },
   {
    "id": "andrea",
@@ -235,32 +246,121 @@
    "body": "Si pudieras aprender algo nuevo este año, ¿qué sería?",
    "say": "Una pregunta para ti. Si pudieras aprender algo nuevo este año, ¿qué sería? Yo quiero aprender a tocar cajón, aunque mis vecinos no estén muy de acuerdo. ¿Y tú?",
    "reply": "¡Me encanta tu idea! Creo que deberíamos animarnos los dos. Te cuento cómo me va con el cajón.",
-   "intro": "Hola, soy Andrea, de San Isidro. Aprendiendo cajón, con paciencia y vecinos pacientes.",
-   "call": "¡Hola! Ya tuve mi primera clase de cajón. Te tengo que contar."
+   "intro": "Hola, soy Andrea. Aprendiendo cajón, con paciencia y vecinos pacientes.",
+   "call": "¡Hola! Ya tuve mi primera clase de cajón. Te tengo que contar.",
+   "mai": "valeria_alegre"
   }
  ],
  "answers": [
   {
    "voice": "claude",
-   "say": "Hola, me llegó tu botella justo cuando volvía a casa. Me hizo pensar un montón. Te respondo con calma: me encantó escucharte, y creo que tenemos más en común de lo que parece."
+   "say": "Hola, me llegó tu botella justo cuando volvía a casa. Me hizo pensar un montón. Te respondo con calma: me encantó escucharte, y creo que tenemos más en común de lo que parece.",
+   "mai": "harper"
   },
   {
    "voice": "alex",
-   "say": "Qué tal, me llegó tu botella. Te escuché dos veces, la verdad. Me gustó mucho lo que dijiste. Si quieres seguimos conversando por aquí."
+   "say": "Qué tal, me llegó tu botella. Te escuché dos veces, la verdad. Me gustó mucho lo que dijiste. Si quieres seguimos conversando por aquí.",
+   "mai": "alejo_suave"
   },
   {
    "voice": "dora",
-   "say": "¡Hola! Tu botella llegó a mi orilla en Barranco. Qué bonito lo que contaste. Te cuento lo mío en la próxima nota de voz, ¿va?"
+   "say": "¡Hola! Tu botella me llegó justo en la tarde. Qué bonito lo que contaste. Te cuento lo mío en la próxima nota de voz, ¿va?",
+   "mai": "valeria_alegre"
   }
  ],
  "planok": [
   {
    "voice": "dora",
-   "say": "¡Me encanta el plan! Ahí nos vemos. Yo llevo las ganas de conversar."
+   "say": "¡Me encanta el plan! Ahí nos vemos. Yo llevo las ganas de conversar.",
+   "mai": "valeria_alegre"
   },
   {
    "voice": "ald",
-   "say": "¡De una! Me parece perfecto. Nos vemos ahí."
+   "say": "¡De una! Me parece perfecto. Nos vemos ahí.",
+   "mai": "alejo_alegre"
+  }
+ ],
+ "mai_voices": {
+  "valeria_alegre": {
+   "mai": "es-MX-Valeria",
+   "style": "joyful",
+   "pe": "es-PE-CamilaNeural",
+   "edge": "es-PE-CamilaNeural"
+  },
+  "valeria_suave": {
+   "mai": "es-MX-Valeria",
+   "style": "softvoice",
+   "pe": "es-PE-CamilaNeural",
+   "edge": "es-CO-SalomeNeural"
+  },
+  "valeria_ilusion": {
+   "mai": "es-MX-Valeria",
+   "style": "hopeful",
+   "pe": "es-PE-CamilaNeural",
+   "edge": "es-PE-CamilaNeural"
+  },
+  "harper": {
+   "mai": "es-MX-Harper",
+   "style": "neutral",
+   "pe": "es-PE-CamilaNeural",
+   "edge": "es-MX-DaliaNeural"
+  },
+  "harper_narra": {
+   "mai": "es-MX-Harper",
+   "style": "narrator",
+   "pe": "es-PE-CamilaNeural",
+   "edge": "es-US-PalomaNeural"
+  },
+  "alejo_alegre": {
+   "mai": "es-MX-Alejo",
+   "style": "happy",
+   "pe": "es-PE-AlexNeural",
+   "edge": "es-PE-AlexNeural"
+  },
+  "alejo_suave": {
+   "mai": "es-MX-Alejo",
+   "style": "softvoice",
+   "pe": "es-PE-AlexNeural",
+   "edge": "es-CO-GonzaloNeural"
+  },
+  "alejo_ilusion": {
+   "mai": "es-MX-Alejo",
+   "style": "hopeful",
+   "pe": "es-PE-AlexNeural",
+   "edge": "es-MX-JorgeNeural"
+  },
+  "grant": {
+   "mai": "es-MX-Grant",
+   "style": "neutral",
+   "pe": "es-PE-AlexNeural",
+   "edge": "es-US-AlonsoNeural"
+  }
+ },
+ "pixel": [
+  {
+   "id": "px-oro",
+   "mai": "alejo_ilusion",
+   "say": "Mañana renuncio a mi trabajo para estudiar música. Llevo años pensándolo y por fin me animé. Estoy feliz, pero también un poco asustado. Díganme algo bonito, por favor."
+  },
+  {
+   "id": "px-ivan",
+   "mai": "alejo_alegre",
+   "say": "A ver, una pregunta fácil, o no tanto. ¿Qué canción te devuelve a tus quince años? La mía todavía me da vergüenza, pero te la cuento si tú me cuentas la tuya."
+  },
+  {
+   "id": "px-caro",
+   "mai": "harper",
+   "say": "¿Cuál es el mejor atardecer que has visto? El mío fue en una combi, con el celular sin batería. No pude tomarle foto, así que lo guardé en la memoria. Cuéntame el tuyo."
+  },
+  {
+   "id": "px-belen",
+   "mai": "harper_narra",
+   "say": "Una historia corta. Una vez me perdí en el Centro de Lima buscando una librería. Terminé en un patio lleno de plantas, con una señora que me invitó un café. Fue lo mejor de mi semana."
+  },
+  {
+   "id": "px-noche",
+   "mai": "valeria_suave",
+   "say": "Hay una ventana frente a mi cuarto que se prende todas las noches a las tres de la mañana. Nunca he visto a nadie, solo la luz. Me pregunto si esa persona también está despierta pensando en algo. ¿Tú qué crees que hace?"
   }
  ]
 }
