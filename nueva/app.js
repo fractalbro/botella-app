@@ -64,7 +64,7 @@ const S = {
     belen: { stage: 0, when: 'Ayer', msgs: [{ f: 'them', v: 'belen-say' }, { f: 'me', v: 'answer-1' }] }
   },
   temas: store.get('temas', ['Música', 'Cine', 'La ciudad']),
-  left: store.get('left', 4),
+  left: store.get('left', 3),
   mine: store.get('mine', null)
 };
 // Tipos de botella: la misma definición en la versión pixel y en el servidor (launch_bottle). Ninguna se paga: todas se ganan.
@@ -72,15 +72,19 @@ const S = {
 const TIPO = {
   '': ['Normal', 'Empieza con 12 personas que aman tu tema', 12],
   far: ['Que llega lejos', 'Empieza con 30 personas, también de temas cercanos', 30],
-  tide: ['Dorada', 'Además sale en Botellas doradas, donde cualquiera puede abrirla', 12]
+  tide: ['Dorada', 'Llega a 12 personas de tu tema y, por 48 horas, sale primero en el mar de todos', 12]
 };
+// Cómo se gana cada una: la misma regla que el servidor (tide, answer_delivery, home, unlock_plan).
 const GANA = {
-  far: 'La ganas al terminar tu primer día y a los 10 días seguidos.',
-  tide: 'La ganas a los 2 días seguidos y cada lunes, si esa semana respondiste a alguien.',
+  '': 'Te llega una cada día, hasta juntar 9, y ganas otra por cada botella que respondes (hasta 3 al día).',
+  far: 'La ganas al completar tu primer día (escuchar, responder y lanzar una botella) y a los 10 y 14 días seguidos.',
+  tide: 'La ganas a los 2, 7 y 30 días seguidos, y cada lunes si esa semana respondiste a alguien.',
   gift: 'La ganas a los 5 y a los 21 días seguidos.'
 };
 const baseOf = x => x.far ? 30 : x.duo ? 20 : 12;
 const reachOf = x => x ? (x.reached || baseOf(x) + (x.heard || 0) * 3) : 0;
+// Normales del día en la demo: la misma regla que el servidor (una por día hasta juntar 9; hasta 3 por responder).
+const today = () => new Date().toLocaleDateString('en-CA');
 const save = () => { store.set('shore', S.shore); store.set('convs', S.convs); store.set('name', S.name); store.set('temas', S.temas); store.set('left', S.left); store.set('mine', S.mine); };
 
 // ---------- iconos ----------
@@ -409,7 +413,7 @@ R.grabar = ({ id = 'majo', first = false }) => { const b = B[id]; return { cls: 
     recUI(el, 'Desliza para enviar', r => { track('respuesta_enviada', { primera: !!first, segundos: Math.round(r.secs) });
       if (first) { store.set('pending', { id, secs: r.secs, url: r.url }); go('cuenta'); }
       else if (window.LV) LV.answer(id, r);
-      else { S.shore = S.shore.filter(x => x !== id); S.convs[id] = { stage: 0, when: 'Ahora', msgs: [{ f: 'them', v: b.v }, { f: 'me', v: r.url || 'mine', s: r.secs }] }; save(); go('mar'); toast('Enviada. Te avisamos cuando responda.'); }
+      else { S.shore = S.shore.filter(x => x !== id); S.convs[id] = { stage: 0, when: 'Ahora', msgs: [{ f: 'them', v: b.v }, { f: 'me', v: r.url || 'mine', s: r.secs }] }; save(); const rw = earnDemo(); go('mar'); toast(rw ? 'Enviada. Ganaste una botella más.' : 'Enviada. Te avisamos cuando responda.'); }
     });
   } }; };
 
@@ -443,7 +447,8 @@ function recUI(el, slideLabel, onSend, hintTop = '') {
     if (r.live) { say(`Grabación lista, ${fmt(secs)}. Escúchala o desliza para enviar.`); $('.player', rw).focus({ preventScroll: true }); }
     after.innerHTML = `<div class="slide" id="sl"></div>`; slider($('#sl', el), slideLabel, () => { const pk = el._pk; if (pk && Math.max(...pk) > .02) { const m = Math.max(...pk); store.set('mypk', pk.map(x => +(x / m).toFixed(2))); } markDay(); store.set('draft', null); onSend({ url: r.url, secs }); });
   };
-  const dr = store.get('draft'); if (dr && dr.k === dk && (!dr.url || !dr.url.startsWith('blob:'))) show(dr); else idle();
+  const kr = window.__keepRec; window.__keepRec = null;
+  if (kr) show(kr); else { const dr = store.get('draft'); if (dr && dr.k === dk && (!dr.url || !dr.url.startsWith('blob:'))) show(dr); else idle(); }
 }
 
 // Cuenta: una pregunta a la vez, en letra grande y sin cajas. Tu respuesta espera guardada.
@@ -571,7 +576,7 @@ R.mar = () => {
           <div class="ract"><button class="btn rbtn" data-go="botellas">${I.bottle}Ver mis botellas</button></div></div></section>`;
   };
   return { cls: 'tabbed reels', html: `
-  <div class="rtop"><button class="dockc" data-go="muelle"${X.far + X.tide ? ` aria-label="${X.far + X.tide} especiales en el Muelle"` : ''}>${I.dock}<b>${X.far + X.tide ? `${X.far + X.tide} especiales` : 'Muelle'}</b></button><span class="vmode" role="group" aria-label="Cómo ver el mar"><button data-m="uno" aria-pressed="${mode === 'uno'}">Una a una</button><button data-m="todo" aria-pressed="${mode === 'todo'}">Todo el mar</button></span><button class="me-pill solo" data-go="perfil" aria-label="Tu perfil">${voiceMark()}</button></div>
+  <div class="rtop"><button class="dockc${newW() ? ' new' : ''}" data-go="muelle" aria-label="Muelle: tienes ${S.left + X.far + X.tide} botellas para lanzar${newW() ? '. Hay botellas nuevas' : ''}">${I.dock}<b>Muelle</b></button><span class="vmode" role="group" aria-label="Cómo ver el mar"><button data-m="uno" aria-pressed="${mode === 'uno'}">Una a una</button><button data-m="todo" aria-pressed="${mode === 'todo'}">Todo el mar</button></span><button class="me-pill solo" data-go="perfil" aria-label="Tu perfil">${voiceMark()}</button></div>
   <div class="sea${shore.slice(0, SHOWN).length + (S.mine ? 2 : 1) > 6 ? ' dense' : ''}" id="sea" aria-label="Todas las botellas del mar"><canvas class="seacv" aria-hidden="true"></canvas>
     <div class="seahead"><h2>${nv === 1 ? '1 botella nueva' : `${nv} botellas nuevas`} flotando</h2><p>Toca una para ver qué dice.</p></div>
     ${(() => { const all = [...shore.slice(0, SHOWN).map(id => ({ k: 'voz', id, b: B[id] })), ...(S.mine ? [{ k: 'mine' }] : []), { k: 'hoy' }];
@@ -642,10 +647,10 @@ R.cargando = () => ({ cls: 'skel', html: `
 
 // Lanzar: tipo → grabar (lo principal) → ideas solo si las pides → deslizar.
 R.lanzar = ({ idea = '', dorada = false } = {}) => { const LZ = store.get('lzd', {}); let kind = LZ.kind || 'Pregunta', tema = S.temas.includes(LZ.tema) ? LZ.tema : S.temas[0]; idea = idea || LZ.idea || ''; const P = { Pregunta: '¿Qué quieres preguntar?', Confesión: '¿Qué quieres confesar?', Historia: '¿Qué quieres contar?' };
-  if (S.left <= 0) return { html: `
+  if (S.left + (X.far || 0) + (X.tide || 0) <= 0) return { html: `
   <div class="top"><button class="ib edge" data-go="mar" aria-label="Cerrar">${I.x}</button><span></span><span style="width:44px"></span></div>
-  <div class="grow"></div><h1 class="title">Por hoy lanzaste todas.</h1><p class="sub mt1">Mañana te llega una más. Y cada vez que respondes la botella de alguien, ganas otra.</p><div class="grow"></div>
-  <button class="btn btn-a" data-go="mar">Responder una botella</button><button class="btn btn-q" data-go="muelle">Ver mis botellas especiales</button>` };
+  <div class="grow"></div><h1 class="title">Te quedaste sin botellas.</h1><p class="sub mt1">Consigue más en el Muelle. También te llega una cada día, y ganas otra cada vez que respondes la botella de alguien.</p><div class="grow"></div>
+  <button class="btn btn-a" data-go="muelle">${I.dock}Conseguir en el Muelle</button><button class="btn btn-q" data-go="mar">Responder una botella</button>` };
   return { cls: 'nightbg', html: `
   <div class="top"><button class="ib edge" data-go="mar" aria-label="Cerrar">${I.x}</button><span class="cap">${dorada ? 'Botella dorada' : ''}</span><span style="width:44px"></span></div>
   <div class="seg mt2" id="seg">${Object.keys(P).map(k => `<button aria-pressed="${k === kind}">${k}</button>`).join('')}</div>
@@ -661,10 +666,15 @@ R.lanzar = ({ idea = '', dorada = false } = {}) => { const LZ = store.get('lzd',
   bind(el) {
     $$('#seg button', el).forEach(b => b.onclick = () => { kind = b.textContent; $$('#seg button', el).forEach(x => x.setAttribute('aria-pressed', x === b)); $('#pq', el).textContent = P[kind]; });
     const paintT = () => el.style.setProperty('--c', TC[tema] || '#7FD8C9'); paintT();
-    let kindSp = dorada ? 'tide' : '';
+    // Sin normales, la botella sale como especial: nadie queda bloqueado si todavía tiene especiales.
+    const pre = store.get('lzsp', null); store.set('lzsp', null);
+    let kindSp = dorada ? 'tide' : pre && X[pre] ? pre : S.left > 0 ? '' : X.far ? 'far' : 'tide';
     const spName = k => `${TIPO[k][0]} · ${TIPO[k][2]} personas`;
-    const openSp = () => sheet(`<h2 class="title">¿Cómo viaja tu botella?</h2><p class="sub">Toda botella sigue llegando a más gente hasta que alguien responde. Esto cambia con cuánta gente empieza.</p><div class="list mt2">${Object.keys(TIPO).map(k => { const n = k ? X[k] : null; return `<button class="item spo" data-k="${k}" aria-pressed="${k === kindSp}" ${n === 0 ? 'disabled' : ''}><span class="tx"><b>${TIPO[k][0]}</b><small>${TIPO[k][1]}.${n == null ? '' : n ? ` Te quedan ${n}.` : ` No te quedan. ${GANA[k]}`}</small></span>${k === kindSp ? I.check : ''}</button>`; }).join('')}</div><button class="btn btn-2 mt2" id="gm">${I.dock}Cómo ganar más</button>`, (sh, close) => {
-      $$('.spo', sh).forEach(b => b.onclick = () => { kindSp = b.dataset.k; close(); const v = $('#spv', el); v && (v.textContent = spName(kindSp)); });
+    // Lo que queda después de lanzar, del tipo que elegiste.
+    const paintLeft = () => { const l = $('#lzl', el); if (!l) return; const lf = (kindSp ? X[kindSp] : S.left) - 1, nm = { '': ['normal', 'normales'], far: ['que llega lejos', 'que llegan lejos'], tide: ['dorada', 'doradas'] }[kindSp];
+      l.textContent = lf > 0 ? `Después de esta te ${lf === 1 ? 'queda 1' : `quedan ${lf}`} ${lf === 1 ? nm[0] : nm[1]}.` : `Es tu última ${nm[0]}. Consigue más en el Muelle.`; };
+    const openSp = () => sheet(`<h2 class="title">¿Cómo viaja tu botella?</h2><p class="sub">Toda botella sigue llegando a más gente hasta que alguien responde. Esto cambia con cuánta gente empieza.</p><div class="list mt2">${Object.keys(TIPO).map(k => { const n = k ? X[k] : S.left; return `<button class="item spo" data-k="${k}" aria-pressed="${k === kindSp}" ${n === 0 ? 'disabled' : ''}><span class="tx"><b>${TIPO[k][0]}</b><small>${TIPO[k][1]}.${n ? ` Tienes ${n}.` : ` No te quedan. ${GANA[k]}`}</small></span>${k === kindSp ? I.check : ''}</button>`; }).join('')}</div><button class="btn btn-2 mt2" id="gm">${I.dock}Cómo ganar más</button>`, (sh, close) => {
+      $$('.spo', sh).forEach(b => b.onclick = () => { kindSp = b.dataset.k; close(); const v = $('#spv', el); v && (v.textContent = spName(kindSp)); paintLeft(); });
       $('#gm', sh).onclick = () => { close(); go('muelle'); }; });
     const openTema = () => { const mine = S.temas, rest = TEMAS.filter(t => !mine.includes(t)), ch = t => `<button class="chip" style="--c:${tc(t)}" aria-pressed="${t === tema}"><i></i>${esc(t)}</button>`;
       sheet(`<h2 class="title">¿Sobre qué tema?</h2><p class="sub">Tu botella llega a todas las personas que lo aman.</p><p class="cap tsec">Tus temas</p><div class="chips tchips">${mine.map(ch).join('')}</div><p class="cap tsec">Otros temas</p><div class="chips tchips">${rest.map(ch).join('')}</div>`,
@@ -675,10 +685,10 @@ R.lanzar = ({ idea = '', dorada = false } = {}) => { const LZ = store.get('lzd',
         $$('.idea', l).forEach(b => b.onclick = () => { const p = $('#idea', el); p.hidden = false; p.textContent = b.textContent; close(); }); };
       fill(); $('#imore', s).onclick = () => { fill(); navigator.vibrate && navigator.vibrate(5); }; });
     window.__snap = () => { const q = $('#idea', el); store.set('lzd', { kind, tema, idea: q && !q.hidden ? q.textContent : '' }); }; 
-    recUI(el, 'Desliza al mar', r => { store.set('lzd', null); const p = $('#idea', el), dor = kindSp === 'tide', far = kindSp === 'far'; if (window.LV) return LV.launch({ kind, tema, idea: p.hidden ? '' : p.textContent, kindSp, r }); if (dor) X.tide = Math.max(0, X.tide - 1); else if (far) X.far = Math.max(0, X.far - 1); else S.left = Math.max(0, S.left - 1); S.mine = { kind, tema, idea: p.hidden ? '' : p.textContent, heard: 0, dorada: dor, far, url: r.url, secs: r.secs }; S.sent.unshift({ ...S.mine, ans: 0, when: 'Ahora' }); saveX(); track('botella_lanzada', { tipo: dor ? 'dorada' : far ? 'lejos' : 'normal', tema }); go('lanzada'); });
+    recUI(el, 'Desliza al mar', r => { store.set('lzd', null); const p = $('#idea', el), dor = kindSp === 'tide', far = kindSp === 'far'; if (window.LV) return LV.launch({ kind, tema, idea: p.hidden ? '' : p.textContent, kindSp, r }); if (dor) X.tide = Math.max(0, X.tide - 1); else if (far) X.far = Math.max(0, X.far - 1); else S.left = Math.max(0, S.left - 1); addMove(dor ? 'tide' : far ? 'far' : 'free', -1, 'lanzar'); S.mine = { kind, tema, idea: p.hidden ? '' : p.textContent, heard: 0, dorada: dor, far, url: r.url, secs: r.secs }; S.sent.unshift({ ...S.mine, ans: 0, when: 'Ahora' }); saveX(); track('botella_lanzada', { tipo: kindSp === 'tide' ? 'dorada' : kindSp === 'far' ? 'lejos' : 'normal', tema }); go('lanzada'); });
     // El tema se elige al final, junto al envío: primero hablas, después decides a quién le llega.
     new MutationObserver(() => { const sl = $('#sl', el); ideas.hidden = !!sl;
-      if (sl && !$('.dest', el)) { sl.insertAdjacentHTML('beforebegin', `<button class="dest" id="dest"><span class="dl">Llega a quienes aman</span><span class="dv"><i></i><b id="tmn">${esc(tema)}</b></span><span class="dc">Cambiar</span></button>`); $('#dest', el).onclick = openTema; sl.insertAdjacentHTML('beforebegin', `<button class="dest sp" id="spb"><span class="dl">Cómo viaja</span><span class="dv"><b id="spv">${spName(kindSp)}</b></span><span class="dc">Cambiar</span></button>`); $('#spb', el).onclick = openSp; const lf = S.left - 1; sl.insertAdjacentHTML('afterend', `<p class="cap lzleft">${dorada ? '' : lf > 0 ? (lf === 1 ? 'Después de esta te queda 1 botella.' : `Después de esta te quedan ${lf} botellas.`) : 'Es tu última botella de hoy. Mañana llega otra.'}</p>`); } }).observe($('#after', el), { childList: true });
+      if (sl && !$('.dest', el)) { sl.insertAdjacentHTML('beforebegin', `<button class="dest" id="dest"><span class="dl">Llega a quienes aman</span><span class="dv"><i></i><b id="tmn">${esc(tema)}</b></span><span class="dc">Cambiar</span></button>`); $('#dest', el).onclick = openTema; sl.insertAdjacentHTML('beforebegin', `<button class="dest sp" id="spb"><span class="dl">Cómo viaja</span><span class="dv"><b id="spv">${spName(kindSp)}</b></span><span class="dc">Cambiar</span></button>`); $('#spb', el).onclick = openSp; sl.insertAdjacentHTML('afterend', `<p class="cap lzleft" id="lzl"></p>`); paintLeft(); } }).observe($('#after', el), { childList: true });
     new MutationObserver(() => el.classList.toggle('recing', !!$('#rtm', el))).observe($('#rw', el), { childList: true });
   } }; };
 
@@ -863,7 +873,16 @@ R.llamada = ({ id = 'leo' }) => { const b = B[id]; return { cls: 'call clear', h
     $('#h', el).onclick = () => { clearInterval(iv); audio.pause(); const c = S.convs[id]; c.stage = 2; c.msgs.push({ f: 'sys', t: `Llamada · ${fmt(Math.max(t, 1))}` }); save(); go('chat', { id }); }; } }; };
 
 // ================= LO DEMÁS: vive en tu perfil, una pantalla por cosa =================
-const X = Object.assign({ far: 1, tide: 1, gift: 1, glass: 'Claro', captain: false, streak: 4 }, store.get('x', {}));
+const X = Object.assign({ far: 1, tide: 1, gift: 1, captain: false, streak: 4 }, store.get('x', {}));
+// Movimientos del Muelle (en la demo se guardan aquí; con cuenta vienen del servidor: my_moves).
+const MOVES = store.get('moves', null) || [['free', 3, 'bienvenida'], ['far', 1, 'bienvenida'], ['tide', 1, 'bienvenida'], ['gift', 1, 'bienvenida']].map(([item, delta, reason]) => ({ item, delta, reason, at: new Date().toISOString() }));
+function addMove(item, delta, reason) { if (window.LV || !delta) return; MOVES.unshift({ item, delta, reason, at: new Date().toISOString() }); store.set('moves', MOVES.slice(0, 40)); }
+const wallet = () => ({ free: S.left, far: X.far || 0, tide: X.tide || 0, gift: X.gift || 0 });
+// Lo nuevo desde tu última visita al Muelle: así ganar se nota.
+const newW = () => { const w = wallet(), seen = store.get('seenW', null); if (!seen) { store.set('seenW', w); return null; } const d = {}; let any = false; for (const k of ['far', 'tide', 'gift']) if (w[k] > seen[k]) { d[k] = w[k] - seen[k]; any = true; } return any ? d : null; };
+// La botella del día y el premio por responder, también en la demo.
+(function dailyDemo() { if (window.LV) return; const d = today(), last = store.get('dday', null); if (!last) return store.set('dday', d); if (last === d) return; store.set('dday', d); if (S.left < 9) { S.left += 1; save(); addMove('free', 1, 'dia'); } })();
+function earnDemo() { const d = today(), e = store.get('earn', { d, n: 0 }); if (e.d !== d) { e.d = d; e.n = 0; } if (e.n >= 3) return false; e.n++; store.set('earn', e); S.left += 1; save(); addMove('free', 1, 'respuesta'); return true; }
 S.sent = store.get('sent', [
   { kind: 'Pregunta', tema: 'Cine', idea: '¿Qué película verías mil veces?', heard: 9, ans: 2, when: 'Ayer' },
   { kind: 'Confesión', tema: 'Música', idea: '', heard: 4, ans: 0, when: 'Lunes' },
@@ -910,36 +929,42 @@ R.perfil = () => { const LVm = !!window.LV, n = LVm ? Math.max(streak(), LV.stre
   <div class="top"><button class="ib edge" data-go="mar" aria-label="Atrás">${I.back}</button><span class="cap"></span><button class="ib edge" data-go="ajustes" aria-label="Ajustes">${I.gear}</button></div>
   <div class="me-head mt1">${voiceMark('big', pk, cs)}<span><h1 class="title">${esc(S.name || 'Tú')}</h1><span class="tchips">${S.temas.map(t => `<span style="--c:${tc(t)}"><i></i>${esc(t)}</span>`).join('')}</span></span></div>
 
-  ${LVm ? '' : `<button class="month mt3" data-go="mes" style="--c1:${cs[0]};--c2:${cs[1]};--c3:${cs[2]}">
+  <div class="fl mt3">${friendRow('#7FD8C9', 'mic', S.intro ? 'Tu presentación' : 'Graba tu presentación', S.intro ? `${S.intro.secs} s · Se escucha al compartir nombres` : 'Tu voz en vez de una foto', 'data-go="presentacion"')}</div>
+
+  ${LVm ? '' : `<button class="month mt2" data-go="mes" style="--c1:${cs[0]};--c2:${cs[1]};--c3:${cs[2]}">
     <span class="mlbl">Tu ${mes} en Botella · Toca para verlo</span>
     <b class="mbig">${heard === 1 ? '1 persona escuchó' : `${heard} personas escucharon`} tu voz.</b>
     <span class="mrow"><span><b>${ans}</b>te ${ans === 1 ? 'respondió' : 'respondieron'}</span><span><b>${notas}</b>notas de voz</span>${top ? `<span><b style="color:${top[2]}">${top[0]}</b>tu tema con más respuestas</span>` : ''}</span>
     ${waveLine(pk)}
   </button>`}
 
-  <div class="acc3 mt2">
-    <button class="acc" data-go="botellas"><span class="vart">${sent.length ? sent.map(x => `<span class="mb">${voiceBottle(tc(x.tema), null, corkOf(x))}</span>`).join('') : `<span class="mb">${voiceBottle('#7FD8C9')}</span>`}</span><b>Mis botellas</b><small>${S.sent.length ? n_(S.sent.length, 'lanzada', 'lanzadas') : 'Lanza la primera'}</small></button>
-    <button class="acc" data-go="muelle"><span class="vart">${['far', 'tide', 'gift'].map(k => `<span class="mb">${voiceBottle('#7FD8C9', null, k)}</span>`).join('')}</span><b>Muelle</b><small>${esp ? n_(esp, 'especial', 'especiales') : 'Cómo ganarlas'}</small></button>
-    <button class="acc" data-go="presentacion"><span class="vart vic">${I.mic}</span><b>Tu presentación</b><small>${S.intro ? `${S.intro.secs} s grabados` : 'Tu voz, en vez de foto'}</small></button>
+  <button class="dockhero mt2" data-go="muelle">
+    <span class="dhart" aria-hidden="true"><span class="b1">${voiceBottle('#8E8CFF')}</span><span class="b2">${voiceBottle('#FFD27A')}</span><span class="b3">${voiceBottle('#FFB061')}</span></span>
+    <span class="dhtx"><span class="dhk">${I.dock}Muelle</span><b>Que tu voz llegue más lejos</b><small>Consigue botellas, mira cuántas tienes y en qué las usaste.</small></span>
+    <span class="dhcta">${n_(S.left + X.far + X.tide + X.gift, 'botella', 'botellas')}${newW() ? ' · hay nuevas' : ''}${I.chev}</span>
+  </button>
+
+  <p class="eyebrow">Tu voz</p>
+  <div class="duo2"${LVm ? ' style="grid-template-columns:1fr"' : ''}>
+    <button class="vcard" data-go="botellas"><span class="vart">${sent.length ? sent.map(x => `<span class="mb">${voiceBottle(tc(x.tema), null, corkOf(x))}</span>`).join('') : `<span class="mb">${voiceBottle('#7FD8C9')}</span>`}</span><b>Mis botellas</b><small>${S.sent.length ? `${n_(S.sent.length, 'botella', 'botellas')} · ${n_(S.sent.reduce((t, x) => t + (x.ans || 0), 0), 'respuesta', 'respuestas')}` : 'Todavía ninguna'}</small></button>
+    ${LVm ? '' : `<button class="vcard" data-go="mapa"><span class="vart cst">${temas.map(([t, k, c], i) => `<i style="--c:${c};--s:${8 + k * 3}px;--x:${[18, 62, 34, 76, 48][i % 5]}%;--y:${[30, 22, 70, 66, 46][i % 5]}%"></i>`).join('')}<em></em></span><b>Mapa de tu voz</b><small>Conectó con ${n_(temas.length, 'tema', 'temas')}</small></button>`}
   </div>
 
-  <details class="mas mt3"${store.get('masOpen') ? ' open' : ''}><summary><span><b>Más</b><small>${LVm ? 'Días seguidos, doradas e invitar' : 'Mapa de tu voz, días seguidos, amigos e invitar'}</small></span>${I.chev}</summary>
-    <div class="masin">
-      <button class="streakmini" data-go="bitacora"><span class="smn"><b>${n}</b> ${n === 1 ? 'día seguido' : 'días seguidos'} grabando</span><span class="smw" aria-hidden="true">${weekStrip()}</span>${I.chev}</button>
-      <div class="list mt2">
-        ${LVm ? '' : row('map', 'Mapa de tu voz', temas.length ? `Conectó con ${n_(temas.length, 'tema', 'temas')}` : 'Se dibuja con tus primeras respuestas', 'data-go="mapa"')}
-        ${LVm ? '' : row('quote', '¿Qué piensan de ti?', la ? `${n_(la, 'amigo respondió', 'amigos respondieron')} “${esc(lec.q)}”` : 'Tus amigos te responden con su voz', 'data-go="lecturas"')}
-        ${LVm ? '' : row('two', 'Botella para dos', S.duo ? (S.duo.friend ? 'Ya están las dos voces. Falta lanzarla.' : 'Falta la voz de tu amigo') : 'Graba una botella junto a un amigo', 'data-go="dos"')}
-        ${LVm ? '' : row('people', 'Salidas en grupo', goOut ? `Vas a ${n_(goOut, 'salida', 'salidas')}` : `${n_(S.outs.length, 'plan', 'planes')} esta semana`, 'data-go="salidas"')}
-        ${row('tide', 'Botellas doradas', 'Salen primero en tu mar. Las abre cualquiera', 'data-go="mar"')}
-        ${row('gift', 'Invitar a alguien', 'Comparte Botella con un amigo', 'data-a="inv"')}
-      </div>
-    </div>
-  </details>`,
-  bind(el) {
-    const acts = cuentaActs();
-    $$('[data-a]', el).forEach(b => b.onclick = () => acts[b.dataset.a]());
-    const d = $('.mas', el); d.addEventListener('toggle', () => store.set('masOpen', d.open ? 1 : 0));
+  <button class="streakmini mt2" data-go="bitacora"><span class="smn"><b>${n}</b> ${n === 1 ? 'día seguido' : 'días seguidos'} grabando</span><span class="smw" aria-hidden="true">${weekStrip()}</span>${I.chev}</button>
+
+  ${LVm ? '' : `<p class="eyebrow">Con tus amigos</p>
+  <div class="fl">
+    ${friendRow('#C7B8FF', 'quote', '¿Qué piensan de ti?', la ? `${n_(la, 'amigo respondió', 'amigos respondieron')} “${esc(lec.q)}”` : 'Tus amigos te responden con su voz', 'data-go="lecturas"')}
+    ${friendRow('#FF8E9E', 'two', 'Botella para dos', S.duo ? (S.duo.friend ? 'Ya están las dos voces. Falta lanzarla.' : 'Falta la voz de tu amigo') : 'Graba una botella junto a un amigo', 'data-go="dos"')}
+    ${friendRow('#FFB061', 'people', 'Salidas en grupo', goOut ? `Vas a ${n_(goOut, 'salida', 'salidas')}` : `${n_(S.outs.length, 'plan', 'planes')} esta semana`, 'data-go="salidas"')}
+  </div>`}
+
+  <div class="list mt3">
+    ${row('tide', 'Botellas doradas', 'Salen primero en tu mar. Las abre cualquiera', 'data-go="mar"')}
+    ${row('gift', 'Invitar a alguien', 'Comparte Botella con un amigo', 'data-a="inv"')}
+    ${row('key', 'Ajustes', 'Avisos, tus temas y tu cuenta', 'data-go="ajustes"')}
+  </div>`,
+  bind(el) { const acts = cuentaActs(); $$('[data-a]', el).forEach(b => b.onclick = () => acts[b.dataset.a]());
   } }; };
 
 // Ajustes: una pantalla, como en la pixel. Tres grupos (Avisos, Tu cuenta, Ayuda) y borrar la cuenta al final, aparte.
@@ -986,22 +1011,55 @@ const cuentaActs = () => { const acts = {
     };
   return acts; };
 
-// Muelle: tus botellas especiales y cómo se ganan. Nada se compra.
+// Muelle: una tienda de verdad, aunque por ahora todo es gratis. Ves cuántas tienes, consigues más, las usas y ves el historial.
+// Conseguir llama a beta_get (hasta 3 de cada una al día); cada toque se mide con su precio para saber qué compraría la gente.
 const SPECIAL = [
-  ['far', 'Que llega lejos', 'Empieza con 30 personas, también de temas cercanos.', '#8E8CFF'],
-  ['tide', 'Dorada', 'Sale primero en el mar de todos y cualquiera puede abrirla.', '#FFC24B'],
-  ['gift', 'De regalo', 'Se la mandas a alguien con quien conversas y recibe una botella más.', '#FFB061']
+  ['', 'p1', 'Normal', 'Llega a 12 personas que aman tu tema.', '#7FD8C9', 'Normales'],
+  ['far', 'far', 'Que llega lejos', 'Llega a 30 personas, también de temas cercanos.', '#00E1FF', 'Llegan lejos'],
+  ['tide', 'tide', 'Dorada', 'Llega a 12 personas de tu tema y, por 48 horas, sale primero en el mar de todos.', '#FFC24B', 'Doradas'],
+  ['gift', 'gift', 'De regalo', 'Se la mandas a alguien con quien conversas y recibe una botella normal.', '#E4ECF4', 'De regalo']
 ];
-const GLASS = [['Claro', '#CFE9F2'], ['Verde', '#7FD8A0'], ['Ámbar', '#FFB061'], ['Esmerilado', '#B9C6D3']];
-R.muelle = () => ({ cls: 'pin', html: `
+const NOMBRE = { free: ['normal', 'normales'], far: ['que llega lejos', 'que llegan lejos'], tide: ['dorada', 'doradas'], gift: ['de regalo', 'de regalo'] };
+const RAZON = { bienvenida: 'Regalo de bienvenida', dia: 'Tu botella del día', respuesta: 'Por responder una botella', tienda: 'Conseguida en el Muelle', lanzar: 'La lanzaste', regalo_mandado: 'La regalaste', regalo_recibido: 'Te la regalaron', racha: 'Por tus días seguidos', lunes: 'Por responder esta semana', primer_dia: 'Por completar tu primer día', dos: 'Botella para dos', dos_devuelta: 'Volvió tu botella para dos', sin_respuesta: 'Volvió sin respuesta en 7 días' };
+const ago = iso => { const m = Math.round((Date.now() - new Date(iso)) / 6e4); return m < 1 ? 'Ahora' : m < 60 ? `Hace ${m} min` : m < 1440 ? `Hace ${Math.round(m / 60)} h` : m < 2880 ? 'Ayer' : `Hace ${Math.round(m / 1440)} días`; };
+const useSp = k => { if (k === 'gift') { go('charlas'); toast('Abre una conversación y toca el menú para regalarle una botella.'); return; } store.set('lzsp', k || null); go('lanzar'); };
+async function claimSp(k, item, btn) { track('muelle_conseguir', { item: k || 'normal', precio: PRECIO[k] });
+  if (window.LV) return LV.claim(item, btn);
+  const d = today(), c = store.get('claims', { d, n: {} }); if (c.d !== d) { c.d = d; c.n = {}; }
+  if ((c.n[item] || 0) >= 3) { toast('Por hoy ya conseguiste 3 de esta botella. Mañana puedes conseguir más.'); return false; }
+  c.n[item] = (c.n[item] || 0) + 1; store.set('claims', c); if (k) X[k] = (X[k] || 0) + 1; else S.left += 1; addMove(k || 'free', 1, 'tienda'); saveX(); return true; }
+const moveRows = mv => (mv && mv.length ? mv.slice(0, 15).map(m => { const nm = NOMBRE[m.item] || NOMBRE.free, a = Math.abs(m.delta); return `<div class="item mv"><span class="tx"><b>${RAZON[m.reason] || 'Movimiento'}</b><small>${ago(m.at || m.created_at)}</small></span><span class="mvd ${m.delta > 0 ? 'up' : ''}">${m.delta > 0 ? '+' : '−'}${a} ${a === 1 ? nm[0] : nm[1]}</span></div>`; }).join('') : '<p class="cap">Todavía no hay movimientos.</p>');
+function buyDone(sh, close, k, n) { const nm = NOMBRE[k || 'free'];
+  $('.row-btns', sh).outerHTML = `<p class="buyok">${I.check}Listo. Ahora tienes ${n} ${n === 1 ? (k === 'gift' ? 'botella de regalo' : 'botella ' + nm[0]) : (k === 'gift' ? 'botellas de regalo' : 'botellas ' + nm[1])}.</p><div class="row-btns mt2"><button class="btn btn-a" id="use">${k === 'gift' ? 'Regalarla ahora' : 'Lanzarla ahora'}</button><button class="btn btn-q" id="stay">Seguir en el Muelle</button></div>`;
+  $('#use', sh).onclick = () => { close(); setTimeout(() => useSp(k), 210); }; $('#stay', sh).onclick = () => { close(); setTimeout(() => go('muelle', { nohash: true }), 210); }; }
+R.muelle = () => { const w = wallet(), nw = newW() || {}; store.set('seenW', w); const mv = window.LV ? LV.moves() : MOVES;
+  return { cls: 'pin', html: `
   ${back()}
   <h1 class="title mt1">Muelle</h1>
-  <p class="sub mt1">Cada botella especial tiene su propio color. Por ahora todas son gratis: se ganan usando tu voz.</p>
-  <div class="mcar mt3" id="mcar">${[...SPECIAL.map(([k, t, d]) => [t, d, GANA[k], SPC[k], X[k] ? `Tienes ${X[k]}` : 'Todavía no tienes', '', k]), ['Normales', 'Empiezan con 12 personas que aman tu tema.', 'Te llega una cada día y ganas otra cada vez que respondes una botella.', '#7FD8C9', `Tienes ${S.left}`, '', ''], ['Para dos', 'Tu voz y la de un amigo. Empieza con 20 personas y usa una normal.', 'La grabas con alguien que ya conoces.', '#FF8E9E', 'Grabar una', 'data-go="dos"']].map(([t, d, g, c, have, act, k], i) => `<${act ? 'button' : 'div'} class="mc" style="--c:${c}" ${act}><span class="mcart">${bottleSVG(c)}</span><em class="mchave">${have}</em><b>${t}</b><p>${d}</p><small>${g}</small>${k != null ? precio(k) : ''}</${act ? 'button' : 'div'}>`).join('')}</div>
-  <div class="mdots" id="mdots">${Array.from({ length: SPECIAL.length + 2 }, (_, i) => `<i class="${i ? '' : 'on'}"></i>`).join('')}</div>
-  <p class="cap mt2">Toda botella sigue llegando a más gente hasta que alguien responde.</p>
-  <button class="btn btn-2 mt3" data-go="bitacora">Regalos y vidrios por días seguidos</button>`,
-  bind(el) { const mc = $('#mcar', el), md = $$('#mdots i', el); mc.addEventListener('scroll', () => { const w = mc.firstElementChild.offsetWidth + 12, k = Math.round(mc.scrollLeft / w); md.forEach((d, j) => d.classList.toggle('on', j === k)); }, { passive: true }); } });
+  <p class="sub mt1">Consigue botellas, mira cuántas tienes y en qué las usaste. Mientras probamos Botella, todas son gratis.</p>
+  <div class="wal mt2" aria-label="Tus botellas">${SPECIAL.map(([k, , , , c, pl]) => `<span class="wl" style="--c:${c}"><i></i><b>${w[k || 'free']}</b>${pl}${nw[k] ? `<em>+${nw[k]} ${nw[k] > 1 ? 'nuevas' : 'nueva'}</em>` : ''}</span>`).join('')}</div>
+  <div class="mcar mt2" id="mcar">${SPECIAL.map(([k, item, t, d, c]) => { const n = w[k || 'free']; return `<div class="mc" style="--c:${c}"><span class="mcart">${bottleSVG(c, k)}</span><em class="mchave">${n ? `Tienes ${n}` : 'No tienes'}</em><b>${t}</b><p>${d}</p>${precio(k)}<div class="mcact"><button class="btn btn-a sm" data-get="${k}">Conseguir</button>${n ? `<button class="btn btn-2 sm" data-use="${k}">${k === 'gift' ? 'Regalar' : 'Lanzar'}</button>` : ''}</div></div>`; }).join('')}</div>
+  <div class="mdots" id="mdots">${SPECIAL.map((_, i) => `<i class="${i ? '' : 'on'}"></i>`).join('')}</div>
+  <p class="cap mt2">Toda botella sigue llegando a más gente hasta que alguien responde. Si en 7 días nadie la responde, te la devolvemos.</p>
+  <p class="eyebrow">Gratis, con tu voz</p>
+  <div class="list">${SPECIAL.map(([k, , t, , c]) => `<div class="item"><span class="tx"><b>${t}</b><small>${GANA[k]}</small></span></div>`).join('')}</div>
+  <button class="btn btn-2 mt2" data-go="bitacora">Ver tus días seguidos</button>
+  <button class="item mt2 duoi" data-go="dos"><span class="tx"><b>Botella para dos</b><small>Tu voz y la de un amigo. Llega a 20 personas y usa una normal.</small></span>${I.chev}</button>
+  <p class="eyebrow">Movimientos</p>
+  <div class="list moves" id="moves">${moveRows(mv)}</div>
+  <p class="cap mt2">Puedes conseguir hasta 3 de cada botella al día y lanzar hasta 6 por hora. La botella del día se acumula hasta 9.</p>`,
+  bind(el) { const mc = $('#mcar', el), md = $$('#mdots i', el); mc.addEventListener('scroll', () => { const w = mc.firstElementChild.offsetWidth + 12, k = Math.round(mc.scrollLeft / w); md.forEach((d, j) => d.classList.toggle('on', j === k)); }, { passive: true });
+    track('muelle_visto', {});
+    if (window.LV) LV.loadMoves().then(m => { const l = $('#moves', el); if (l && m) l.innerHTML = moveRows(m); }).catch(() => {});
+    $$('[data-use]', el).forEach(b => b.onclick = () => useSp(b.dataset.use));
+    $$('[data-get]', el).forEach(b => b.onclick = () => { const k = b.dataset.get, it = SPECIAL.find(x => x[0] === k);
+      sheet(`<div class="buy"><span class="buyart">${bottleSVG(it[4], k)}</span><h2 class="title">${it[2]}</h2><p class="sub">${it[3]}</p>
+        <div class="buyrow"><span>Precio</span>${precio(k)}</div>
+        <div class="buyrow"><span>Tienes</span><b>${wallet()[k || 'free']}</b></div>
+        <p class="cap">Mientras probamos Botella, nadie paga. Puedes conseguir hasta 3 de esta botella al día.</p></div>
+        <div class="row-btns mt2"><button class="btn btn-a" id="ok">Conseguir gratis</button><button class="btn btn-q" data-close>Ahora no</button></div>`, (sh, close) => {
+        $('#ok', sh).onclick = async () => { const ok = await claimSp(k, it[1], $('#ok', sh)); if (!ok) return; navigator.vibrate && navigator.vibrate([8, 40, 8]); buyDone(sh, close, k, wallet()[k || 'free']); }; }); });
+  } }; };
 
 // Mis botellas: a cuántas llegó cada una y quién respondió.
 const reachRow = x => `<span class="rbar"><i style="width:${Math.min(100, (x.heard || 0) / Math.max(1, reachOf(x)) * 100)}%"></i></span>`;
@@ -1049,8 +1107,9 @@ R.mapa = () => { const P = mapaT(), tot = P.reduce((a, p) => a + p[1], 0), mx = 
   <div class="list">${P.map(([t, n, c]) => `<div class="item" style="min-height:52px"><i class="orb" style="background:${c};width:10px;height:10px"></i><span class="tx"><b>${t}</b></span><span class="cap">${n_(n, 'persona', 'personas')}</span></div>`).join('')}</div>` }; };
 
 // Racha: días seguidos grabando tu voz (una botella, una respuesta o una pregunta para amigos).
-const UNLOCK = [[2, 'Una botella dorada', '#FFC24B'], [3, 'Vidrio coral', '#FF8E7A'], [5, 'Una botella de regalo', '#FFB061'], [7, 'Vidrio violeta', '#B49CFF'], [10, 'Una que llega lejos', '#8E8CFF'], [14, 'Vidrio aurora', '#7FD8C9'], [21, 'Dos botellas de regalo', '#FFB061'], [30, 'Vidrio de luna', '#DCE6F0']];
-R.bitacora = () => { const n = streak(), done = recToday(), nx = UNLOCK.find(u => u[0] > n), prev = (UNLOCK.filter(u => u[0] <= n).pop() || [0])[0];
+// Lo mismo que unlock_plan() en el servidor. Desde el 10/12 todo premio es una botella (los vidrios no cambiaban nada).
+const UNLOCK = [[2, 'Una botella dorada', '#FFC24B'], [3, 'Dos botellas normales', '#7FD8C9'], [5, 'Una botella de regalo', '#E4ECF4'], [7, 'Otra botella dorada', '#FFC24B'], [10, 'Una que llega lejos', '#00E1FF'], [14, 'Otra que llega lejos', '#00E1FF'], [21, 'Dos botellas de regalo', '#E4ECF4'], [30, 'Dos botellas doradas', '#FFC24B']];
+R.bitacora = () => { const n = window.LV ? Math.max(streak(), LV.streak()) : streak(), done = recToday(), nx = UNLOCK.find(u => u[0] > n), prev = (UNLOCK.filter(u => u[0] <= n).pop() || [0])[0];
   return { cls: 'pin', html: `
   ${back()}
   <div class="rhead mt1"><span class="rnum">${n}</span><h1 class="title">${n === 1 ? 'día seguido' : 'días seguidos'} grabando tu voz.</h1></div>

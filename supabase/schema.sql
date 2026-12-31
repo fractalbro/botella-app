@@ -183,6 +183,7 @@ alter table public.bottles add column if not exists voice2 text;
 alter table public.bottles add column if not exists voice2_secs int;
 alter table public.bottles add column if not exists voice2_peaks jsonb;
 alter table public.bottles add column if not exists wave2 boolean not null default false; -- ya no se usa (regla vieja de 8 + 4)
+alter table public.bottles add column if not exists refunded boolean not null default false; -- volvió a su dueño porque nadie respondió en 7 días
 alter table public.bottles add column if not exists grew_at timestamptz; -- la última vez que la botella sumó gente porque nadie respondía
 -- Alcance: una botella llega a 12 personas al lanzarla (30 si llega lejos, 20 si es para dos) y, mientras nadie responda,
 -- suma 6 más cada hora, sin tope, hasta llegar a todas las personas afines. Así siempre está llegando a gente nueva.
@@ -404,17 +405,19 @@ revoke execute on function public.deliver(uuid, int) from public, anon, authenti
 
 -- Se llama al abrir la app: botella gratis del día, tareas con hora y lo que trae el mar.
 create or replace function public.tide() returns profiles language plpgsql security definer set search_path = public as $$
-declare me profiles; r record; room int; fresh int;
+declare me profiles; r record; room int; fresh int; ob int; ot int; ofar int;
 begin
   update profiles set last_seen = now() where id = auth.uid() returning * into me;
   if me.id is null then return null; end if;
   if me.daily_day is distinct from lima_today() then
+    ob := me.bottles; ot := me.tide_left; ofar := me.far_left;
     update profiles set daily_day = lima_today(),
       bottles = case when bottles >= (case when captain then 30 else 9 end) then bottles else least(bottles + (case when captain then 3 else 1 end), case when captain then 30 else 9 end) end,
       far_left = far_left + (captain and extract(isodow from lima_today()) = 1)::int,
       -- cada lunes, una dorada para quien respondió al menos una botella en la última semana
       tide_left = least(tide_left + (extract(isodow from lima_today()) = 1 and exists (select 1 from convos c where c.b = me.id and c.created_at > now() - interval '7 days'))::int, 10)
       where id = me.id returning * into me;
+    perform wmove(me.id, 'free', me.bottles - ob, 'dia'); perform wmove(me.id, 'tide', me.tide_left - ot, 'lunes'); perform wmove(me.id, 'far', me.far_left - ofar, 'lunes');
   end if;
   perform tick();
   if not me.paused then
@@ -512,21 +515,23 @@ begin
   p_type := coalesce(p_type, 'free'); p_featured := coalesce(p_featured, false);
   if p_type not in ('free','color','far') then raise exception 'Ese tipo de botella no existe.'; end if;
   if p_kind is null or p_kind not in ('Pregunta','Confesión','Historia') then raise exception 'Ese tipo de botella no existe.'; end if;
-  if p_type = 'free' and me.bottles < 1 then raise exception 'Te quedaste sin botellas. Responde una o pide más en el muelle.'; end if;
-  if p_type = 'color' and me.color_left < 1 then raise exception 'Ya usaste tus botellas de color. Pide más en el muelle.'; end if;
-  if p_type = 'far' and me.far_left < 1 then raise exception 'Ya usaste tu botella que llega lejos. Pide otra en el muelle.'; end if;
-  if p_featured and me.tide_left < 1 then raise exception 'Te quedaste sin botellas doradas. Pide otra en el muelle.'; end if;
+  if p_type = 'free' and not p_featured and me.bottles < 1 then raise exception 'Te quedaste sin botellas normales. Consigue más en el Muelle o responde una botella.'; end if;
+  if p_type = 'color' and me.color_left < 1 then raise exception 'Ya usaste tus botellas de color.'; end if;
+  if p_type = 'far' and me.far_left < 1 then raise exception 'No te quedan botellas que llegan lejos. Consigue otra en el Muelle.'; end if;
+  if p_featured and me.tide_left < 1 then raise exception 'No te quedan botellas doradas. Consigue otra en el Muelle.'; end if;
+  if p_featured and p_type = 'far' then raise exception 'Una botella no puede ser dorada y llegar lejos a la vez.'; end if;
   if p_type = 'color' and nullif(trim(p_topic), '') is null then raise exception 'Elige el tema de tu botella.'; end if;
   if p_voice is null or split_part(p_voice, '/', 1) <> me.id::text then raise exception 'Falta tu nota de voz.'; end if;
   if (select count(*) from bottles where owner = me.id and created_at > now() - interval '1 hour') >= 6 then
-    raise exception 'Lanzaste muchas botellas seguidas. Espera un rato.';
+    raise exception 'Puedes lanzar hasta 6 botellas por hora. Espera un rato y lanza la siguiente.';
   end if;
   insert into bottles(owner, kind, body, voice, voice_secs, voice_peaks, btype, target_topic, target_district, featured, glass)
     values (me.id, p_kind, nullif(trim(p_body), ''), p_voice, least(greatest(p_secs, 1), 60), p_peaks, p_type,
             nullif(trim(p_topic), ''), null, p_featured, me.glass) returning id into bid;
-  update profiles set bottles = bottles - (p_type = 'free')::int, color_left = color_left - (p_type = 'color')::int, far_left = far_left - (p_type = 'far')::int,
+  update profiles set bottles = bottles - (p_type = 'free' and not p_featured)::int, color_left = color_left - (p_type = 'color')::int, far_left = far_left - (p_type = 'far')::int,
     tide_left = tide_left - p_featured::int
     where id = me.id returning * into me;
+  perform wmove(me.id, case when p_featured then 'tide' when p_type = 'far' then 'far' else 'free' end, -1, 'lanzar');
   n := deliver(bid, case when p_type = 'far' then 30 else 12 end);
   if n < 3 then n := n + sample_answer(bid); end if;
   return query select bid, n, me.bottles, me.color_left, me.far_left, me.tide_left;
@@ -597,6 +602,7 @@ begin
   if me.earned_day is distinct from lima_today() then me.earned := 0; end if;
   if me.earned < 3 then rw := true; me.earned := me.earned + 1; me.bottles := me.bottles + 1; end if;
   update profiles set earned = me.earned, earned_day = lima_today(), bottles = me.bottles where id = me.id;
+  if rw then perform wmove(me.id, 'free', 1, 'respuesta'); end if;
   return query select cid, rw, me.bottles;
 end $$;
 grant execute on function public.answer_delivery(uuid, text, int, jsonb) to authenticated;
@@ -733,14 +739,22 @@ declare me profiles;
 begin
   select * into me from profiles where id = auth.uid() for update;
   if me.id is null then raise exception 'Primero crea tu cuenta.'; end if;
-  if (select count(*) from beta_claims where who = me.id and created_at > now() - interval '1 day') >= 60 then
-    raise exception 'Ya pediste mucho del muelle hoy. Vuelve mañana.';
+  if (select count(*) from beta_claims where who = me.id and created_at > now() - interval '1 day') >= 12 then
+    raise exception 'Por hoy ya conseguiste muchas botellas en el Muelle. Mañana puedes conseguir más.';
+  end if;
+  if p_item in ('p1','far','tide','gift') and (select count(*) from beta_claims where who = me.id and item = p_item and created_at > now() - interval '1 day') >= 3 then
+    raise exception 'Por hoy ya conseguiste 3 de esta botella. Mañana puedes conseguir más.';
   end if;
   case
+    when p_item = 'p1' then
+      if me.bottles >= 60 then raise exception 'Ya tienes muchas botellas normales. Lanza alguna antes de conseguir más.'; end if;
+      update profiles set bottles = bottles + 1 where id = me.id returning * into me; perform wmove(me.id, 'free', 1, 'tienda');
     when p_item = 'color' then update profiles set color_left = least(color_left + 1, 20) where id = me.id returning * into me;
-    when p_item = 'far' then update profiles set far_left = least(far_left + 1, 10) where id = me.id returning * into me;
-    when p_item = 'tide' then update profiles set tide_left = least(tide_left + 1, 10) where id = me.id returning * into me;
-    when p_item = 'gift' then update profiles set gifts_left = least(gifts_left + 1, 10) where id = me.id returning * into me;
+    when p_item in ('far','tide','gift') then
+      if (case p_item when 'far' then me.far_left when 'tide' then me.tide_left else me.gifts_left end) >= 10 then raise exception 'Ya tienes 10 de esta botella. Usa alguna antes de conseguir más.'; end if;
+      update profiles set far_left = far_left + (p_item = 'far')::int, tide_left = tide_left + (p_item = 'tide')::int, gifts_left = gifts_left + (p_item = 'gift')::int
+        where id = me.id returning * into me;
+      perform wmove(me.id, p_item, 1, 'tienda');
     when p_item = 'who' then update profiles set who_open = true where id = me.id returning * into me;
     when p_item = 'p3' then update profiles set bottles = least(bottles + 3, 60) where id = me.id returning * into me;
     when p_item = 'p10' then update profiles set bottles = least(bottles + 10, 60) where id = me.id returning * into me;
@@ -797,9 +811,10 @@ declare other uuid := convo_other(p_convo); me profiles;
 begin
   if other is null then raise exception 'Esta conversación ya terminó.'; end if;
   select * into me from profiles where id = auth.uid() for update;
-  if me.gifts_left < 1 then raise exception 'Te quedaste sin botellas de regalo. Pide otra en el muelle.'; end if;
+  if me.gifts_left < 1 then raise exception 'No te quedan botellas de regalo. Consigue otra en el Muelle.'; end if;
   update profiles set gifts_left = gifts_left - 1 where id = me.id returning * into me;
   update profiles set bottles = least(bottles + 1, 60) where id = other and not is_sample;
+  perform wmove(me.id, 'gift', -1, 'regalo_mandado'); perform wmove(other, 'free', 1, 'regalo_recibido');
   insert into messages(convo_id, sender, body) values (p_convo, me.id, '#gift|');
   return me.gifts_left;
 end $$;
@@ -852,6 +867,33 @@ create table if not exists public.outing_members (
   primary key (outing, member)
 );
 alter table public.outing_members enable row level security;
+-- ========== MOVIMIENTOS DEL MUELLE (10/12) ==========
+-- Cada botella que entra o sale queda anotada: así el Muelle muestra un historial como el de una tienda real.
+create table if not exists public.wallet_moves (id bigserial primary key, who uuid not null references public.profiles(id) on delete cascade,
+  item text not null check (item in ('free','far','tide','gift')), delta int not null, reason text not null, created_at timestamptz not null default now());
+create index if not exists wallet_moves_who on public.wallet_moves(who, created_at desc);
+alter table public.wallet_moves enable row level security;
+drop policy if exists "mis movimientos" on public.wallet_moves;
+create policy "mis movimientos" on public.wallet_moves for select to authenticated using (who = auth.uid());
+create or replace function public.wmove(p_who uuid, p_item text, p_delta int, p_reason text) returns void language sql security definer set search_path = public as $$
+  insert into wallet_moves(who, item, delta, reason) select p_who, p_item, p_delta, p_reason from profiles p where p.id = p_who and not p.is_sample and coalesce(p_delta, 0) <> 0;
+$$;
+revoke execute on function public.wmove(uuid, text, int, text) from public, anon, authenticated;
+create or replace function public.my_moves() returns table (item text, delta int, reason text, created_at timestamptz) language sql stable security definer set search_path = public as $$
+  select m.item, m.delta, m.reason, m.created_at from wallet_moves m where m.who = auth.uid() order by m.created_at desc, m.id desc limit 40;
+$$;
+grant execute on function public.my_moves() to authenticated;
+-- El regalo de bienvenida también queda en el historial.
+create or replace function public.profile_welcome() returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  if new.is_sample then return new; end if;
+  perform wmove(new.id, 'free', new.bottles, 'bienvenida'); perform wmove(new.id, 'far', new.far_left, 'bienvenida');
+  perform wmove(new.id, 'tide', new.tide_left, 'bienvenida'); perform wmove(new.id, 'gift', new.gifts_left, 'bienvenida');
+  return new;
+end $$;
+drop trigger if exists profile_welcome on public.profiles;
+create trigger profile_welcome after insert on public.profiles for each row execute function public.profile_welcome();
+
 create table if not exists public.beta_claims (id bigserial primary key, who uuid not null references public.profiles(id) on delete cascade, item text not null, created_at timestamptz not null default now());
 alter table public.beta_claims enable row level security;
 
@@ -911,9 +953,10 @@ grant execute on function public.outing_boost(uuid) to authenticated;
 -- ========== CONSTANCIA: DÍAS SEGUIDOS Y DESBLOQUEOS ==========
 -- Un día cuenta si usaste tu voz: lanzar, responder, la pregunta de la marea o una nota en una conversación.
 create or replace function public.unlock_plan() returns table (days int, kind text, item text, label text) language sql immutable as $$
-  values (2, 'tide', '1', 'una botella dorada'), (3, 'glass', 'coral', 'el vidrio coral'), (5, 'gift', '1', 'una botella de regalo'),
-         (7, 'glass', 'violeta', 'el vidrio violeta'), (10, 'far', '1', 'una botella que llega lejos'), (14, 'glass', 'aurora', 'el vidrio aurora'),
-         (21, 'gift', '2', 'dos botellas de regalo'), (30, 'glass', 'luna', 'el vidrio de luna');
+  -- 10/12: los vidrios no cambiaban nada; Cesar eligió cambiarlos por botellas.
+  values (2, 'tide', '1', 'una botella dorada'), (3, 'free', '2', 'dos botellas normales'), (5, 'gift', '1', 'una botella de regalo'),
+         (7, 'tide', '1', 'otra botella dorada'), (10, 'far', '1', 'una botella que llega lejos'), (14, 'far', '1', 'otra botella que llega lejos'),
+         (21, 'gift', '2', 'dos botellas de regalo'), (30, 'tide', '2', 'dos botellas doradas');
 $$;
 create or replace function public.bump_streak(p_id uuid) returns void language plpgsql security definer set search_path = public as $$
 declare me profiles; d date := lima_today(); n int; u record;
@@ -925,12 +968,14 @@ begin
   for u in select * from unlock_plan() p where p.days <= n and not (p.days = any(me.unlocks)) order by p.days loop
     update profiles set unlocks = array_append(unlocks, u.days),
       glasses = case when u.kind = 'glass' then array_append(glasses, u.item) else glasses end,
+      bottles = bottles + case when u.kind = 'free' then u.item::int else 0 end,
       tide_left = tide_left + case when u.kind = 'tide' then u.item::int else 0 end,
       gifts_left = gifts_left + case when u.kind = 'gift' then u.item::int else 0 end,
       far_left = far_left + case when u.kind = 'far' then u.item::int else 0 end
     where id = p_id;
+    if u.kind in ('free','tide','gift','far') then perform wmove(p_id, u.kind, u.item::int, 'racha'); end if;
     perform notify(p_id, 'unlock', u.days || ' días seguidos: ganaste ' || u.label,
-      case when u.kind = 'glass' then 'Es tuyo para siempre. Elígelo en tu bitácora.' else 'Ya está en tu muelle.' end, 'bitacora');
+      'Ya está en tu Muelle, lista para lanzar.', 'bitacora');
   end loop;
 end $$;
 revoke execute on function public.bump_streak(uuid) from public, anon, authenticated;
@@ -1117,9 +1162,19 @@ begin
     perform notify(case when r.last_sender = r.a then r.b else r.a end, 'cooling', 'Una conversación se enfría',
       'Si nadie responde en unas horas, vuelve al mar. Mándale una nota de voz.', 'chat', r.id::text);
   end loop;
+  -- Botellas que pasaron 7 días sin ninguna respuesta: vuelven a quien las lanzó, del mismo tipo.
+  for r in update bottles b set refunded = true
+    where not b.refunded and not b.hidden and b.tide_day is null and b.created_at < now() - interval '7 days' and b.created_at > now() - interval '10 days'
+      and not exists (select 1 from convos c where c.bottle_id = b.id) and exists (select 1 from profiles o where o.id = b.owner and not o.is_sample)
+    returning b.owner, b.btype, b.featured loop
+    update profiles set bottles = bottles + (r.btype <> 'far' and not r.featured)::int, far_left = far_left + (r.btype = 'far')::int, tide_left = tide_left + r.featured::int where id = r.owner;
+    perform wmove(r.owner, case when r.featured then 'tide' when r.btype = 'far' then 'far' else 'free' end, 1, 'sin_respuesta');
+    perform notify(r.owner, 'refund', 'Tu botella volvió', 'Pasaron 7 días y nadie la respondió. Te la devolvimos para que la lances otra vez.', 'store');
+  end loop;
   -- Botellas para dos que nadie completó: se cancelan y la botella vuelve a quien la empezó.
   for r in update duos set status = 'cancelled' where status = 'open' and expires_at < now() returning owner loop
     update profiles set bottles = bottles + 1 where id = r.owner;
+    perform wmove(r.owner, 'free', 1, 'dos_devuelta');
     perform notify(r.owner, 'duo', 'Tu botella para dos venció', 'Nadie grabó la otra mitad. Te devolvimos tu botella.', 'mine');
   end loop;
   -- Lecturas que cumplieron sus 24 horas.
@@ -1202,6 +1257,7 @@ begin
   if heard and answered and launched and not me.quest_done then
     update profiles set quest_done = true, far_left = far_left + 1 where id = me.id and not quest_done returning * into me;
     just := me.id is not null;
+    if just then perform wmove(me.id, 'far', 1, 'primer_dia'); end if;
     if just then perform notify(me.id, 'quest', 'Completaste tu primer día', 'Ganaste una botella que llega lejos: llega a 30 personas.', 'launch'); end if;
     select * into me from profiles where id = auth.uid();
   end if;
@@ -1239,10 +1295,11 @@ begin
   if me.id is null then raise exception 'Primero crea tu cuenta.'; end if;
   if p_kind is null or p_kind not in ('Pregunta','Confesión','Historia') then raise exception 'Ese tipo de botella no existe.'; end if;
   if p_voice is null or split_part(p_voice, '/', 1) <> me.id::text then raise exception 'Falta tu nota de voz.'; end if;
-  if me.bottles < 1 then raise exception 'Te quedaste sin botellas. Responde una o pide más en el muelle.'; end if;
+  if me.bottles < 1 then raise exception 'Te quedaste sin botellas normales. Consigue más en el Muelle o responde una botella.'; end if;
   if (select count(*) from duos where owner = me.id and status = 'open' and expires_at > now()) >= 2 then raise exception 'Ya tienes dos botellas para dos esperando a tu dúo.'; end if;
   insert into duos(owner, kind, body, voice, voice_secs, voice_peaks) values (me.id, p_kind, nullif(trim(p_body), ''), p_voice, least(greatest(p_secs, 1), 60), p_peaks) returning token into tk;
   update profiles set bottles = bottles - 1 where id = me.id returning * into me;
+  perform wmove(me.id, 'free', -1, 'dos');
   return jsonb_build_object('token', tk, 'left_bottles', me.bottles);
 end $$;
 grant execute on function public.duo_start(text, text, text, int, jsonb) to authenticated;
@@ -1438,7 +1495,7 @@ do $$ begin
 end $$;
 
 -- La app pregunta esto al abrir: si el servidor quedó desactualizado, lo dice en vez de fallar en silencio.
-create or replace function public.app_version() returns int language sql immutable as $$ select 7 $$;
+create or replace function public.app_version() returns int language sql immutable as $$ select 8 $$;
 grant execute on function public.app_version() to anon, authenticated;
 
 -- Las funciones de servicio no se exponen.
