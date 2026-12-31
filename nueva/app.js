@@ -82,7 +82,7 @@ const GANA = {
   gift: 'La ganas a los 5 y a los 21 días seguidos.'
 };
 const baseOf = x => x.far ? 30 : x.duo ? 20 : 12;
-const reachOf = x => x ? (x.reached || baseOf(x) + (x.heard || 0) * 3) : 0;
+const reachOf = x => x ? (window.LV ? x.reached || 0 : x.reached || baseOf(x) + (x.heard || 0) * 3) : 0;
 // Normales del día en la demo: la misma regla que el servidor (una por día hasta juntar 9; hasta 3 por responder).
 const today = () => new Date().toLocaleDateString('en-CA');
 const save = () => { store.set('shore', S.shore); store.set('convs', S.convs); store.set('name', S.name); store.set('temas', S.temas); store.set('left', S.left); store.set('mine', S.mine); };
@@ -234,7 +234,7 @@ function recorder(on) {
   async function finish() { if (!end) { st = 'fin'; end = { why: 'corte', secs: secs() }; } clean(); const b = new Blob(chunks, { type: mr.mimeType }); if (!b.size || end.secs < .8) return on.falla('corta', end.why); on.fin({ secs: end.secs, url: await AUD.put(b), pk: bins(vols) }, end.why); }
   const live = () => { t0 = performance.now(); st = 'graba'; on.graba(); };
   const step = v => { vols.push(v); const s = secs(), n = vols.length; on.tick(s, Array.from({ length: 28 }, (_, i) => vols[n - 28 + i] || 0)); if (s >= MAX_S) stop('limite'); };
-  (async () => { REC = me; askT = setTimeout(() => st === 'pide' && on.pide(), 350);
+  (async () => { REC = me; askT = setTimeout(async () => { let p; try { p = (await navigator.permissions.query({ name: 'microphone' })).state; } catch (e) {} if (st === 'pide' && p !== 'granted') on.pide(); }, 350);
     try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {}   // dentro del toque: iOS lo deja andar
     try { if (!navigator.mediaDevices || !window.MediaRecorder) throw { name: 'NotFoundError' }; const s = await navigator.mediaDevices.getUserMedia({ audio: true }); if (st === 'fin') { s.getTracks().forEach(t => t.stop()); return; } stream = s; }
     catch (e) { if (st === 'fin') return; if (DEMO && e.name === 'NotFoundError') { clearTimeout(askT); live(); simT = setInterval(() => step(.3 + .3 * Math.abs(Math.sin(performance.now() / 190)) + .2 * Math.random()), 60); return; }
@@ -529,9 +529,10 @@ R.presentacion = () => { const p = S.intro; return { cls: 'nightbg', html: `
   bind(el) { recUI(el, 'Desliza para guardarla', r => { if (window.LV) return LV.intro(r); S.intro = { url: r.url, secs: r.secs, pk: r.pk }; saveX(); track('presentacion_grabada', { segundos: r.secs }); go('perfil'); toast('Presentación guardada'); }); } }; };
 
 // onSend(grabación) devuelve false (o una promesa que da false) si no se pudo enviar: la grabación se queda para reintentar.
-const draftKey = (s, p) => s + ':' + ((p && p.id) || '');
+const ENVIA = new Set(), draftKey = (s, p) => s + ':' + ((p && p.id) || (s === 'hoy' ? HOY.q : ''));
 const setDraft = (k, r) => { const L = store.get('drafts', []).filter(d => d.k !== k); if (r) L.push({ k, url: r.url, secs: r.secs, pk: r.pk }); store.set('drafts', L.slice(-6)); };
-const getDraft = k => store.get('drafts', []).find(d => d.k === k) || null;
+const getDraft = k => store.get('drafts', []).find(d => d.k === k && !ENVIA.has(d.url)) || null;
+const dropDraft = u => store.set('drafts', store.get('drafts', []).filter(d => d.url !== u));
 const rsecs = r => Math.max(1, Math.round(r.secs));
 const myWave = r => { const L = r.pk || []; if (L.length && Math.max(...L) > .13) store.set('mypk', L); };
 const liveBars = (bars, lv) => bars.forEach((b, i) => b.style.transform = `scaleY(${Math.max(.09, Math.min(1, lv[i] || 0)).toFixed(3)})`);
@@ -556,9 +557,9 @@ function recUI(el, slideLabel, onSend, hintTop = '') {
     $('#again', el).onclick = start;
     if (why) { say(`${CORTE[why] || `Grabación lista, ${fmt(secs)}.`} Escúchala o desliza para enviar.`); $('.player', rw).focus({ preventScroll: true }); }
     after.innerHTML = `<div class="slide" id="sl"></div>`; const arm = () => slider($('#sl', el), slideLabel, async () => {
-      stopAudio(); let ok; try { ok = await onSend({ url: r.url, secs, pk: r.pk }); } catch (e) { ok = false; }
+      stopAudio(); let ok; ENVIA.add(r.url); try { ok = await onSend({ url: r.url, secs, pk: r.pk }); } catch (e) { ok = false; } finally { ENVIA.delete(r.url); }
       if (ok === false) { if ($('#sl', el) && el.isConnected) { arm(); $('#sl .knob', el).focus({ preventScroll: true }); } return; }
-      setDraft(dk, null); myWave(r); markDay(); }); arm();
+      dropDraft(r.url); myWave(r); markDay(); }); arm();
   };
   const dr = getDraft(dk); dr ? show(dr) : idle();
 }
@@ -580,9 +581,9 @@ function voiceDock(el, id, send, mineLast) {
   const show = (r, why) => { const secs = rsecs(r); rb.hidden = true; dock.classList.add('busy', 'review'); box.hidden = false;
     box.innerHTML = `${CORTE[why] ? `<p class="cap">${CORTE[why]}</p>` : ''}<div class="mynote">${player(r.url || 'mine' + secs, { mine: true, secs, peaks: r.pk })}</div><div class="drow"><button class="btn btn-2" id="again">Grabar otra vez</button><button class="btn btn-a" id="dsend">Enviar</button></div>`;
     $('#again', box).onclick = start; const b = $('#dsend', box);
-    b.onclick = async () => { if (b.disabled) return; stopAudio(); b.disabled = $('#again', box).disabled = true; b.textContent = 'Enviando…'; say('Enviando…'); let ok; try { ok = await send({ url: r.url, secs, pk: r.pk }); } catch (e) { ok = false; }
+    b.onclick = async () => { if (b.disabled) return; stopAudio(); b.disabled = $('#again', box).disabled = true; b.textContent = 'Enviando…'; say('Enviando…'); let ok; ENVIA.add(r.url); try { ok = await send({ url: r.url, secs, pk: r.pk }); } catch (e) { ok = false; } finally { ENVIA.delete(r.url); }
       if (ok === false) { if (b.isConnected) { b.disabled = $('#again', box).disabled = false; b.textContent = 'Enviar otra vez'; b.focus({ preventScroll: true }); } return; }
-      setDraft(dk, null); myWave(r); markDay(); if (el.isConnected) { idle(true); say('Nota enviada.'); } };
+      dropDraft(r.url); myWave(r); markDay(); if (el.isConnected) { idle(true); say('Nota enviada.'); } };
     if (why) { $('.player', box).focus({ preventScroll: true }); say(`${CORTE[why] || `Nota lista, ${fmt(secs)}.`} Escúchala antes de enviarla.`); } };
   rb.onclick = () => rec ? rec.stop() : start();
   const d = getDraft(dk); d ? show(d) : idle();
@@ -709,7 +710,7 @@ R.mar = () => {
     return `<section class="reel" style="--c:${tc(S.mine.tema)}" data-i="${i}">
         <div class="cover">${voiceBottle(tc(S.mine.tema), S.mine.pk || (PK[S.mine.url] || [])[1], corkOf(S.mine))}</div>
         <div class="rtx"><span class="rtag"><i></i>Tu ${esc(S.mine.kind.toLowerCase())} · ${esc(S.mine.tema)}</span>
-          <h2 class="rq">${`Ya llegó a ${reachOf(S.mine)} personas.`}</h2>
+          <h2 class="rq">${reachOf(S.mine) ? `Ya llegó a ${n_(reachOf(S.mine), 'persona', 'personas')}.` : 'Tu botella va en camino.'}</h2>
           <p class="rmeta">Y sigue viajando hasta que alguien te responda.</p>
           <div class="ract"><button class="btn rbtn" data-go="botellas">${I.bottle}Ver mis botellas</button></div></div></section>`;
   };
@@ -994,7 +995,7 @@ const muteUI = (el, on) => { $('#mute', el).setAttribute('aria-pressed', on); $(
 R.llamada = ({ id = 'leo' }) => { const b = B[id]; return { cls: 'call clear', html: `
   <p class="cap">Llamada de voz</p><h1 class="title">${esc(b.name)}</h1><p class="sub" id="ct">Conectando…</p>
   ${callWaves(b.name, b.c)}
-  <div class="cctl"><button class="cbt" id="mute" aria-pressed="false"><span>${I.micoff}</span>Silenciar</button><button class="hang" id="h" aria-label="Colgar">${I.phone}</button><span class="cbt" aria-hidden="true"></span></div>
+  <div class="cctl"><button class="cbt" id="mute" aria-pressed="false"><span>${I.micoff}</span>Silenciar</button><button class="cbt" id="h"><span class="hang">${I.phone}</span>Colgar</button></div>
   <p class="cap csafe">${I.lock}Solo voz. Tu número no se comparte.</p>`,
   bind(el) { let t = 0, iv, off = false; const v = `${id}-call`, pk = (PK[v] || [9, []])[1], ph = () => audio.duration ? audio.currentTime / audio.duration : 0;
     setTimeout(() => { if (!el.isConnected) return; lodV = v; lodOk = false; audio.src = `v/${v}.mp3?v=2`; audio.play().catch(() => {}); iv = setInterval(() => { if (!el.isConnected) return clearInterval(iv); t++; const c = $('#ct', el); c && (c.textContent = fmt(t)); }, 1000); }, 1200);

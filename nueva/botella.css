@@ -882,12 +882,13 @@ svg{display:block}
 @keyframes blink{50%{opacity:.25}}
 
 /* ---------- llamada: silenciar y altavoz ---------- */
-.cctl{display:flex;align-items:center;justify-content:center;gap:28px;margin-top:28px}
-.cctl .hang{margin-top:0}
+.cctl{display:flex;align-items:center;justify-content:center;gap:48px;margin-top:28px}
 .cbt{display:grid;justify-items:center;gap:8px;font-size:var(--fs-s);color:var(--fg-2);min-width:64px}
 .cbt span{width:60px;height:60px;border-radius:50%;display:grid;place-items:center;background:rgb(var(--cream) / .12);transition:background var(--d-out)}
 .cbt svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 .cbt[aria-pressed=true] span{background:var(--fg);color:var(--bg)}
+.cbt .hang{width:60px;height:60px;margin:0;background:var(--danger)}
+.cbt .hang svg{fill:rgb(var(--white));stroke:none}
 .csafe{display:inline-flex;align-items:center;gap:4px;margin-top:16px}.csafe svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.8}
 
 /* ---------- reportar ---------- */
@@ -1336,7 +1337,7 @@ h1[tabindex="-1"]:focus,h2[tabindex="-1"]:focus,.who-is:focus{outline:none}
   .msg .wave,.chat .msg.them .wave,.chat .msg.me .wave{width:auto;flex:1 1 24px}.msg .wave i{flex:1 1 1px}.msg .player,.chat .msg .player{width:100%;gap:6px}
   .chat .msg.them,.chat .msg.me{width:auto}
   .tgrid{grid-template-columns:repeat(2,1fr)}
-  .cctl{gap:8px}.cbt{min-width:44px}.cbt span{width:48px;height:48px}.cctl .hang{width:56px;height:56px}
+  .cctl{gap:8px}.cbt{min-width:44px}.cbt span{width:48px;height:48px}.cbt .hang{width:48px;height:48px}
   .tab span{white-space:normal;text-align:center;overflow-wrap:anywhere;line-height:1.1}
   .fb .lbl{white-space:normal;max-width:30vw;text-align:center}
   .ctop2 .chead b{white-space:normal;overflow-wrap:anywhere}

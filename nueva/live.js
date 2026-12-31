@@ -37,7 +37,7 @@ window.LVsrc = () => {
     if (u.length) { const { data } = await sb.storage.from('voice').createSignedUrls(u, 10800); (data || []).forEach(d => { if (d.signedUrl) { D.urls.set(d.path, d.signedUrl); D.urlx.set(d.path, now + 9e6); } }); }
   }
   // Cada voz queda en PK con su duración y su forma, así las pantallas la dibujan igual que las de ejemplo.
-  const voz = (path, secs, peaks, seed) => { const u = D.urls.get(path); if (!u) return 'x' + hashS(seed || path); D.paths.set(u, path); PK[u] = [secs || 8, pk28(peaks) || fakePeaks(hashS(path) % 9)]; return u; };
+  const voz = (path, secs, peaks, seed) => { const u = D.urls.get(path); if (!u) { const x = 'x' + hashS(seed || path); if (path) D.paths.set(x, path); return x; } D.paths.set(u, path); PK[u] = [secs || 8, pk28(peaks) || fakePeaks(hashS(path) % 9)]; return u; };
   async function blobOf(r) { const b = r && r.url ? await AUD.blob(r.url) : null; if (!b || !b.size) throw { message: 'No se grabó nada. Graba otra vez.' }; return b; }
   async function upload(blob) {
     const ext = /mp4|aac|m4a/.test(blob.type) ? 'm4a' : 'webm', path = `${uid()}/${crypto.randomUUID()}.${ext}`;
@@ -98,7 +98,7 @@ window.LVsrc = () => {
   const LOADERS = { mar: [loadShore, loadHome, () => loadConvos().then(loadMine)], charlas: [loadConvos], chat: [loadConvos], botellas: [() => loadConvos().then(loadMine)], perfil: [loadMe, () => loadConvos().then(loadMine)], muelle: [loadMe], hoy: [loadHome, loadMarea], lanzar: [loadMe] };
   const sig = () => JSON.stringify([S.shore, Object.values(S.convs).map(c => [c.msgs.length, c.stage, c.unread, c.typing]), S.sent.map(x => [x.reached, x.heard, x.ans]), S.left, X.far, X.tide, X.gift, HOY.q, D.home && D.home.tide, D.marea && D.marea.last && D.marea.last.voices && D.marea.last.voices.length, !!S.intro]);
   const quiet = () => !!(REC || document.querySelector('.scr:not(.leave) #sl, .scr:not(.leave) .dock.busy') || document.querySelector('.sheet') || (typeof curP !== 'undefined' && curP));
-  function redraw(names) { if (names.includes(curName) && !quiet()) go(curName, { ...curPar, nohash: true, lv: 1 }); }
+  function redraw(names) { clearTimeout(D.rt); if (!names.includes(curName)) return; if (quiet()) { D.rt = setTimeout(() => redraw(names), 1000); return; } go(curName, { ...curPar, nohash: true, lv: 1 }); }
   function refresh(name) {
     const L = LOADERS[name]; if (!L || !D.me) return; const before = sig();
     Promise.all(L.map(f => f())).then(() => { if (curName === name && sig() !== before) redraw([name]); }).catch(() => { if (!navigator.onLine) toast('Sin señal. Lo que ves puede no estar al día.', '#FF7B7E'); });
@@ -197,7 +197,7 @@ window.LVsrc = () => {
     C.to = setTimeout(() => { if (CALL === C && C.state !== 'live') callEnd('No contestó. Déjale una nota de voz.'); }, 40000);
   }
   function callIncoming(id) {
-    if (CALL || quiet()) return; const C = CALL = { convo: id, role: 'in', state: 'incoming', stream: null, q: [] };
+    if (CALL || REC || document.querySelector('.sheet')) return; const C = CALL = { convo: id, role: 'in', state: 'incoming', stream: null, q: [] };
     go('llamada', { id }); callJoin(C); navigator.vibrate && navigator.vibrate([200, 100, 200]);
     C.to = setTimeout(() => { if (CALL === C && C.state === 'incoming') callEnd('Llamada perdida.', true); }, 40000);
   }
@@ -261,7 +261,7 @@ window.LVsrc = () => {
       <p class="cap">Llamada de voz</p><h1 class="title">${esc(b.name || 'Alguien que ama ' + b.theme)}</h1><p class="sub" id="ct">${lab()}</p>
       ${callWaves(b.name || 'Su voz', b.c)}
       ${C.state === 'incoming' ? `<div class="row-btns" style="width:100%"><button class="btn btn-a" id="ok">${I.phone}Contestar</button><button class="btn btn-q" id="no">Ahora no</button></div>`
-        : `<div class="cctl"><button class="cbt" id="mute" aria-pressed="false"><span>${I.micoff}</span>Silenciar</button><button class="hang" id="h" aria-label="Colgar">${I.phone}</button><span style="width:72px"></span></div>`}
+        : `<div class="cctl"><button class="cbt" id="mute" aria-pressed="false"><span>${I.micoff}</span>Silenciar</button><button class="cbt" id="h"><span class="hang">${I.phone}</span>Colgar</button></div>`}
       <p class="cap csafe">${I.lock}Solo voz. Tu número no se comparte.</p>`,
       bind(el) { runWaves(el, () => CALL && CALL.lt ? CALL.lt() : 0, () => CALL && CALL.lm && CALL.state === 'live' ? CALL.lm() : 0); const t = setInterval(() => { const ct = $('#ct', el); if (!ct || !document.body.contains(el) || !CALL) return clearInterval(t); ct.textContent = lab(); el.classList.toggle('live', CALL.state === 'live'); }, 250);
         const ok = $('#ok', el); ok && (ok.onclick = callAccept); const no = $('#no', el); no && (no.onclick = () => callEnd('', false));
@@ -306,6 +306,7 @@ window.LVsrc = () => {
       if (code) { const c = code.trim().toUpperCase(); store.set('code', c); store.set('vialink', true); track('invitacion_abierta', { tipo: c.startsWith('L:') ? 'lectura' : c.startsWith('D:') ? 'duo' : 'codigo' }); history.replaceState(null, '', location.pathname + location.hash); rpc('check_code', { p_code: c }).then(ok => { store.set('codeok', !!ok); if (!ok) { store.set('code', null); if (!CQ.some(q => q.k === 'code')) CQ.unshift(QCODE); } }).catch(() => {}); }
       if (!store.get('codeok', false) && !store.get('code', null) && !CQ.some(q => q.k === 'code')) CQ.unshift(QCODE);
       sb.auth.onAuthStateChange((ev, ses) => { D.ses = ses; if (ev === 'PASSWORD_RECOVERY') setTimeout(() => LV.newPass(), 300); });
+      if (store.get('onb')) go('cargando', { nohash: true });
       try { const { data } = await sb.auth.getSession(); D.ses = data && data.session; } catch (e) {}
       const h = location.hash.slice(1), rt = store.get('route'), par = rt && rt.n === h ? rt.p : {};
       if (D.ses) {
@@ -318,7 +319,7 @@ window.LVsrc = () => {
       go(['bienvenida', 'abrir', 'grabar', 'cuenta', 'entrar', 'olvide'].includes(h) ? h : 'bienvenida', par);
     },
     on(name, p) { if (!p.lv) refresh(name); },
-    guard(name) { if (D.me || D.ses) return name; return ['bienvenida', 'abrir', 'grabar', 'cuenta', 'entrar', 'olvide'].includes(name) ? name : 'bienvenida'; },
+    guard(name) { if (D.me || D.ses || name === 'cargando') return name; return ['bienvenida', 'abrir', 'grabar', 'cuenta', 'entrar', 'olvide'].includes(name) ? name : 'bienvenida'; },
     // abrir y devolver una botella del mar
     open(id) { if (B[id] && B[id].live) rpc('open_delivery', { p_id: id }).catch(() => {}); },
     async pass(id) { try { await rpc('return_delivery', { p_id: id }); S.shore = S.shore.filter(x => x !== id); go('mar'); toast('Volvió al mar. Le llegará a otra persona.'); } catch (e) { fail(e); } },

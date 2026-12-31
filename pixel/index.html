@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<script>if(/\/pixel$/.test(location.pathname))location.replace(location.pathname+"/"+location.search+location.hash)</script>
 <title>Botella · Pixel</title>
 <meta name="theme-color" content="#FAF6EE">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -73,6 +74,7 @@ const KEYS = Object.keys(CAT), K5 = ['amor', 'viajar', 'cine', 'libros', 'musica
 const T2K = { 'Música':'musica', 'Cine':'cine', 'Libros':'libros', 'Comida':'comida', 'Viajar':'viajar', 'Viajes':'viajar', 'La ciudad':'ciudad', 'Fútbol':'futbol', 'Arte':'arte', 'Tecnología':'tecno', 'Filosofía':'filo', 'Amor':'amor', 'Trabajo':'trabajo' };
 const tk = t => T2K[t] || (CAT[t] ? t : null);
 const AMA = { musica:'la música', cine:'el cine', libros:'los libros', comida:'la comida', viajar:'viajar', ciudad:'la ciudad', futbol:'el fútbol', arte:'el arte', tecno:'la tecnología', filo:'la filosofía', amor:'el amor', trabajo:'su trabajo' };
+const QA = (k, pl) => k === 'amor' ? (pl ? 'creen en el amor' : 'cree en el amor') : (pl ? 'aman ' : 'ama ') + (AMA[k] || CAT[k].n.toLowerCase());
 // Nombres de antes (la botella era de un género). Se leen para lo guardado en el teléfono y en audios viejos.
 const OLD = { roja:'amor', azul:'viajar', morada:'cine', verde:'filo', amarilla:'ciudad' };
 Object.entries(OLD).forEach(([o, n]) => CAT[o] = CAT[n]);
@@ -331,7 +333,7 @@ function stop() {
 async function toggle(o) {
   if (playing && voxIs(o)) return stop();
   // Volver a intentar en vivo: el enlace firmado pudo vencer, se pide otro.
-  if (LIVE && o.path && VOX && VOX.id === o.id && VOX.st === 'error') { voxCue(); R.urls.delete(o.path); voxBusy(o.id); try { await signed([o.path]); } catch (e) {} const u = VUI.get(o.id); if (!u || !u.root.isConnected || playing) return; o.url = R.urls.get(o.path); }
+  if (LIVE && o.path && VOX && VOX.id === o.id && VOX.st === 'error') { voxCue(); R.urls.delete(o.path); voxBusy(o.id); try { await signed([o.path]); } catch (e) {} voxBusy(o.id, false); const u = VUI.get(o.id); if (!u || !u.root.isConnected || playing) return; o.url = R.urls.get(o.path); }
   play(o);
 }
 const voxDrop = id => { AT.delete(id); if (VOX && VOX.id === id) { stop(); VOX = null; } AT.delete(id); };
@@ -561,8 +563,9 @@ async function micOut(r) {
   else if (r === 'none') toast('Aquí no se puede grabar. Si lo abriste desde otra app, ábrelo en Safari o Chrome.', '#D63434');
   else if (r === 'nomic') toast('No encontramos un micrófono. Conéctalo e intenta otra vez.', '#D63434');
 }
+const SES = new Map(); // la grabación que se ve ahora en cada pantalla
 function session(key, { max = 60, on, tick }) {
-  const s = { key, max, st: DRAFT.has(key) ? 'ready' : 'idle', take: DRAFT.get(key) || null, note: '', granted: false }; let t = 0;
+  const s = { key, max, st: DRAFT.has(key) ? 'ready' : 'idle', take: DRAFT.get(key) || null, note: '', granted: false, on }; let t = 0; SES.set(key, s);
   s.start = async () => {
     if (s.st === 'ask' || s.st === 'rec' || s.st === 'fin' || MIC.on) return; stop(); s.st = 'ask'; s.note = ''; s.granted = false; on(s);
     try { navigator.permissions.query({ name: 'microphone' }).then(p => { if (p.state === 'granted' && s.st === 'ask') { s.granted = true; on(s); } }, () => {}); } catch (e) {}
@@ -581,7 +584,7 @@ function session(key, { max = 60, on, tick }) {
   s.redo = () => { stop(); DRAFT.delete(key); s.take = null; s.st = 'idle'; on(s); };
   // Enviar: mientras sale, no se puede tocar dos veces; si falla, el mismo audio sigue listo.
   s.send = async (fn, ok) => { const k = s.take; if (!k || k.busy) return; stop(); if (LIVE && !k.blob) { toast('No se grabó nada. Graba otra vez.', '#D63434'); return; }
-    k.busy = true; on(s); let out; try { out = await fn(k); } catch (e) { k.busy = false; on(s); toast(failVoice(e), '#D63434'); return; }
+    k.busy = true; on(s); let out; try { out = await fn(k); } catch (e) { k.busy = false; on(s); const z = SES.get(key); if (z !== s && z.take === k) z.on(z); toast(failVoice(e), '#D63434'); return; }
     k.busy = false; voxDrop(k.id); if (DRAFT.get(key) === k) DRAFT.delete(key); s.st = 'idle'; s.take = null; ok && ok(k, out); };
   return s;
 }
@@ -810,7 +813,7 @@ function renderLanzar(p = {}) {
     v.innerHTML = `<div class="top"><button class="push sq" id="cls" aria-label="Cerrar">${ico('x')}</button><span class="k">${p.reply ? 'Responder' : p.dorada ? 'Botella dorada' : 'Lanzar botella'}</span>${p.reply ? '<span style="width:48px"></span>' : `<button class="leftc" data-go="muelle" aria-label="Tienes ${S.left} normales. Consigue más en el Muelle">${bottle(cat)}<span class="num">×${S.left}</span><span class="plus">+</span></button>`}</div>
       <h1 class="h1"></h1>
       ${p.reply ? `<p class="mute" style="margin:12px 0 0">${qq(p.reply.q)}</p>` : `<div class="shelf" role="radiogroup" aria-label="Tema de la botella">${myT.map(t => tk(t)).map(k => `<button class="pick" role="radio" style="--c:${CAT[k].c}" aria-checked="${k === cat}" data-c="${k}" aria-label="${CAT[k].g}">${bottle(k)}</button>`).join('')}</div>
-      <div class="catname"><b>Llega a quien ama ${AMA[cat] || esc(C.g.toLowerCase())}</b><span>Cada tema tiene su color. Toca otra botella para cambiarlo.</span></div>
+      <div class="catname"><b>Llega a quien ${QA(cat)}</b><span>Cada tema tiene su color. Toca otra botella para cambiarlo.</span></div>
       <div class="echips kinds" style="margin-top:16px" role="radiogroup" aria-label="Qué vas a mandar">${KINDS.map(x => `<button class="chip" role="radio" aria-checked="${x === kind}" data-kd="${x}">${x}</button>`).join('')}</div>`}
       <div class="recz" id="recz"></div>`;
     v.querySelectorAll('.pick').forEach(b => b.onclick = () => { cat = b.dataset.c; tema = CAT[cat].n; store.set('lastcat', cat); store.set('lasttema', tema); draw(); });
@@ -829,7 +832,7 @@ function renderLanzar(p = {}) {
     if (s.st === 'rec') { z.innerHTML = `${idea ? `<p class="recidea">${esc(idea)}</p>` : ''}${recH()}<button class="push mic live" id="mic" aria-label="Terminar de grabar">${ico('stop')}</button><span class="rec-tx" data-r="h">Toca para terminar</span>`; $('#mic').onclick = () => s.end(); }
     if (st === 'ready') { const k = s.take; meta();
       if (s.fresh) { R.readyAt = Date.now(); if (!p.reply) ev('voz_grabada', { segundos: k.secs, pantalla: 'lanzar' }); }
-      z.innerHTML = `${p.reply ? '' : `<p class="catline"><span class="dot"></span>${kind} para quien ama ${AMA[cat] || esc(C.n.toLowerCase())}</p>`}<div class="box ready" style="width:100%">${takeH(k)}<button class="link again" id="again" ${k.busy ? 'disabled' : ''}>Grabar otra vez</button></div>
+      z.innerHTML = `${p.reply ? '' : `<p class="catline"><span class="dot"></span>${kind} para quien ${QA(cat)}</p>`}<div class="box ready" style="width:100%">${takeH(k)}<button class="link again" id="again" ${k.busy ? 'disabled' : ''}>Grabar otra vez</button></div>
         ${p.reply ? `<button class="push btn c" id="send" style="margin-top:8px;height:64px" ${k.busy ? 'disabled' : ''}>${k.busy ? 'Enviando tu voz…' : `${ico('voz')} Enviar respuesta`}</button>` :
         `${envio()}<div class="pad" id="pad"><div class="hint">${ico('up', 'currentColor')}<span>Desliza la botella hacia arriba</span></div><span class="toss" id="toss" role="button" tabindex="0" aria-label="Lanzar al mar">${bottle(cat, false, false, tipo)}</span></div>
          <button class="push btn c" id="send">${ico('bot')} Lanzar al mar</button>`}`;
@@ -844,7 +847,7 @@ function renderLanzar(p = {}) {
     if (LIVE) { toDataURL(k.blob).then(du => { if (du) try { localStorage.setItem('bp.pendurl', du); } catch (e) {} }); R.pend = { blob: k.blob, secs: k.secs, w: k.w, cat: p.reply.cat, bottle: (WEL[p.reply.id] || [])[0] }; } go(LIVE && uid() ? 'sobre' : 'cuenta', { i: 0 }); };
   const sentReply = (k, row) => { const C = CAT[cat], b = $('#send'); buzz(); if (b) burst(...center(b), [C.c, C.h, '#fff'], 32);
     if (!LIVE) { toast(earnDemo() ? 'Tu respuesta va en camino. Ganaste una botella más.' : 'Tu respuesta va en camino. Si te responde, empieza una conversación.', C.c); if (cur === 'lanzar') setTimeout(() => cur === 'lanzar' && go('voces'), 400); return; }
-    toast(row && row.rewarded ? 'Tu respuesta va en camino. Ganaste una botella más.' : 'Tu respuesta va en camino.', C.c); if (cur === 'lanzar') go(row && row.convo ? 'chat' : 'voces', row && row.convo ? { id: row.convo } : {}); };
+    toast(row && row.rewarded ? 'Tu respuesta va en camino. Ganaste una botella más.' : 'Tu respuesta va en camino.', C.c); if (cur === 'lanzar' && curP.reply && curP.reply.id === p.reply.id) go(row && row.convo ? 'chat' : 'voces', row && row.convo ? { id: row.convo } : {}); };
   // Cómo viaja: una línea. Se abre solo si la persona quiere cambiarlo.
   const envio = () => { const h = haveSp();
     if (p.dorada) return `<p class="envio">${VIAJA.tide}</p>`;
@@ -898,7 +901,7 @@ function launch(k, cat) {
 }
 function renderLanzada({ cat = store.get('lastcat', 'amor'), tipo } = {}) {
   const C = CAT[cat], v = $('#v-lanzada'); v.setAttribute('style', cvars(C));
-  const X = 80, Y = 34, a = AMA[cat], who = tipo === 'far' || !a ? '' : ` que aman ${a === 'su trabajo' ? 'su trabajo' : a}`;
+  const X = 80, Y = 34, who = tipo === 'far' || !AMA[cat] ? '' : ` que ${QA(cat, true)}`;
   v.innerHTML = `<h1 class="sr">Botella lanzada</h1><div class="beach box"><div class="stage">${scene()}<span class="drop" id="drop" style="--x:${X / 112 * 100}%;--y:${Y / 84 * 100}%">${bottle(cat, false, false, tipo)}</span></div></div>
     <span class="k mute">Tu botella ya está en el mar</span>
     <div class="big" id="cnt">0</div>
@@ -935,7 +938,7 @@ function renderBotellas() {
     const m = S.mine[+el.dataset.m], C = CAT[m.cat];
     if (LIVE) return mineTap(m, +el.dataset.m);
     if (m.ans && m.nuevo) { m.nuevo = false; store.set('mine', S.mine); go('respondio', { cat: m.cat, i: +el.dataset.m }); }
-    else if (m.ans) hearMine({ id: 'resp:' + m.q, v: 'answer-1', t: 12, title: `Alguien que ama ${AMA[m.cat]}` }, 'Escuchando la respuesta.', C);
+    else if (m.ans) hearMine({ id: 'resp:' + m.q, v: 'answer-1', t: 12, title: `Alguien que ${QA(m.cat)}` }, 'Escuchando la respuesta.', C);
     else if (S.urls && S.urls[+el.dataset.m]) hearMine({ id: 'mine:' + S.urls[+el.dataset.m], url: S.urls[+el.dataset.m], t: 10, title: 'Tu voz' }, 'Escuchando tu botella. Sigue llegando a más gente.', C); else toast('Tu botella sigue llegando a más gente.', C.c);
   });
 }
@@ -1005,14 +1008,14 @@ function chatDock(v, id, C, send, done) {
   const draw = s => { const focusIn = d.contains(document.activeElement), k = s.take, st = s.st;
     if (st === 'idle' || st === 'ask') { d.innerHTML = `<span class="hint2" role="status">${st === 'ask' ? askTx(s) : s.note || 'Responde con tu voz'}</span><button class="push sq mic${st === 'ask' ? ' wait' : ''}" data-r="mic" aria-label="Grabar tu voz">${ico('mic', 'currentColor', C.b)}</button>`; q('[data-r=mic]').onclick = s.start; }
     if (st === 'rec') { d.innerHTML = `<div class="dk">${recH()}<span class="rec-tx" data-r="h">Toca para terminar</span></div><button class="push sq mic live" data-r="mic" aria-label="Terminar de grabar">${ico('stop')}</button>`; q('[data-r=mic]').onclick = () => s.end(); }
-    if (st === 'ready') { d.innerHTML = `<div class="dk">${takeH(k)}<div class="row"><button class="push btn lg" data-r="again" ${k.busy ? 'disabled' : ''}>Grabar otra vez</button><button class="push btn c" data-r="send" ${k.busy ? 'disabled' : ''}>${k.busy ? 'Enviando…' : 'Enviar'}</button></div></div>`; takeV(d, k); q('[data-r=again]').onclick = s.redo; q('[data-r=send]').onclick = () => s.send(send, k => { buzz(); done(k); }); }
+    if (st === 'ready') { d.innerHTML = `<div class="dk">${takeH(k)}<div class="row"><button class="push btn" data-r="again" ${k.busy ? 'disabled' : ''}>Otra vez</button><button class="push btn c" data-r="send" ${k.busy ? 'disabled' : ''}>${k.busy ? 'Enviando…' : 'Enviar'}</button></div></div>`; takeV(d, k); q('[data-r=again]').onclick = s.redo; q('[data-r=send]').onclick = () => s.send(send, k => { buzz(); done(k); }); }
     if (focusIn) { const f = q(st === 'ready' ? '[data-pp]' : '[data-r=mic]'); f && f.focus({ preventScroll: true }); } };
   draw(session('chat:' + id, { max: 60, on: draw, tick: (s, n, P) => recTick(d, n, P, 60) }));
 }
 
 /* ================= LLAMADA ================= */
 // Dos ondas: la suya con el color de su tema y la tuya en tinta. Solo se mueven con voz de verdad (en la demo, una de ejemplo).
-function callView(v, C, { who, lab, lv, hang, mute }) {
+function callView(v, C, { who, lab, lv, hang, mute, muted }) {
   const H = { el: [], yo: [] }; let off = false; v.setAttribute('style', cvars(C));
   v.innerHTML = `<span class="k mute">Llamada de voz</span>
     <h1 class="h1">${esc(who)}</h1>
@@ -1025,6 +1028,7 @@ function callView(v, C, { who, lab, lv, hang, mute }) {
     const L = lv() || {}; for (const k in H) { const e = q(`[data-w=${k}]`); if (!e) continue; H[k].push(k === 'yo' && off ? 0 : L[k] || 0); if (H[k].length > 30) H[k].shift(); const head = H[k].map(x => Math.round(x * 45)).join(); if (e._h !== head) { e._h = head; e.innerHTML = wave(liveBars(H[k]), k === 'el' ? 'var(--cb)' : 'var(--ink)', 1); } e.parentNode.classList.toggle('talk', Math.max(...H[k].slice(-3)) > .03); } }, 100);
   q('#hang').onclick = () => { clearInterval(t); hang(); };
   if (mute) q('#mute').onclick = () => { off = !off; mute(off); buzz(); const b = q('#mute'); b.setAttribute('aria-pressed', off); b.innerHTML = ico(off ? 'mute' : 'mic', 'currentColor', '#F7EFDF'); q('#ml').textContent = off ? 'Activar' : 'Silenciar'; q('#yl').textContent = off ? 'Silenciado' : 'Tú'; say(off ? 'Tu micrófono está en silencio.' : 'Ya te escuchan.'); };
+  if (mute && muted) q('#mute').click();
 }
 // El volumen de un audio ya grabado, para dibujarlo mientras suena.
 async function envelope(url) { const ac = new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(1, 8000, 8000), b = await ac.decodeAudioData(await (await fetch(url)).arrayBuffer()), d = b.getChannelData(0), n = Math.round(b.sampleRate / 10); return Array.from({ length: Math.ceil(d.length / n) }, (_, i) => { let m = 0; const a = i * n, z = Math.min(d.length, a + n); for (let j = a; j < z; j++) m += d[j] * d[j]; return Math.sqrt(m / (z - a)); }); }
@@ -1186,7 +1190,7 @@ function renderRacha() {
     <p class="mute" style="margin:16px 0 0">Cuenta cada día en que grabas algo: una botella, una respuesta o la pregunta de hoy.</p>
     <div class="box" style="padding:16px;margin-top:24px"><div class="week" style="margin:0">${days.map((d, i) => `<span class="${on[i] ? 'on' : ''}"><i></i>${d}</span>`).join('')}</div></div>
     ${LIVE && LS.today ? `<div class="box today2"><span class="tile" style="width:44px;height:44px;background:#E6F3FF">${ico('check', INK)}</span><span class="tx" style="flex:1"><b>Hoy ya grabaste.</b><small>Vuelve mañana y tu racha sigue creciendo.</small></span></div>` : `<div class="box today2"><span class="tile" style="width:44px;height:44px;background:#E6F3FF">${ico('mic', INK, '#E6F3FF')}</span><span class="tx" style="flex:1"><b>Hoy todavía no grabas.</b><small>Graba algo hoy y sumas un día más.</small></span><button class="push btn blue sm" data-go="lanzar">Grabar</button></div>`}
-    <div class="box nextg" style="${cvars(CAT[nx[2]])}"><span class="k mute3">Con ${nx[0]} días seguidos te regalamos</span><b>${nx[1]}</b><div class="life" style="max-width:none;padding:0;height:20px">${life((n - prev) / (nx[0] - prev), 16)}</div><span class="k mute3">${nx[0] > n ? `${nx[0] - n === 1 ? 'Falta 1 día' : `Faltan ${nx[0] - n} días`}` : 'Ya tienes todos los regalos'}</span></div>
+    <div class="box nextg" style="${cvars(CAT[nx[2]])}"><span class="k mute3">Con ${nx[0]} días seguidos te regalamos</span><b>${nx[1]}</b><div class="life" style="max-width:none;padding:0;height:20px">${life(Math.min(1, n / nx[0]), nx[0])}</div><span class="k mute3">${nx[0] > n ? `${nx[0] - n === 1 ? 'Falta 1 día' : `Faltan ${nx[0] - n} días`}` : 'Ya tienes todos los regalos'}</span></div>
     <div class="sec"><span class="h2">Regalos por días seguidos</span></div>
     <div class="grid2">${UL.map(([d, t, k, ck]) => `<div class="box spc ${d <= n ? '' : 'lock'}" style="${cvars(CAT[k])}"><span class="sbot">${bottle(k, d > n, false, ck)}</span><b>${t}</b><small>${d <= n ? 'Ya es tuyo' : `A los ${d} días`}</small></div>`).join('')}</div>`;
 }
@@ -1333,7 +1337,7 @@ const hoyCard = () => `<button class="push card hoyc" data-go="hoy"><span class=
 function renderHoy() {
   const v = $('#v-hoy'), done = LIVE ? !!(R.home && R.home.tide && R.home.tide.answered) : store.get('hoy', false), C = CAT.amarilla;
   v.setAttribute('style', cvars(C));
-  v.innerHTML = `<div class="top"><button class="push sq" data-go="playa" aria-label="Cerrar">${ico('x')}</button><span class="k mute">Pregunta de hoy</span><span class="k mute3">${done ? (LIVE ? ((R.home && R.home.tide && R.home.tide.count) || 1) : 128) + ' voces' : ''}</span></div>
+  v.innerHTML = `<div class="top"><button class="push sq" data-go="playa" aria-label="Cerrar">${ico('x')}</button><span class="k mute">Pregunta de hoy</span><span class="k mute3">${done ? (n => n + (n === 1 ? ' voz' : ' voces'))(LIVE ? (R.home && R.home.tide && R.home.tide.count) || 1 : 128) : ''}</span></div>
     <div class="moonart" aria-hidden="true">${ico('moon', '#FFC93C')}</div>
     <h1 class="hx">${HOY.q}</h1>
     ${done ? `${LIVE ? tideList() : `<p class="mute" style="margin:12px 0 24px;font-size:16px">Tú ya respondiste. Esto dijeron otros.</p><div class="vlist">${HOY.A.map(([vv, who, cat, seed]) => `<div><p class="from" style="margin:0 0 8px;display:flex;gap:8px;align-items:center"><i class="dot" style="background:${CAT[cat].c}"></i>${who}</p>${voiceRow(vv, CAT[cat], '0:12', 0, seed)}</div>`).join('')}</div>
@@ -1351,7 +1355,7 @@ function renderRespondio({ cat, i = 0 } = {}) {
     <div class="orb big"><i></i><i></i><i></i><span class="ob">${bottle(cat, false, true)}</span></div>
     <span class="badge" style="align-self:center">${C.n}</span>
     <h1 class="hx" style="text-align:center;margin-top:16px">¡Te respondieron!</h1>
-    <p class="mute" style="text-align:center;margin:12px auto 0;max-width:30ch;font-size:16px">${esc(LIVE ? ((CONV.find(c => c.id === m.convo) || {}).who || 'Alguien') : `Alguien que ama ${AMA[cat] || C.n.toLowerCase()}`)} respondió tu botella:<br>${qq(m.q)}</p>
+    <p class="mute" style="text-align:center;margin:12px auto 0;max-width:30ch;font-size:16px">${esc(LIVE ? ((CONV.find(c => c.id === m.convo) || {}).who || 'Alguien') : `Alguien que ${QA(cat)}`)} respondió tu botella:<br>${qq(m.q)}</p>
     <div class="sp"></div>
     <button class="push btn c" data-go="chat" data-p='{"id":"${LIVE && m.convo ? m.convo : 'leo'}","oir":1}'>${ico('play')} Escuchar su respuesta</button>
     <button class="link" data-go="botellas">Después</button>`;
@@ -1481,12 +1485,12 @@ function renderSinred() {
   v.innerHTML = `${topbar('playa', '')}
     <div class="sp"></div>
     <div class="nosig" aria-hidden="true"><span class="nsb">${bottle('viajar')}</span>${sprite(['o.......o', '.o.....o.', '..o...o..', '...o.o...', '....o....', '...o.o...', '..o...o..', '.o.....o.', 'o.......o'], { o: '#E03B3B' }, 'nsx')}</div>
-    <h1 class="hx" style="text-align:center">Te quedaste sin internet.</h1>
-    <p class="mute" style="text-align:center;margin:12px auto 0;max-width:30ch;font-size:16px">Tu grabación quedó guardada en el teléfono. La enviamos apenas vuelva internet.</p>
-    <div class="box pend"><span class="tile" style="width:44px;height:44px">${bottle('amor')}</span><span class="tx"><b>1 botella esperando</b><small>Se envía sola, no tienes que hacer nada</small></span><span class="spin" aria-hidden="true"><i></i><i></i><i></i></span></div>
+    <h1 class="hx" style="text-align:center">${LIVE ? 'No pudimos conectar.' : 'Te quedaste sin internet.'}</h1>
+    <p class="mute" style="text-align:center;margin:12px auto 0;max-width:30ch;font-size:16px">${LIVE ? 'Revisa tu conexión y vuelve a intentar.' : 'Tu grabación quedó guardada en el teléfono. La enviamos apenas vuelva internet.'}</p>
+    ${LIVE ? '' : `<div class="box pend"><span class="tile" style="width:44px;height:44px">${bottle('amor')}</span><span class="tx"><b>1 botella esperando</b><small>Se envía sola, no tienes que hacer nada</small></span><span class="spin" aria-hidden="true"><i></i><i></i><i></i></span></div>`}
     <div class="sp"></div>
     <button class="push btn blue" id="rt">Intentar de nuevo</button>`;
-  v.querySelector('#rt').onclick = () => { const b = v.querySelector('#rt'); b.disabled = true; b.textContent = 'Buscando señal…'; setTimeout(() => { if (cur !== 'sinred') return; buzz(); toast('Volvió la señal. Tu botella ya salió al mar.', '#2BA967'); go('playa'); }, 1400); };
+  v.querySelector('#rt').onclick = () => { if (LIVE) return location.reload(); const b = v.querySelector('#rt'); b.disabled = true; b.textContent = 'Buscando señal…'; setTimeout(() => { if (cur !== 'sinred') return; buzz(); toast('Volvió la señal. Tu botella ya salió al mar.', '#2BA967'); go('playa'); }, 1400); };
 }
 // Cada teléfono lo esconde en un lugar distinto: los pasos son los del que tienes en la mano.
 function micSteps() {
@@ -1710,7 +1714,7 @@ async function enter(to, p = {}) {
   const h = location.hash.slice(1);
   go(to || (NAVV.includes(h) ? h : 'playa'), p);
 }
-async function signOut() { try { await sb.auth.signOut(); } catch (e) {} R.ses = null; R.me = null; if (CH) { try { sb.removeChannel(CH); } catch (e) {} CH = null; } Object.keys(localStorage).filter(k => k.startsWith('bp.') && !/^bp\.(snd|vib|n\.)/.test(k)).forEach(k => localStorage.removeItem(k)); BOT.length = 0; BOT.push(...WB); S.mine.length = 0; CONV.length = 0; AVISOS.length = 0; S.temas.length = 0; }
+async function signOut() { try { await sb.auth.signOut(); } catch (e) {} R.ses = null; R.me = R.pend = R.intro = null; R.msgs = {}; DRAFT.clear(); if (CH) { try { sb.removeChannel(CH); } catch (e) {} CH = null; } Object.keys(localStorage).filter(k => k.startsWith('bp.') && !/^bp\.(snd|vib|n\.)/.test(k)).forEach(k => localStorage.removeItem(k)); BOT.length = 0; BOT.push(...WB); S.mine.length = 0; CONV.length = 0; AVISOS.length = 0; S.temas.length = 0; }
 
 /* ---------- acciones ---------- */
 async function sendReply(b, k) {
@@ -1762,14 +1766,14 @@ async function onSig(C, p) {
     else if (p.k === 'bye') callEnd(C.state === 'live' ? 'La llamada terminó.' : C.role === 'out' ? 'Ahora no puede contestar. Déjale una nota de voz.' : 'Llamada perdida.', true);
   } catch (e) { console.error(e); callEnd('No se pudo conectar la llamada.'); }
 }
-function callEnd(msg, remote) {
+function callEnd(msg, remote, stay) {
   const C = CALL; if (!C) return; if (!remote) callSig({ k: 'bye' }); CALL = null; clearTimeout(C.to);
   try { C.stream && C.stream.getTracks().forEach(t => t.stop()); } catch (e) {} try { C.pc && C.pc.close(); } catch (e) {} try { if (C.audio) { C.audio.pause(); C.audio.srcObject = null; } } catch (e) {}
   MIC.closeCtx(C.ac); const ch = C.ch; if (ch) setTimeout(() => sb.removeChannel(ch), remote ? 0 : 400);
-  if (cur === 'llamada' || cur === 'entrante') go('chat', { id: C.convo });
+  if (!stay && (cur === 'llamada' || cur === 'entrante')) go('chat', { id: C.convo });
   if (msg) setTimeout(() => toast(msg, INK), 400);
 }
-const callMic = async () => { stop(); try { return await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }); } catch (e) { go('mic'); return null; } };
+const callMic = async () => { stop(); try { return await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }); } catch (e) { go('mic', { from: 'chat', fp: { id: CALL ? CALL.convo : R.chatId } }); return null; } };
 const callCtx = () => { try { const c = new (window.AudioContext || window.webkitAudioContext)(); c.resume().catch(() => {}); return c; } catch (e) { return null; } };
 async function callOut(id) {
   if (CALL) return; if (!window.RTCPeerConnection) return toast('Aquí no se puede llamar. Abre Botella en Safari o Chrome.', INK);
@@ -1785,7 +1789,7 @@ function callIncoming(c) {
   go('entrante', { id: c.id }); callJoin(C);
   C.to = setTimeout(() => { if (CALL === C && C.state === 'incoming') callEnd('Llamada perdida.', true); }, 40000);
 }
-async function callAccept() { const C = CALL; if (!C || C.role !== 'in') return; C.ac = callCtx(); const stream = await callMic(); if (!stream) { callEnd(); return; } if (CALL !== C) { stream.getTracks().forEach(t => t.stop()); return; } C.stream = stream; C.state = 'connecting'; go('llamada', { id: C.convo }); callSig({ k: 'ready' }); }
+async function callAccept() { const C = CALL; if (!C || C.role !== 'in') return; C.ac = callCtx(); const stream = await callMic(); if (!stream) { callEnd('', false, true); return; } if (CALL !== C) { stream.getTracks().forEach(t => t.stop()); return; } C.stream = stream; C.state = 'connecting'; go('llamada', { id: C.convo }); callSig({ k: 'ready' }); }
 async function callTap(id) {
   const c = CONV.find(x => x.id === id); if (!c) return; const raw = c.raw;
   if (raw.closed) return toast('Esta conversación ya terminó.', INK);
@@ -1866,9 +1870,9 @@ async function liveBoot() {
   WB.forEach(b => { if (WEL[b.id]) b.q = WEL[b.id][1]; });
   const qs = new URLSearchParams(location.search), code = qs.get('c');
   if (code) { const c = code.trim().toUpperCase(); store.set('code', c); store.set('vialink', true); ev('invitacion_abierta', { tipo: c.startsWith('L:') ? 'lectura' : c.startsWith('D:') ? 'duo' : 'codigo' }); history.replaceState(null, '', location.pathname + location.hash); rpc('check_code', { p_code: c }).then(ok => store.set('codeok', !!ok)).catch(() => {}); }
-  sb.auth.onAuthStateChange((ev, ses) => { R.ses = ses; if (ev === 'PASSWORD_RECOVERY') setTimeout(() => go('olvide', { nueva: 1 }), 300); });
+  sb.auth.onAuthStateChange((ev, ses) => { R.ses = ses; if (ev === 'PASSWORD_RECOVERY') { R.rec = true; if (R.up) go('olvide', { nueva: 1 }); } });
   try { const { data } = await sb.auth.getSession(); R.ses = data && data.session; } catch (e) {}
-  if (R.ses) { try { await loadAll(); } catch (e) { show('sinred', {}); return; } if (R.me) { retryPend(); subscribe(); store.set('onb', true); const h = location.hash.slice(1); show(VIEWS[h] && !['bienvenida', 'cuenta', 'entrar', 'primera', 'chat', 'llamada', 'entrante', 'respondio', 'lanzada', 'plan', 'reportar'].includes(h) ? h : 'playa', {}); return; } { const h = location.hash.slice(1); show(['sobre', 'temas'].includes(h) ? h : 'sobre', {}); } return; }
+  if (R.ses) { try { await Promise.race([loadAll(), new Promise((_, no) => setTimeout(() => no(new Error('lento')), 10000))]); } catch (e) { show('sinred', {}); return; } if (R.me) { retryPend(); subscribe(); store.set('onb', true); const h = location.hash.slice(1); show(VIEWS[h] && !['bienvenida', 'cuenta', 'entrar', 'primera', 'chat', 'llamada', 'entrante', 'respondio', 'lanzada', 'plan', 'reportar'].includes(h) ? h : 'playa', {}); return; } { const h = location.hash.slice(1); show(['sobre', 'temas'].includes(h) ? h : 'sobre', {}); } return; }
   const h = location.hash.slice(1); show(['entrar', 'olvide', 'normas'].includes(h) ? h : 'bienvenida', {});
 }
 
@@ -2045,9 +2049,9 @@ function bindTide(v) {
 function renderLlamadaLive(id) {
   const c = CONV.find(x => x.id === id) || NOC, K = CALL;
   if (!K) { setTimeout(() => go('chat', { id }), 0); return; }
-  const mic = off => K.stream && K.stream.getAudioTracks().forEach(t => t.enabled = !off); mic(false);
+  const mic = off => { K.off = off; if (K.stream) K.stream.getAudioTracks().forEach(t => t.enabled = !off); }; mic(!!K.off);
   callView($('#v-llamada'), CAT[c.cat] || CAT.azul, { who: c.name, lab: () => K.state === 'live' ? mmss((Date.now() - K.t0) / 1000) : K.state === 'connecting' ? 'Conectando…' : 'Llamando…',
-    hang: () => callEnd(CALL && CALL.state === 'live' ? 'La llamada terminó.' : ''), mute: mic,
+    hang: () => callEnd(CALL && CALL.state === 'live' ? 'La llamada terminó.' : ''), mute: mic, muted: K.off,
     lv: () => { if (K.state !== 'live' || !K.an) return null; const r = {}; for (const k in K.an) r[k] = volume(K.an[k].an, K.an[k].buf); return r; } });
 }
 
@@ -2109,7 +2113,7 @@ const h0 = location.hash.slice(1);
 const booted = LIVE ? liveBoot().catch(e => { console.error(e); show('bienvenida', {}); }) : (show(VIEWS[h0] ? h0 : (store.get('onb', false) ? 'playa' : 'bienvenida'), {}), null);
 // Sin espera fija: se entra apenas hay pantalla. A la letra se le dan 400 ms; si tarda más, llega después.
 const ready = Promise.race([new Promise(r => { const l = $('#gf'); l.ok ? r() : l.addEventListener('load', r, { once: true }); }).then(() => document.fonts && document.fonts.ready), new Promise(r => setTimeout(r, 400))]);
-Promise.all([ready, booted]).then(() => { fitHero(); fitShore(); const l = $('#loader'); wipe(() => l.remove()); });
+Promise.all([ready, booted]).then(() => { R.up = true; if (R.rec) show('olvide', { nueva: 1 }); fitHero(); fitShore(); const l = $('#loader'); wipe(() => l.remove()); });
 }
 </script>
 </body>
