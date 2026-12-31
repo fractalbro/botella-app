@@ -26,7 +26,8 @@
       eq(k, v) { f.push(r => r[k] === v); return b; }, gt() { return b; }, lte() { return b; }, not() { return b; }, in() { return b; }, order() { return b; }, limit() { return b; }, single() { single = true; return b; }, maybeSingle() { single = true; return b; },
       then(res, rej) {
         let out = null;
-        if (t === 'profiles' && op === 'insert') { db.profile = { ...payload, bottles: 3, color_left: 2, far_left: 1, tide_left: 1, gifts_left: 1, who_open: false, glass: null, captain: false, earned: 0, earned_day: null, paused: false }; }
+        if (t === 'events' && op === 'insert') (db.events = db.events || []).push(payload);   // la prueba de eventos los lee aquí
+        else if (t === 'profiles' && op === 'insert') { db.profile = { ...payload, bottles: 3, color_left: 2, far_left: 1, tide_left: 1, gifts_left: 1, who_open: false, glass: null, captain: false, earned: 0, earned_day: null, paused: false }; }
         else if (t === 'profiles' && op === 'update') Object.assign(db.profile, payload);
         else if (t === 'messages' && op === 'insert') { const m = { id: 'n' + Math.random(), created_at: now(), ...payload }; db.msgs.push(m); out = single ? m : [m]; }
         else if (t === 'notices') out = db.notices || [];

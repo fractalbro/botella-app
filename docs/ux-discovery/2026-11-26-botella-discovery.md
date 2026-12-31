@@ -1,5 +1,7 @@
 # Botella · Documento de descubrimiento UX (26/11/2026)
 
+> **Reemplazado el 10/12/2026** por [`2026-12-10-botella-discovery.md`](2026-12-10-botella-discovery.md). Se deja como historia: varias reglas de aquí ya no valen (Lima, 8 + 4 personas, demo antes de la cuenta).
+
 Base: lo que ya sabemos del proyecto (propósito, reglas confirmadas por Cesar), el análisis de 5 usuarios sintéticos (`entender/analisis-usuarios-sinteticos.md`) y la prueba con 100 usuarios sintéticos (llegar 81 %, lanzar 65 %, llamada 77 %, volver 19 %, seguridad 93 %). Todo es simulación: sirve para priorizar, no para medir. Etiqueta de evidencia: **[S]** sintético, **[R]** regla de producto, **[H]** hipótesis.
 
 ## 1. Problema
