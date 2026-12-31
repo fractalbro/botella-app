@@ -31,7 +31,7 @@ Fondo crema con una trama de puntos. La Playa es una isla isométrica donde flot
 
 ### Color de tema (12 temas + 2 vidrios, en `CAT`)
 **Cambio grande desde el 27/11:** la botella ya no es una de cinco "categorías" (roja, azul, morada, verde, amarilla). Ahora **cada tema tiene su color**, como en la elegante. Los nombres viejos solo se leen para lo guardado (`OLD`).
-Cada tema tiene 4 tonos: `c` vidrio · `k` borde o sombra · `h` brillo · `on` texto encima (y a veces `t`, una versión más oscura para texto).
+Cada tema tiene `c` vidrio · `k` borde o sombra · `h` brillo · `on` texto sobre `c`, y a veces `t`, más oscuro. **Fondo con texto encima: siempre `--cb` (`t` o `c`) con `--ob`**, que da 4.5:1 en los 12 temas. Arte, Filosofía y Trabajo ganaron su `t` (`#A443A6`, `#7D5CC8`, `#55748E`).
 
 | Tema | `c` | `k` | `h` | Texto encima |
 |---|---|---|---|---|
@@ -51,7 +51,7 @@ Cada tema tiene 4 tonos: `c` vidrio · `k` borde o sombra · `h` brillo · `on` 
 | **Vidrio** (tipos sin tema) | `#9AA8B8` | `#5E6B7A` | `#E6ECF2` | tinta |
 
 Contorno de 1 pixel `#181425`, corcho `#D69A5A`/`#94602F` y papel `#F6EBD0`/`#D9C49A` en todas las botellas.
-⚠ El rojo de Amor (`#E03B3B`) es casi el rojo de error (`#D63434`), y el número de "personas ya la recibieron" sale en rojo: se lee como alerta.
+⚠ El rojo de Amor (`#E03B3B`) es casi el rojo de error (`#D63434`).
 ⚠ Viajar (`#2F8FE0`) y la marca `--sea` (`#368DDB`) son casi el mismo azul.
 
 ### Cuántos colores hay de verdad
@@ -61,11 +61,11 @@ Contorno de 1 pixel `#181425`, corcho `#D69A5A`/`#94602F` y papel `#F6EBD0`/`#D9
 | Rol | Fuente | Tamaño y estilo |
 |---|---|---|
 | Logo | Press Start 2P | 15 px, letras que ondulan |
-| Etiquetas, botones, HUD, barra | Pixelify Sans 600 | 10 a 17 px, MAYÚSCULAS, +0.04 em. Pasa a la letra de lectura (`.lg`) si la etiqueta tiene más de 18 letras |
+| Etiquetas, botones, HUD, barra | Jersey 10, en `fuentes/` (OFL), un solo peso, `size-adjust:125%`, sin negrita falsa | 13 a 18 px, minúsculas con mayúscula inicial. Pasa a la letra de lectura (`.lg`) si la etiqueta tiene más de 18 letras |
 | Números y tiempos | VT323 | 20 a 120 px |
 | Lectura | Plus Jakarta Sans 500 a 800 | 12 a 36 px; titulares de 26 a 36 px en 800 y apretados |
 
-⚠ **Legibilidad:** en Pixelify Sans 600, a 12–17 px y en MAYÚSCULAS, la **C se lee como O** ("OREAR MI OUENTA", "VOOES", "OINE", "HAOE 20 MIN"), y la B de "DESBLOQUEAR" se confunde con una G. Se ve igual en pantallas de 1x y de 3x. Pasa en el botón principal de la bienvenida, en la barra de abajo y en las etiquetas de tema.
+Reemplazó a Pixelify Sans (la C se leía como O, la B como G). Press Start 2P, VT323 y Plus Jakarta Sans siguen viniendo de Google, sin frenar el arranque.
 **Cuántos tamaños hay de verdad:** **21 valores de `font-size`** (10, 11, 12, 12.5, 13, 14, 15, 16, 20, 22, 24, 26, 28, 30, 32, 36, 80 y 120 px, un `clamp()` y dos `!important`), más los tamaños que fija el JavaScript con `style=`.
 
 ## 4. Espacio, radios y profundidad
@@ -82,14 +82,18 @@ Contorno de 1 pixel `#181425`, corcho `#D69A5A`/`#94602F` y papel `#F6EBD0`/`#D9
 
 ## 5. Componentes
 - **Botella (sprite):** 12 × 19 pixeles en SVG con `crispEdges`, siempre a escala entera (24 px en el mar, 36 px en la arena y al elegir).
-- **Isla:** bloque isométrico casi cuadrado (`aspect-ratio: 20/17`, hasta 56 % del alto). Insignia "N nuevas", "Todo el mar" y pantalla completa.
-- **Filtro por color:** chips de 44 px con el cuadrado del color.
-- **Reproductor:** etiqueta del tema, la frase entre comillas, "Alguien que ama…", onda de bloques que se llena, anterior · escuchar · siguiente y **Responder**.
+- **Isla:** bloque isométrico casi cuadrado (335 × 285 en el mini, mínimo 200 px de alto en el SE; 152 px bajo 600 px). Botellas a escala del alto. Insignia "N nuevas" y un solo botón para ampliar.
+- **Filtro por color:** solo en Todo el mar. Al volver a la Playa se limpia.
+- **Reproductor:** anterior y siguiente sin caja. Antes de oír, Escuchar lleva el color; al terminar, el color pasa a **Responder** con un solo salto.
+- **Lista para enviar:** en todas las pantallas se escucha antes de enviar; "Grabar otra vez" al lado o debajo.
 - **Barra de consola:** Playa · Botellas · Lanzar (botón central azul que se hunde) · Voces · Perfil. Etiquetas de 12 px en `--ink-3`.
-- **Lanzar:** estante de arena con tres botellas (temas), tipo Pregunta / Confesión / Historia (⚠ chips de 36 px), mic cuadrado del color del tema, ideas en cajas punteadas.
+- **Lanzar:** estante de arena con tres botellas (temas), tipo Pregunta / Confesión / Historia (⚠ chips de 36 px), mic cuadrado del color del tema, ideas en cajas punteadas. Grabando: "Te escuchamos", onda de tu voz y cuadrado para terminar, nada más. Lista: "Viaja normal · Cambiar" en una línea.
+- **Lanzada:** la cifra real en tinta y "Sigue llegando a más gente hasta que alguien te responda." Sin cifra real no se muestra 0.
+- **Llamada:** dos ondas, la suya con su color y la tuya en tinta, con el volumen real (quietas si no hay). Silenciar y Colgar.
+- **Muelle:** una caja con separadores, botella de 40 px y "Tienes N" junto al nombre. Lo gratis se dice solo en el precio.
 - **Mis botellas:** "Te quedan N hoy", tarjetas de cada botella, "En números", "Cómo conseguir más botellas".
-- **Voces:** filas con el camino Voces → Nombres → Llamada → Plan; chat con notas de voz y la caja "Responde con tu voz" + mic.
-- **Perfil:** círculo de voz (⚠ un orbe con degradado suave, no pixel), presentación, Muelle, "Tu mes", temas, "Lo que nadie ve".
+- **Voces:** filas con el camino Voces → Nombres → Llamada → Plan; chat con la voz del otro sobre `--cb` y la tuya en papel con onda tinta.
+- **Perfil:** círculo de voz en píxeles (lienzo de 34 px, paleta de temas, trama 4 × 4, 8 cuadros por segundo), presentación, Muelle, "Tu mes", temas, "Lo que nadie ve".
 - **Pantallas completas:** bienvenida, primera botella, cuenta (4 pasos), presentación, distrito, temas, entrar, olvidé, normas, hoy, te respondieron, llamada entrante, calma, sin internet, permiso de micrófono, borrar.
 - **Ajustes** es una pantalla (en la elegante es una hoja), con interruptores de 56 × 32 px.
 
@@ -107,13 +111,19 @@ Contorno de 1 pixel `#181425`, corcho `#D69A5A`/`#94602F` y papel `#F6EBD0`/`#D9
 | `--d-panel` | 400 ms | Reproductor y diapositivas; tope de la interfaz |
 | `--d-moment` | 700 ms | Reservado para momentos |
 
-- **Ritmo de consola:** todo lo que es interfaz va a saltos con `steps()`. La onda rebota a 12 cuadros por segundo; el barrido entre pantallas y las partículas, a 15. El aviso y las tarjetas ya no rebotan suave: entran a saltos.
+- **Ritmo de consola:** todo lo que es interfaz va a saltos con `steps()`. La onda avanza a 12 cuadros por segundo sin cambiar de forma; el barrido entre pantallas y las partículas, a 15. El aviso y las tarjetas ya no rebotan suave: entran a saltos.
 - **Flotar:** las botellas se mecen con un seno (de −3° a 3°, de 4 a 8 px); es el único movimiento suave a propósito.
-- **Coreografías con tiempos propios:** saltar (`hop`), lanzar y caer (`drop` 1 s), destapar (`cork`, `popw`, `vap`), campana (`jolt`) y el marcador que rueda a saltos (`steps(5)`).
+- **Coreografías con tiempos propios:** saltar (`hop`), lanzar y caer (`drop` 1 s), destapar (`cork`, `popw`, `vap`: el corcho salta a los 560 ms y la voz empieza a los 900), campana (`jolt`) y el marcador que rueda a saltos (`steps(5)`).
 - **Cascada:** 50 ms entre tarjetas. **Registro:** la pregunta entra desde el lado hacia donde vas (240 ms, `steps(4)`).
 - **Toque:** botones con bisel bajan 3 px en 50 ms; chips 2 px; iconos de la barra bajan 2 px.
 - **Cambiar de pestaña:** instantáneo. El barrido de bloques queda para los momentos grandes.
 - **Reducir movimiento:** sin animaciones ni View Transitions; cada cosa queda en su estado final.
+
+## 6b. Voz
+- **Escuchar** (`voice`, `play`, `stop`, `toggle`): un solo elemento `Audio` para toda la app. Guarda dónde quedó cada voz, se arrastra de lado (6 px) o con flechas, muestra carga a los 150 ms y "No cargó. Toca para reintentar". Nunca avanza sin sonar; el avance simulado existe solo en `?demo` sin archivo.
+- **Grabar** (`MIC`, `session`): idle → ask → rec → ready. El tiempo cuenta desde que graba de verdad. Al salir, pasar a otra app, perder el micrófono o llegar al límite, se apaga y lo grabado queda en `DRAFT`. Solo se borra cuando el envío sale bien.
+- **La onda** son 30 barras del volumen de esa voz. Solo se mira para dibujar: el audio no se toca.
+- **Sonidos** (`snd`): destapar, lanzar y te respondieron. Nunca encima de una voz ni al grabar. Lo demás solo vibra.
 
 ## 7. Choques y deudas
 | Qué | Qué pasa hoy |
@@ -122,7 +132,6 @@ Contorno de 1 pixel `#181425`, corcho `#D69A5A`/`#94602F` y papel `#F6EBD0`/`#D9
 | Radios | La regla era "esquinas rectas"; hoy son de 6, 10 y 14 px |
 | Pantallas bajas | Resuelto (pulido 2): la isla de la Playa cede alto (`calc(100svh - 588px)`, o `- 464px` bajo 700 px de alto, mínimo 168 px) y Escuchar y Responder quedan sobre la barra en el SE y en el 13 mini |
 | 210 `style=` en el JavaScript | Colores, márgenes y tamaños escritos fuera del CSS |
-| Pixelify Sans 600 en MAYÚSCULAS | La C se lee como O |
 | "Tu noviembre en Botella" | El mes está escrito a mano (la elegante lo calcula) |
 
 ## 7b. Pulido 2 (10/12/2026)
@@ -145,7 +154,6 @@ De 320 a 432 px de ancho. Bajo 360 px de ancho, la barra se aprieta (etiquetas d
 
 ## 10. Guía para agentes
 - El pixel es para dibujos y etiquetas de 1 o 2 palabras. Todo lo que se lee va en Plus Jakarta Sans.
-- Si la etiqueta en Pixelify Sans tiene una C o una B, revisa que se lea, o pásala a la letra de lectura.
 - Lo que se toca lleva bisel y sombra de 4 px; la información, borde de 2 px.
 - Medidas en múltiplos de 4. Toques de al menos 44 × 44 px.
 - El color viene de `CAT[tema]`: nunca escribas un hex nuevo en un `style=`.

@@ -113,7 +113,7 @@ Lo demás que usa `box-shadow` no es altura: bordes finos por dentro (`inset 0 0
 | Marca de voz `.vmark` | Primitivo | Tu avatar (barras con tus 3 colores) | normal · `big` | app + premium |
 | Etiqueta de tema | Primitivo | Punto de color + tema · tipo | dorada | app |
 | Odómetro `.odo` | Primitivo | Números que ruedan | — | motion |
-| Reproductor `.player` | Componente | Una nota de voz | en el chat lleva el color del tema de la otra persona; la tuya, vidrio | app + mejoras + premium (`.chat .msg.them` en las 3) |
+| Reproductor `.player` | Componente | Una nota de voz | estados: quieto · `load` (aparece a los 150 ms) · `play` · `err` ("No cargó. Toca para reintentar"). Se pausa, sigue donde quedó y la onda se arrastra. En el chat lleva el color del tema de la otra persona; la tuya, vidrio | app + mejoras + premium |
 | Fila `.item` / conversación `.conv` | Componente | Lista navegable | con icono, con botella, nueva con línea de su color | app + mejoras + agencia |
 | Ficha del chat `.ficha` | Componente | Lo que dijo primero + pasos (Notas de voz → Nombres → Llamada → Plan) | — | app + premium |
 | Micrófono `.mic` | Componente | Grabar | anillo del color del tema (antes era una esfera) | app + estilos + premium |
@@ -129,7 +129,7 @@ Lo demás que usa `box-shadow` no es altura: bordes finos por dentro (`inset 0 0
 | Pantalla "grabar" | Plantilla | Contexto, mic al centro | grabar · lanzar · hoy · lecnueva · dos · presentación | app |
 | Pantalla "lista" | Plantilla | Título, subtítulo y grupos | perfil · mis botellas · muelle · salidas · lecturas | app + mejoras |
 
-**Estados que faltan:** el foco del campo de texto (sale una caja), carga en las listas (solo existe `#cargando`), error de red en la elegante (la pixel sí tiene "Te quedaste sin internet") y estado vacío de Conversaciones.
+**Estados que faltan:** el foco del campo de texto (sale una caja), carga en las listas (solo existe `#cargando`) y estado vacío de Conversaciones.
 
 ## 6. Movimiento (`botella.css` y `app.js`)
 **Pulido 2 (10/12/2026):** curvas y duraciones son variables de `:root`. No escribas un `cubic-bezier` ni un tiempo suelto: usa estas.
@@ -190,6 +190,16 @@ App de 320 a 480 px de ancho; en escritorio queda centrada. Las pantallas bajas 
 - **Contraste:** hora del chat en `--fg-2` sin opacidad, etiqueta del mes sin opacidad, regalos bloqueados de la Bitácora con el dibujo apagado y el texto en `--fg-2`/`--fg-3` (antes toda la tarjeta al 62 %). Botón principal desactivado: vidrio `--line-2` con texto `--fg-2` (antes turquesa al 40 %). El precio tachado sigue en `--fg-2` con "Gratis".
 - **Toques de 44 px:** `.chip` y `.chip.sm` (Proponer, Opinión), "Ya tengo cuenta", el campo del distrito y "Tu perfil" del Mar.
 - **Barra de abajo:** nombres en `--fs-s` (13 px).
+
+## 9c. La voz primero (31/12/2026)
+- **Un solo motor de voz** (`playP`, `stopAudio`, `prime` en `app.js`): suena una nota a la vez, la siguiente que no escuchaste sigue sola en el chat y, al salir de una pantalla, se calla. Nunca se finge el sonido. Al soltar para abrir una botella, la voz arranca sola.
+- **Un solo grabador** (`recorder`): pide permiso, recién después corre el tiempo, y el micrófono se apaga al salir, al pasar a segundo plano o al llegar al límite. Lo grabado se guarda como borrador (`setDraft`) y solo se borra cuando el envío salió bien. Nada se manda sin que la persona lo decida.
+- **Onda propia:** la forma sale del volumen real de tu voz, al grabar y en la nota enviada.
+- **`voiceDock`:** la barra para responder del chat, igual en la demo y en el modo real: grabar, escuchar, Enviar o Grabar otra vez.
+- **Tres sonidos, no más:** abrir, lanzar y te respondieron. Se apagan en Ajustes, "Sonidos".
+- **Llamada:** dos ondas, la tuya y la de la otra persona, con su color de tema. En el modo real siguen el volumen de verdad.
+- **Mis botellas:** primero las que tienen voces por escuchar. "Responder" aparece después de escuchar. **Muelle:** "Conseguir" se ve sin bajar desde 320 × 568; los movimientos se ven de a 3 con "Ver todos". **Lanzar:** la nota lista, a quién le llega en una fila y el deslizador.
+- **Arranque:** la bienvenida se pinta desde `index.html` (`#pre`), sin esperar a la letra ni al JavaScript. `3d/mar.js` solo se carga si una pantalla lo pide; hoy ninguna lo pide.
 
 ## 10. Guía para agentes
 - Usa los tokens de `:root`. No escribas un `rgba` nuevo: elige `--fg-2`, `--fg-3`, `--s1`, `--line`, `--line-2` o un tono base con una opacidad de la lista (`rgb(var(--cream) / .12)`).

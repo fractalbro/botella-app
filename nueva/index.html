@@ -9,20 +9,32 @@
 <meta name="description" content="App para conversar por voz con gente que comparte tus gustos. Eliges tus temas, escuchas preguntas y respondes con tu voz.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@200;300;400;500;600&display=swap">
+<script>
+// La primera vez se pide la foto de la bienvenida de inmediato; quien ya entró no la necesita.
+(function(d){var vuelve=0;try{vuelve=localStorage.getItem('bn.onb')==='1'}catch(e){}if(vuelve)d.documentElement.classList.add('vuelve');else{var l=d.createElement('link');l.rel='preload';l.as='image';l.href='img/hero.jpg';l.fetchPriority='high';d.head.appendChild(l)}})(document)
+</script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@200;300;400;500;600&display=swap" media="print" onload="this.media='all'">
 <link rel="stylesheet" href="botella.css">
 <link rel="icon" href="img/icono.svg" type="image/svg+xml">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/icons/icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <script type="importmap">{"imports":{"three":"./3d/lib/three.module.min.js","three/addons/":"./3d/lib/jsm/"}}</script>
-<link rel="modulepreload" href="3d/lib/three.module.min.js">
-<link rel="modulepreload" href="3d/lib/three.core.min.js">
-<link rel="modulepreload" href="3d/kit.js">
 </head>
 <body>
 <canvas id="mar" aria-hidden="true"></canvas>
-<main id="app"></main>
+<main id="app">
+<!-- Bienvenida: se pinta apenas llega el HTML. app.js usa esta misma marca (R.bienvenida); los botones que toques antes de tiempo se recuerdan. -->
+<section class="scr clear cine" id="pre">
+  <div class="cineimg" aria-hidden="true"></div>
+  <div class="top"><span class="wm-col"><span class="wm"><svg class="logo" viewBox="0 0 24 32" aria-hidden="true"><path d="M9.2 2.5h5.6M9.8 2.5v5.2C9.8 9.6 5 11.3 5 15.8v10.4A3.3 3.3 0 0 0 8.3 29.5h7.4a3.3 3.3 0 0 0 3.3-3.3V15.8c0-4.5-4.8-6.2-4.8-8.1V2.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/><path d="M8.6 21.5v-1.6M10.6 23.4v-5.4M12.6 24.6v-7.8M14.6 22.8v-4.2M16.4 21.2v-1" stroke="#7FD8C9" stroke-width="1.6" stroke-linecap="round"/></svg>botella</span><span class="wm-cat">App para conversar por voz</span></span><button class="toplink" data-go="entrar">Ya tengo cuenta</button></div>
+  <div class="grow"></div>
+  <h1 class="display">Conversa por voz <span class="light">con gente que comparte tus gustos.</span></h1>
+  <p class="sub mt2 mb3">Eliges tus temas, como cine o fútbol. Escuchas lo que preguntan otras personas y les respondes con tu voz.</p>
+  <div class="row-btns"><button class="btn btn-a" data-go="cuenta" data-p='{"i":0,"fresh":1}'>Crear mi cuenta</button>
+  <button class="btn btn-q" data-go="abrir" data-p='{"id":"majo","first":true}'>Escuchar un audio primero</button></div>
+</section></main>
+<script>document.getElementById('pre').onclick=function(e){var b=e.target.closest('[data-go]');if(b)window.__tap=[b.dataset.go,b.dataset.p]}</script>
 <nav class="tabs" id="tabs" aria-label="Principal" hidden>
   <button data-go="mar" class="tab"><svg viewBox="0 0 24 24"><path d="M3 10c2 0 2-1.5 4.5-1.5S10 10 12 10s2-1.5 4.5-1.5S19 10 21 10M3 15c2 0 2-1.5 4.5-1.5S10 15 12 15s2-1.5 4.5-1.5S19 15 21 15"/></svg><span>Mar</span></button>
   <button data-go="lanzar" class="tab tab-main" aria-label="Lanzar una botella"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg></button>
@@ -34,6 +46,5 @@
 <script src="/config.js"></script>
 <script src="live.js"></script>
 <script src="app.js"></script>
-<script type="module" src="3d/mar.js"></script>
 </body>
 </html>

@@ -21,7 +21,7 @@ const AUD = (() => { const mem = {}; let dbp;
   return {
     async put(blob) { const k = 'idb:' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); mem[k] = URL.createObjectURL(blob); try { await tx('readwrite', st => st.put(blob, k)); } catch (e) {} return k; },
     now: k => mem[k] || null,
-    async blob(k) { if (k && k.startsWith('blob:')) return fetch(k).then(r => r.blob()).catch(() => null); try { return await tx('readonly', st => st.get(k)); } catch (e) { return null; } },
+    async blob(k) { if (k && k.startsWith('blob:')) return fetch(k).then(r => r.blob()).catch(() => null); try { const b = await tx('readonly', st => st.get(k)); if (b) return b; } catch (e) {} return mem[k] ? fetch(mem[k]).then(r => r.blob()).catch(() => null) : null; },
     async url(k) { if (mem[k]) return mem[k]; try { const b = await tx('readonly', st => st.get(k)); if (b) return mem[k] = URL.createObjectURL(b); } catch (e) {} return null; },
     // al abrir la app se cargan todas, para que el play responda al instante
     warm() { return tx('readonly', st => st.getAllKeys()).then(ks => Promise.all((ks || []).map(k => this.url(k)))).catch(() => {}); },
@@ -126,43 +126,140 @@ const bottleSVG = (c, cork) => { if (SPC[cork]) c = SPC[cork]; const id = 'g' + 
 const fmt = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 const fakePeaks = n => Array.from({ length: 28 }, (_, i) => +(0.3 + Math.abs(Math.sin(i * 1.7 + n)) * .7).toFixed(2));
 
-// ---------- audio: un solo reproductor para toda la app ----------
-const audio = new Audio(); let curP = null, fakeT = null;
-function player(v, { mine = false, secs, peaks, real = false } = {}) {
-  const [s, pk] = PK[v] || [secs || 8, peaks || fakePeaks(v.length)];
-  return `<button class="player${mine ? ' mine' : ''}"${real ? ' data-r="1"' : ''} data-v="${esc(v)}" data-s="${s}" aria-label="Escuchar nota de ${fmt(s)}"><span class="pb">${I.play}</span><span class="wave">${pk.map(p => `<i style="height:${Math.round(p * 100)}%"></i>`).join('')}</span><span class="t">${fmt(s)}</span></button>`;
+// ---------- audio: un solo elemento para toda la app (así iOS lo desbloquea una vez y sirve para todas las voces) ----------
+// curP: el reproductor que suena o carga ahora (null si nada suena). lodV: la voz que está puesta en `audio`.
+// POS guarda por dónde iba cada voz, para seguir desde ahí aunque la pantalla se vuelva a pintar.
+const DEMO = !window.LV, audio = new Audio(); audio.preload = 'auto';
+let curP = null, lodV = null, lodOk = false, raf = 0, loadT = 0, hangT = 0, fakeT0 = 0;
+const POS = {}, ALT = {};
+const vKey = v => (window.LV && LV.vkey ? LV.vkey(v) : v);
+const oida = v => store.get('oidas', []).includes(vKey(v));
+function player(v, { mine = false, secs, peaks, real = false, who = '' } = {}) {
+  const [s, pk] = PK[v] || [Math.max(1, Math.round(secs || 8)), peaks || fakePeaks(v.length)], f = (POS[v] || 0) / s, on = Math.round(f * pk.length);
+  return `<button class="player${mine ? ' mine' : ''}"${real ? ' data-r="1"' : ''} data-v="${esc(v)}" data-s="${s}" data-who="${esc(who || (mine ? 'Tu voz' : 'Nota de voz'))}" aria-label="${POS[v] ? `Seguir escuchando, va en ${fmt(POS[v])} de ${fmt(s)}` : `Escuchar nota de ${fmt(s)}`}" aria-keyshortcuts="ArrowLeft ArrowRight"><span class="pb">${I.play}</span><span class="wave">${pk.map((p, i) => `<i${i < on ? ' class="on"' : ''} style="height:${Math.round(p * 100)}%"></i>`).join('')}</span><span class="t">${fmt(POS[v] || s)}</span><span class="pmsg" hidden>No cargó. Toca para reintentar</span></button>`;
 }
-function stopAudio() { audio.pause(); clearInterval(fakeT); fakeT = null; if (curP) { curP.querySelector('.pb').innerHTML = I.play; curP.setAttribute('aria-label', `Escuchar nota de ${fmt(+curP.dataset.s)}`); $$('.wave i', curP).forEach(i => i.classList.remove('on')); curP.querySelector('.t').textContent = fmt(+curP.dataset.s); } curP = null; }
-function paint(p, f) { const bars = $$('.wave i', p); const n = Math.round(f * bars.length); bars.forEach((b, i) => b.classList.toggle('on', i < n)); }
-document.addEventListener('click', e => {
-  const p = e.target.closest('.player'); if (!p) return;
-  if (curP === p) { stopAudio(); return; }
-  stopAudio(); curP = p; p.querySelector('.pb').innerHTML = I.pause; const s = +p.dataset.s; const v = p.dataset.v; p.setAttribute('aria-label', `Pausar nota de ${fmt(s)}`);
-  const src = /^(blob:|idb:|https?:|\/)/.test(v) ? v : (PK[v] && (!v.startsWith('answer') || p.dataset.r) ? `v/${v}.mp3?v=2` : null);
-  const fake = () => { if (curP !== p || fakeT) return; let t = 0; fakeT = setInterval(() => { t += .1; paint(p, t / s); p.querySelector('.t').textContent = fmt(t); if (t >= s) stopAudio(); }, 100); };
-  const real = src && src.startsWith('idb:') ? AUD.now(src) : src;
-  if (src && !real && !window.__noAudio) AUD.url(src).then(u => { if (curP !== p) return; if (!u) return fake(); audio.src = u; audio.play().catch(fake); });
-  else if (real && !window.__noAudio) { audio.src = real; audio.play().catch(e => { if (e && e.name !== 'AbortError') fake(); }); audio.onerror = fake; audio.ontimeupdate = () => { if (curP !== p) return; paint(p, audio.currentTime / (audio.duration || s)); p.querySelector('.t').textContent = fmt(audio.currentTime); }; audio.onended = () => curP === p && stopAudio(); }
-  else fake();
-});
+const srcOf = p => { const v = p.dataset.v; if (ALT[v]) return ALT[v]; if (/^(blob:|data:|https?:|\/)/.test(v)) return v; if (v.startsWith('idb:')) return AUD.now(v) || 'idb'; return PK[v] && (!v.startsWith('answer') || p.dataset.r) ? `v/${v}.mp3?v=2` : null; };
+const samePlayer = v => [...$$('.player', cur || app), ...$$('.player', sheetRoot)].find(x => x.dataset.v === v);
+const secsOf = p => lodV === p.dataset.v && isFinite(audio.duration) && audio.duration > 0 ? audio.duration : +p.dataset.s;
+function paint(p, t) { const s = secsOf(p), bars = $$('.wave i', p), n = Math.round(Math.min(1, t / s) * bars.length); if (p._n !== n) { p._n = n; bars.forEach((b, i) => b.classList.toggle('on', i < n)); } const tx = fmt(t || +p.dataset.s), T = $('.t', p); if (T.textContent !== tx) T.textContent = tx; }
+// Estados: '' quieto o en pausa · 'load' cargando · 'play' suena · 'err' no cargó.
+function pst(p, st) { if (!p) return; const v = p.dataset.v, s = +p.dataset.s, was = p.dataset.st || ''; p.dataset.st = st; p.classList.toggle('load', st === 'load'); p.classList.toggle('err', st === 'err'); $('.pmsg', p).hidden = st !== 'err'; p.toggleAttribute('aria-busy', st === 'load');
+  const run = st === 'load' || st === 'play', ran = was === 'load' || was === 'play'; if (run !== ran) $('.pb', p).innerHTML = run ? I.pause : I.play;
+  p.setAttribute('aria-label', st === 'err' ? 'No cargó. Toca para reintentar' : run ? `Pausar nota de ${fmt(s)}` : POS[v] ? `Seguir escuchando, va en ${fmt(POS[v])} de ${fmt(s)}` : `Escuchar nota de ${fmt(s)}`); }
+const noWait = () => { clearTimeout(loadT); clearTimeout(hangT); };
+// Pausa y recuerda por dónde iba.
+function stopAudio() { cancelAnimationFrame(raf); raf = 0; noWait(); const p = curP; if (p) { const v = p.dataset.v; if (lodV === v && lodOk) { POS[v] = audio.currentTime; if (POS[v] < 1) { delete POS[v]; audio.currentTime = 0; } } curP = null; pst(p, ''); paint(p, POS[v] || 0); } audio.pause(); mediaSt('paused'); }
+function ended(p) { const v = p.dataset.v; heard(p); cancelAnimationFrame(raf); raf = 0; noWait(); curP = null; delete POS[v]; pst(p, ''); paint(p, 0); mediaSt('none');
+  // En una conversación, después de una nota de la otra persona sigue la próxima que no escuchaste.
+  const m = p.closest('.thread .msg.them'); if (m) { const L = $$('.msg.them', m.parentNode), n = L.slice(L.indexOf(m) + 1).map(x => $('.player', x)).find(x => !oida(x.dataset.v)); if (n) { n.scrollIntoView({ block: 'nearest' }); playP(n); } } }
+// Una voz cuenta como escuchada cuando pasó la mitad.
+function heard(p) { if (p._oida) return; p._oida = 1; const k = vKey(p.dataset.v), L = store.get('oidas', []); if (!L.includes(k)) store.set('oidas', [...L, k].slice(-400)); p.dispatchEvent(new CustomEvent('oida', { bubbles: true })); }
+function failP(p) { if (!p || curP !== p) return; const v = p.dataset.v; cancelAnimationFrame(raf); raf = 0; noWait(); curP = null; lodV = null; lodOk = false; audio.pause(); pst(p, 'err'); mediaSt('none'); say('No cargó. Toca para reintentar.'); window.LV && LV.fresh && LV.fresh(v).then(u => { if (u) ALT[v] = u; }).catch(() => {}); }
+function tick() { if (!curP) return; let p = curP;
+  // Si la pantalla se volvió a pintar mientras suena, se sigue en el reproductor nuevo de la misma voz.
+  if (!p.isConnected) { const n = samePlayer(p.dataset.v); if (!n) return stopAudio(); pst(n, p.dataset.st); curP = p = n; }
+  const sim = p.dataset.st === 'play' && lodV !== p.dataset.v, t = sim ? (performance.now() - fakeT0) / 1000 : audio.currentTime, s = secsOf(p);
+  if (p.dataset.st === 'play' && (sim || lodOk)) { if (sim) POS[p.dataset.v] = t; paint(p, Math.min(t, s)); if (t / s >= .5) heard(p); if (sim && t >= s) return ended(p); }
+  raf = requestAnimationFrame(tick); }
+// Se llama dentro del toque de la persona: play() va directo, sin esperar nada antes. `after` (ms) deja sonar el corcho primero.
+function playP(p, { after = 0 } = {}) {
+  if (!p) return; if (REC) return toast('Termina de grabar para escuchar.');
+  const v = p.dataset.v, src = window.__noAudio ? null : srcOf(p); if (curP && curP !== p) stopAudio(); noWait(); cancelAnimationFrame(raf); curP = p; p._oida = 0;
+  if (src === 'idb') { pst(p, 'load'); AUD.url(v).then(u => { if (curP !== p) return; curP = null; u ? playP(p) : (curP = p, failP(p)); }); return; }
+  if (!src) { if (!DEMO) return failP(p); fakeT0 = performance.now() - (POS[v] || 0) * 1000; if (lodV === v) lodV = null; pst(p, 'play'); raf = requestAnimationFrame(tick); return; }
+  if (lodV !== v || audio.error) { lodV = v; lodOk = false; audio.src = src; }
+  pst(p, 'play'); paint(p, POS[v] || 0);
+  loadT = setTimeout(() => curP === p && pst(p, 'load'), after + 150); hangT = setTimeout(() => failP(p), after + 12000);
+  const run = () => { const pr = audio.play(); pr && pr.catch(e => { if (curP !== p || !e || e.name === 'AbortError') return; if (e.name === 'NotAllowedError') { noWait(); curP = null; pst(p, ''); p.dataset.wait = '1'; } else failP(p); }); };
+  run(); if (after) { audio.pause(); setTimeout(() => curP === p && run(), after); }
+  mediaMeta(p); raf = requestAnimationFrame(tick);
+}
+// Desbloquea el audio dentro de un toque corto y deja la voz cargando, para que suene cuando el corcho salte solo.
+function prime(v) { const p = document.createElement('i'); p.dataset.v = v; const src = window.__noAudio ? null : srcOf(p); sonidos() && acx(); if (!src || src === 'idb') return; if (lodV !== v) { lodV = v; lodOk = false; audio.src = src; } const pr = audio.play(); audio.pause(); pr && pr.catch(() => {}); }
+function seekP(p, t) { const v = p.dataset.v, s = secsOf(p); t = Math.max(0, Math.min(s - .05, t)); POS[v] = t; if (lodV === v && lodOk) audio.currentTime = t; else if (curP === p) fakeT0 = performance.now() - t * 1000; paint(p, t); if (curP !== p) pst(p, ''); }
+const posOf = p => curP === p && lodV === p.dataset.v ? audio.currentTime : POS[p.dataset.v] || 0;
+audio.addEventListener('loadedmetadata', () => { lodOk = true; const t = POS[lodV]; if (t && Math.abs(audio.currentTime - t) > .1) try { audio.currentTime = t; } catch (e) {} });
+audio.addEventListener('playing', () => { noWait(); if (curP && lodV === curP.dataset.v) { pst(curP, 'play'); mediaSt('playing'); } });
+audio.addEventListener('waiting', () => { const p = curP; if (!p || lodV !== p.dataset.v || !lodOk) return; clearTimeout(loadT); loadT = setTimeout(() => curP === p && pst(p, 'load'), 150); clearTimeout(hangT); hangT = setTimeout(() => failP(p), 12000); });
+audio.addEventListener('ended', () => curP && lodV === curP.dataset.v && ended(curP));
+audio.addEventListener('error', () => { if (curP && lodV === curP.dataset.v) failP(curP); });
+// El teléfono la pausó (una llamada, otra app): la pantalla dice lo mismo que se oye.
+audio.addEventListener('pause', () => { const p = curP; if (p && lodV === p.dataset.v && p.dataset.st === 'play' && lodOk && !audio.ended) setTimeout(() => curP === p && audio.paused && !audio.ended && stopAudio(), 400); });
+// Pantalla bloqueada y audífonos: quién habla (con nombre solo si ya lo compartieron) y los controles.
+const MS = navigator.mediaSession, mediaSt = s => { if (MS) try { MS.playbackState = s; if (s === 'playing' && MS.setPositionState && isFinite(audio.duration)) MS.setPositionState({ duration: audio.duration, position: Math.min(audio.currentTime, audio.duration), playbackRate: 1 }); } catch (e) {} };
+const mediaMeta = p => { if (!MS || !window.MediaMetadata) return; const v = p.dataset.v, me = () => samePlayer(v), on = (k, f) => { try { MS.setActionHandler(k, f); } catch (e) {} };
+  try { MS.metadata = new MediaMetadata({ title: p.dataset.who, artist: 'Botella', artwork: [{ src: '/icons/icon-512.png', sizes: '512x512', type: 'image/png' }] }); } catch (e) {}
+  on('play', () => playP(me())); on('pause', stopAudio); on('seekto', d => me() && seekP(me(), d.seekTime)); on('seekbackward', () => me() && seekP(me(), posOf(me()) - 5)); on('seekforward', () => me() && seekP(me(), posOf(me()) + 5)); };
+// Arrastrar la onda para moverte: arranca a los 6 px de lado (si vas hacia arriba o abajo, la pantalla baja como siempre) y el toque que sigue no cuenta.
+let scrub = null, noClick = 0;
+document.addEventListener('pointerdown', e => { const w = e.target.closest && e.target.closest('.player .wave'); if (!w || scrub || e.button > 0) return; scrub = { id: e.pointerId, w, p: w.parentNode, x: e.clientX, y: e.clientY, on: false }; });
+document.addEventListener('pointermove', e => { const s = scrub; if (!s || e.pointerId !== s.id) return; const dx = Math.abs(e.clientX - s.x), dy = Math.abs(e.clientY - s.y);
+  if (!s.on) { if (dy > 6 && dy >= dx) { scrub = null; return; } if (dx <= 6) return; s.on = true; s.p.classList.add('scrub'); try { s.w.setPointerCapture(s.id); } catch (x) {} }
+  const r = s.w.getBoundingClientRect(); s.t = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * secsOf(s.p); if (curP === s.p) seekP(s.p, s.t); else { POS[s.p.dataset.v] = s.t; paint(s.p, s.t); } });
+const scrubEnd = e => { const s = scrub; if (!s || e.pointerId !== s.id) return; scrub = null; if (!s.on) return; noClick = performance.now(); s.p.classList.remove('scrub'); seekP(s.p, s.t); };
+document.addEventListener('pointerup', scrubEnd); document.addEventListener('pointercancel', scrubEnd);
+document.addEventListener('keydown', e => { const p = e.target.closest && e.target.closest('.player'); if (!p || (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft')) return; e.preventDefault(); seekP(p, posOf(p) + (e.key === 'ArrowRight' ? 2 : -2)); say(`${fmt(posOf(p))} de ${fmt(+p.dataset.s)}`); });
+document.addEventListener('click', e => { const p = e.target.closest('.player'); if (!p) return; if (performance.now() - noClick < 350) { noClick = 0; e.preventDefault(); e.stopPropagation(); return; } curP === p ? stopAudio() : playP(p); });
 
-// ---------- grabar: micrófono real si se puede; si no, una simulación ----------
-function recorder(onTick) {
-  let mr, chunks = [], stream, an, raf, t0, sim, url = null;
-  return {
-    async start() {
-      t0 = performance.now();
-      try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); mr = new MediaRecorder(stream); mr.ondataavailable = e => chunks.push(e.data); mr.start();
-        const ac = new (window.AudioContext || window.webkitAudioContext)(); const src = ac.createMediaStreamSource(stream); an = ac.createAnalyser(); an.fftSize = 64; src.connect(an); const d = new Uint8Array(an.frequencyBinCount);
-        const loop = () => { an.getByteFrequencyData(d); onTick((performance.now() - t0) / 1000, [...d].slice(2, 30).map(x => x / 255)); raf = requestAnimationFrame(loop); }; loop();
-      } catch (e) { sim = true; const loop = () => { const t = (performance.now() - t0) / 1000; onTick(t, Array.from({ length: 28 }, (_, i) => .2 + Math.abs(Math.sin(t * 6 + i * .8)) * (.4 + .4 * Math.sin(t * 2.3 + i)))); raf = requestAnimationFrame(loop); }; loop(); }
-    },
-    stop() { cancelAnimationFrame(raf); const secs = (performance.now() - t0) / 1000; return new Promise(res => { if (sim || !mr) return res({ secs, url: null }); mr.onstop = async () => { stream.getTracks().forEach(t => t.stop()); url = await AUD.put(new Blob(chunks, { type: mr.mimeType })); res({ secs, url }); }; mr.stop(); }); }
-  };
+// ---------- sonidos: solo tres (abrir, lanzar, te respondieron), bajos y cortos. Nunca encima de una voz ni mientras grabas ----------
+let AC = null; const acx = () => { try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.state !== 'running') AC.resume().catch(() => {}); } catch (e) {} return AC; };
+const sonidos = () => store.get('ajustes', {}).sonidos !== false;
+// Se despierta con el primer toque: así "te respondieron", que llega solo, también puede sonar.
+addEventListener('pointerup', () => { if (sonidos() && !REC) { acx(); napAC(); } }, { once: true });
+let napT; const napAC = () => { clearTimeout(napT); napT = setTimeout(() => AC && AC.state === 'running' && AC.suspend().catch(() => {}), 1500); };
+function sfx(k) { if (!sonidos() || REC || curP) return; const ac = acx(); if (!ac) return; try { const t = ac.currentTime + .01, out = ac.createGain(); out.connect(ac.destination);
+    const env = (g, v, d) => { g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(v, t + .008); g.gain.exponentialRampToValueAtTime(.0001, t + d); };
+    const tone = (f0, f1, at, d, v) => { const o = ac.createOscillator(), g = ac.createGain(); o.frequency.setValueAtTime(f0, t + at); o.frequency.exponentialRampToValueAtTime(f1, t + at + d); g.gain.setValueAtTime(.0001, t + at); g.gain.exponentialRampToValueAtTime(v, t + at + .01); g.gain.exponentialRampToValueAtTime(.0001, t + at + d); o.connect(g).connect(out); o.start(t + at); o.stop(t + at + d + .02); };
+    const hiss = (type, f0, f1, q, d, v) => { const b = ac.createBuffer(1, ac.sampleRate * d, ac.sampleRate), x = b.getChannelData(0); for (let i = 0; i < x.length; i++) x[i] = Math.random() * 2 - 1; const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = b; f.type = type; f.Q.value = q; f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(f1, t + d); env(g, v, d); s.connect(f).connect(g).connect(out); s.start(t); };
+    if (k === 'abrir') { hiss('bandpass', 1800, 420, 3, .16, .32); tone(520, 140, 0, .1, .2); }
+    else if (k === 'lanzar') { hiss('lowpass', 1400, 240, .8, .42, .12); tone(210, 90, .02, .22, .12); }
+    else { tone(660, 658, 0, .34, .07); tone(990, 988, .13, .44, .06); }
+    napAC(); } catch (e) {} }
+
+// ---------- grabar: el micrófono de verdad. Solo se simula en la demo de un equipo sin micrófono ----------
+// La voz se graba tal cual; de ella solo se mide el volumen, para dibujar su onda.
+const MAX_S = 60; let REC = null;
+const bins = (L, n = 28) => { const mx = Math.max(.02, ...L); return Array.from({ length: n }, (_, i) => { const a = L.slice(Math.floor(i * L.length / n), Math.max(Math.floor(i * L.length / n) + 1, Math.floor((i + 1) * L.length / n))); return +Math.max(.12, Math.min(1, Math.max(0, ...a) / mx)).toFixed(2); }); };
+// on.pide(): el teléfono está pidiendo permiso · on.graba(): ya graba · on.tick(segundos, ondas) · on.fin(grabación, motivo) · on.falla(motivo)
+// Motivos de fin: 'toque', 'limite', 'fondo' (la app pasó a segundo plano), 'corte' (el teléfono quitó el micrófono), 'salir' (cambiaste de pantalla).
+function recorder(on) {
+  const me = { stop }; let mr, stream, ac, frm = 0, simT = 0, t0 = 0, end = null, st = 'pide', askT; const chunks = [], vols = [];
+  const secs = () => t0 ? Math.min(MAX_S, (performance.now() - t0) / 1000) : 0;
+  const hide = () => document.hidden && st === 'graba' && stop('fondo');
+  function clean() { cancelAnimationFrame(frm); clearInterval(simT); clearTimeout(askT); document.removeEventListener('visibilitychange', hide); removeEventListener('pagehide', bye); stream && stream.getTracks().forEach(t => t.stop()); if (ac && ac.state !== 'closed') ac.close().catch(() => {}); if (REC === me) REC = null; }
+  const bye = () => stop('salir');
+  function stop(why = 'toque') { if (st === 'fin') return; const was = st; st = 'fin'; end = { why, secs: secs() }; if (REC === me) REC = null;
+    if (was === 'pide') { clean(); on.falla('nada', why); return; }
+    if (mr && mr.state !== 'inactive') mr.stop(); else if (!mr) { clean(); on.fin({ secs: end.secs, url: null, pk: bins(vols) }, why); } }
+  async function finish() { if (!end) { st = 'fin'; end = { why: 'corte', secs: secs() }; } clean(); const b = new Blob(chunks, { type: mr.mimeType }); if (!b.size || end.secs < .8) return on.falla('corta', end.why); on.fin({ secs: end.secs, url: await AUD.put(b), pk: bins(vols) }, end.why); }
+  const live = () => { t0 = performance.now(); st = 'graba'; on.graba(); };
+  const step = v => { vols.push(v); const s = secs(), n = vols.length; on.tick(s, Array.from({ length: 28 }, (_, i) => vols[n - 28 + i] || 0)); if (s >= MAX_S) stop('limite'); };
+  (async () => { REC = me; askT = setTimeout(() => st === 'pide' && on.pide(), 350);
+    try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {}   // dentro del toque: iOS lo deja andar
+    try { if (!navigator.mediaDevices || !window.MediaRecorder) throw { name: 'NotFoundError' }; const s = await navigator.mediaDevices.getUserMedia({ audio: true }); if (st === 'fin') { s.getTracks().forEach(t => t.stop()); return; } stream = s; }
+    catch (e) { if (st === 'fin') return; if (DEMO && e.name === 'NotFoundError') { clearTimeout(askT); live(); simT = setInterval(() => step(.3 + .3 * Math.abs(Math.sin(performance.now() / 190)) + .2 * Math.random()), 60); return; }
+      st = 'fin'; clean(); return on.falla(e.name === 'NotAllowedError' || e.name === 'SecurityError' ? 'negado' : e.name === 'NotFoundError' ? 'sinmic' : 'ocupado'); }
+    clearTimeout(askT); document.addEventListener('visibilitychange', hide); addEventListener('pagehide', bye);
+    const tr = stream.getAudioTracks()[0]; tr.addEventListener('ended', () => stop('corte')); tr.addEventListener('mute', () => setTimeout(() => tr.muted && stop('corte'), 500));
+    try { mr = new MediaRecorder(stream); } catch (e) { st = 'fin'; clean(); return on.falla('ocupado'); }
+    mr.ondataavailable = e => e.data.size && chunks.push(e.data); mr.onstop = finish; mr.onerror = () => stop('corte');
+    let an, buf; try { an = ac.createAnalyser(); an.fftSize = 1024; ac.createMediaStreamSource(stream).connect(an); buf = new Uint8Array(an.fftSize); ac.resume().catch(() => {}); } catch (e) {}
+    const vol = () => { if (!an) return 0; an.getByteTimeDomainData(buf); let q = 0; for (const x of buf) q += (x - 128) ** 2; return Math.sqrt(q / buf.length) / 128 * 3.5; };
+    let last = 0; const frame = t => { if (st !== 'graba') return; if (t - last >= 55) { last = t; step(vol()); } frm = requestAnimationFrame(frame); };
+    mr.onstart = () => { if (st !== 'pide') return; live(); frm = requestAnimationFrame(frame); }; mr.start(); setTimeout(() => st === 'pide' && mr.state === 'recording' && mr.onstart(), 300);
+  })();
+  return me;
 }
+const CORTE = { limite: 'Llegaste a los 60 segundos. Escúchala antes de enviarla.', fondo: 'Guardamos lo que alcanzaste a grabar.', corte: 'Guardamos lo que alcanzaste a grabar.' };
+// Cuando no hay micrófono: qué pasó y qué hacer, según el teléfono.
+const micHelp = k => { const ios = /iPhone|iPad|iPod/.test(navigator.userAgent), app = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+  const pasos = ios ? (app ? ['Cierra Botella por completo y vuelve a abrirla.', 'Toca el micrófono y elige Permitir.'] : ['Toca el botón que está junto a la dirección, en Safari.', 'Entra a la configuración del sitio web.', 'En Micrófono, elige Permitir.']) : ['Toca el ícono que está junto a la dirección.', 'Entra a Permisos.', 'En Micrófono, elige Permitir.'];
+  const [t, s] = k === 'negado' ? ['Falta permitir el micrófono.', 'Botella solo lo usa mientras grabas.'] : k === 'sinmic' ? ['No encontramos un micrófono.', 'Conecta uno o abre Botella en tu celular.'] : ['Tu micrófono está ocupado.', 'Cierra la llamada o la app que lo está usando y vuelve a intentar.'];
+  return `<h2 class="head">${t}</h2><p class="sub">${s}</p>${k === 'negado' ? `<ol class="dsteps">${pasos.map((x, i) => `<li><b>${i + 1}</b>${x}</li>`).join('')}</ol>` : ''}`; };
 
 // ---------- deslizar para lanzar ----------
 function slider(el, label, done) {
+  el.classList.remove('done', 'hit');
   el.innerHTML = `<div class="fill"></div><div class="lbl"><em>${esc(label)}</em></div><div class="knob" role="button" tabindex="0" aria-label="${esc(label)}">${I.knob}</div>`;
   const k = $('.knob', el), fill = $('.fill', el); let x0 = 0, x = 0, drag = false, max = 0, vx = 0, lt = 0, lx = 0;
   const set = v => { x = v; k.style.transform = `translateX(${v}px)`; fill.style.width = (v + 60) + 'px'; $('.lbl', el).style.opacity = 1 - v / max * 1.4; };
@@ -231,6 +328,9 @@ function roll(el, n, { ms = 900 } = {}) {
   const cols = $$('.od>span', el), L = txt.length; el.setAttribute('aria-label', txt);
   [...txt].forEach((d, i) => { const c = cols[i]; c.style.transitionDuration = ms + 'ms'; c.style.transitionDelay = ((L - 1 - i) * 40) + 'ms'; c.style.transform = `translateY(${-d * 10}%)`; });
 }
+// El mar 3D se descarga solo si una pantalla lo pide, y recibe el modo que toca cuando termina de llegar.
+let marMode = 'off'; const mar = m => { marMode = m; if (window.Mar) return Mar.set(m); if (m !== 'off' && !$('#mar3d')) { const s = document.createElement('script'); s.type = 'module'; s.id = 'mar3d'; s.src = '3d/mar.js'; document.body.append(s); } };
+addEventListener('mar-ready', () => Mar.set(marMode), { once: true });
 function go(name, p = {}) {
   if (!R[name]) name = 'mar';
   if (window.LV) name = LV.guard(name);
@@ -245,15 +345,16 @@ function go(name, p = {}) {
       else { const r = $(`.conv[data-p*='"${id}"']`, n); if (r) { nm(r, 'vt-card'); nm($('.vmark', r), 'vt-mark'); } } });
     t.finished.finally(() => $$('[style*="view-transition-name"]').forEach(e => e.style.viewTransitionName = '')); return; }
   const fromVT = !!p._vt; if (fromVT) { p = { ...p }; delete p._vt; }
-  stopAudio(); killSheet && killSheet(); const old = cur, prevN = curName;
-  const el = document.createElement('section'); el.className = 'scr' + (fromVT ? '' : ' enter'); el.dataset.s = name;
+  snap(); REC && REC.stop('salir'); stopAudio(); killSheet && killSheet(); const old = cur, prevN = curName;
+  const first = pre.isConnected; first && pre.remove(); if (first && window.__tap && name === 'bienvenida') { const [n, q] = window.__tap; setTimeout(() => go(n, q ? JSON.parse(q) : {}), 0); }
+  const el = document.createElement('section'); el.className = 'scr' + (fromVT || first ? '' : ' enter'); el.dataset.s = name;
   const r = R[name](p); el.innerHTML = r.html; if (r.cls) el.className += ' ' + r.cls;
   app.append(el); cur = el; curName = name; curPar = p; window.__snap = null;
   if (old) { if (fromVT) old.remove(); else { old.classList.add('leave'); setTimeout(() => old.remove(), 190); } }
   tabs.hidden = !TABBED[name]; $$('.tab', tabs).forEach(t => t.dataset.go === TABBED[name] ? t.setAttribute('aria-current', 'page') : t.removeAttribute('aria-current'));
   // Ceguera al cambio: si aparece una conversación nueva mientras miras otra cosa, el punto no solo se prende: salta.
   const un = $('#unread'), was = un.hidden; un.hidden = !Object.values(S.convs).some(c => c.unread); if (was && !un.hidden && !tabs.hidden) { un.classList.remove('pop'); void un.offsetWidth; un.classList.add('pop'); }
-  window.Mar && Mar.set(r.mar || 'off');
+  mar(r.mar || 'off');
   $$('[data-go]', el).forEach(b => b.addEventListener('click', () => go(b.dataset.go, b.dataset.p ? JSON.parse(b.dataset.p) : {})));
   r.bind && r.bind(el);
   $$('.cnt[data-n]', el).forEach(b => { const n = +b.dataset.n; if (!n || still()) return; roll(b, 0, { ms: 0 }); requestAnimationFrame(() => requestAnimationFrame(() => roll(b, n))); });
@@ -349,14 +450,9 @@ const cineLive = (host, key, tint) => {
 
 // Bienvenida: dos puertas del mismo tamaño de importancia. Quien ya quiere su cuenta la crea al toque;
 // quien quiere probar primero escucha una botella. Entrar con una cuenta que ya existe va arriba, aparte.
-R.bienvenida = () => ({ cls: 'clear cine', html: `
-  <div class="cineimg" aria-hidden="true"></div>
-  <div class="top"><span class="wm-col"><span class="wm">${I.logo}botella</span><span class="wm-cat">App para conversar por voz</span></span><button class="toplink" data-go="entrar">Ya tengo cuenta</button></div>
-  <div class="grow"></div>
-  <h1 class="display" style="text-wrap:balance">Conversa por voz <span class="light">con gente que comparte tus gustos.</span></h1>
-  <p class="sub mt2 mb3">Eliges tus temas, como cine o fútbol. Escuchas lo que preguntan otras personas y les respondes con tu voz.</p>
-  <div class="row-btns"><button class="btn btn-a" data-go="cuenta" data-p='{"i":0,"fresh":1}'>Crear mi cuenta</button>
-  <button class="btn btn-q" data-go="abrir" data-p='{"id":"majo","first":true}'>Escuchar un audio primero</button></div>`,
+// Su HTML vive en index.html (#pre): así se ve antes de que baje el código.
+const pre = $('#pre'), BIEN = pre.innerHTML;
+R.bienvenida = () => ({ cls: 'clear cine', html: BIEN,
   bind(el) { cineLive($('.cineimg', el), 'hero'); $$('[data-go]', el).forEach(b => b.addEventListener('click', () => track('bienvenida_elegida', { via: { cuenta: 'cuenta', abrir: 'escuchar', entrar: 'entrar' }[b.dataset.go] || b.dataset.go }))); } });
 
 // Los pasos de entrada: los dos primeros ya están hechos cuando llegas a la cuenta (se siente avanzado, porque lo está).
@@ -375,28 +471,32 @@ R.abrir = ({ id = 'majo', first = false, zin = 0 }) => { const b = B[id]; return
     <p class="center" style="margin:0"><span class="rtag" style="--c:${b.c}"><i></i>${esc(b.tag)}</span></p>
     <p class="head center mt2">Alguien que ama ${esc(b.theme)} te dejó ${b.kind === 'Pregunta' ? 'una pregunta' : b.kind === 'Confesión' ? 'una confesión' : 'una historia'}.</p>
     <div class="mt3"><button class="hold" id="hold" aria-label="Mantén para abrir"><svg class="r" viewBox="0 0 100 100"><circle cx="50" cy="50" r="47"/></svg><svg class="ico" viewBox="0 0 24 24"><path d="M9 3h6v4H9zM10 7v3l-3 3v7.5A1.5 1.5 0 0 0 8.5 22h7a1.5 1.5 0 0 0 1.5-1.5V13l-3-3V7"/></svg></button></div>
-    <p class="cap center mt2">Mantén para abrir</p>
+    <p class="cap center mt2" id="hcap">Mantén para abrir</p>
   </div>`,
   bind(el) {
     const live = cineLive($('.cineimg', el), 'abrir', b.c); el.style.setProperty('--a', b.c);
-    const h = $('#hold', el), ring = $('circle', h); let t0 = 0, raf, done = false;
-    const tick = () => { const p = Math.min(1, (performance.now() - t0) / 900); ring.style.strokeDashoffset = 295 * (1 - p); live.boost(p); el.style.setProperty('--u', p.toFixed(3)); if (p >= 1) return open(); raf = requestAnimationFrame(tick); };
-    let auto = false;
-    const down = e => { if (done) return; e.preventDefault(); auto = false; t0 = performance.now(); tick(); };
-    // Alternativa al gesto: si sueltas al toque (menos de 250 ms), el anillo se completa solo y se abre igual.
-    const up = () => { if (done || auto || !t0) return; if (performance.now() - t0 < 250) { auto = true; return; } cancelAnimationFrame(raf); ring.style.transition = 'stroke-dashoffset var(--d-in) var(--in)'; ring.style.strokeDashoffset = 295; setTimeout(() => ring.style.transition = '', 300); live.boost(0); };
-    h.addEventListener('pointerdown', down); h.addEventListener('pointerup', up); h.addEventListener('pointerleave', up);
+    // Mantienes hasta completar el anillo, el corcho queda listo y al SOLTAR salta. La acción corre dentro de tu toque,
+    // así el teléfono deja sonar el corcho y la voz. Un toque corto, Enter y el doble toque del lector también abren.
+    const h = $('#hold', el), ring = $('circle', h), cap = $('#hcap', el); let t0 = 0, raf = 0, done = false, ready = false, auto = false, ms = 900, shut = 0, solto = 0;
+    const paintH = p => { ring.style.strokeDashoffset = 295 * (1 - p); live.boost(p); el.style.setProperty('--u', p.toFixed(3)); };
+    const tick = () => { const p = Math.min(1, (performance.now() - t0) / ms); paintH(p); if (p < 1) { raf = requestAnimationFrame(tick); return; } if (auto) return open(); ready = true; h.classList.add('ready'); cap.textContent = 'Suelta para abrir'; navigator.vibrate && navigator.vibrate(8); };
+    const down = e => { if (done || auto || e.button > 0) return; ready = false; ms = 900; t0 = performance.now(); try { h.setPointerCapture(e.pointerId); } catch (x) {} cancelAnimationFrame(raf); tick(); };
+    const back = () => { cancelAnimationFrame(raf); ready = false; t0 = 0; h.classList.remove('ready'); cap.textContent = 'Mantén para abrir'; ring.style.transition = 'stroke-dashoffset var(--d-in) var(--in)'; paintH(0); setTimeout(() => ring.style.transition = '', 300); };
+    const up = () => { solto = performance.now(); if (done || auto || !t0) return; if (ready) return open(); const dt = performance.now() - t0;
+      if (dt < 250) { auto = true; prime(b.v); ms = 420; t0 = performance.now() - dt / 900 * 420; return; } back(); };
+    h.addEventListener('pointerdown', down); h.addEventListener('pointerup', up); h.addEventListener('pointercancel', () => !done && !auto && back()); h.addEventListener('contextmenu', e => e.preventDefault());
     h.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } });
-    h.addEventListener('click', () => { if (!t0) open(); });
+    h.addEventListener('click', () => { if (!t0 && performance.now() - solto > 600) open(); });   // lector de pantalla: clic sin toque previo
+    // El toque que abrió la botella no puede caer en el botón que aparece debajo del dedo.
+    el.addEventListener('click', e => { if (performance.now() - shut > 400 || !shut) return; e.preventDefault(); e.stopPropagation(); const p = $('.player', el); if (p && p.dataset.wait) { delete p.dataset.wait; playP(p); } }, true);
     function open() {
-      if (done) return; done = true; window.LV && LV.open(id); track('botella_escuchada', { primera: !!first }); navigator.vibrate && navigator.vibrate(12); el.classList.add('opened'); live.flash(); live.boost(0); popSound();
-      let c = .7; const pop = () => { c = Math.min(1, c + .03); window.Mar && Mar.uncork(c); if (c < 1) requestAnimationFrame(pop); }; pop();
-      $('#stage', el).innerHTML = `<article class="paper in" style="--c:${b.c}"><p class="who"><i class="orb" style="background:${b.c}"></i>Alguien que ama ${esc(b.theme)} · ${esc(b.kind)}</p><p class="q">${esc(b.q)}</p>${player(b.v)}</article>
+      if (done) return; done = true; shut = performance.now(); cancelAnimationFrame(raf); window.LV && LV.open(id); track('botella_escuchada', { primera: !!first }); navigator.vibrate && navigator.vibrate(12); el.classList.add('opened'); live.flash(); live.boost(0); sfx('abrir');
+      $('#stage', el).innerHTML = `<article class="paper in" style="--c:${b.c}"><p class="who"><i class="orb" style="background:${b.c}"></i>Alguien que ama ${esc(b.theme)} · ${esc(b.kind)}</p><p class="q">${esc(b.q)}</p>${player(b.v, { who: `Alguien que ama ${b.theme}` })}</article>
         <div class="row-btns mt2"><button class="btn btn-a" id="reply">${I.mic}Responder con mi voz</button><button class="btn btn-q" id="pass">Devolverla al mar</button></div>`;
+      const pl = $('.player', el); playP(pl, { after: 260 });
       $('#reply', el).onclick = () => go('grabar', { id, first });
       $('#pass', el).onclick = () => { if (window.LV && !first) return LV.pass(id); const before = [...S.shore]; S.shore = S.shore.filter(x => x !== id); save(); first ? go('cuenta') : (go('mar'), toast('Volvió al mar. Le llegará a otra persona.', '#7FD8C9', () => { S.shore = before; save(); go('mar'); })); };
-      setTimeout(() => { const pl = $('.player', el); pl && pl.focus({ preventScroll: true }); }, 60); say('Botella abierta. ' + b.q);
-      if (first) setTimeout(() => $('.player', el) && $('.player', el).click(), 500);
+      setTimeout(() => pl.isConnected && pl.focus({ preventScroll: true }), 60);
     }
   } }; };
 
@@ -411,9 +511,9 @@ R.grabar = ({ id = 'majo', first = false }) => { const b = B[id]; return { cls: 
   bind(el) {
     $('#x', el).onclick = () => go(first ? 'abrir' : 'mar', { id, first });
     recUI(el, 'Desliza para enviar', r => { track('respuesta_enviada', { primera: !!first, segundos: Math.round(r.secs) });
-      if (first) { store.set('pending', { id, secs: r.secs, url: r.url }); go('cuenta'); }
-      else if (window.LV) LV.answer(id, r);
-      else { S.shore = S.shore.filter(x => x !== id); S.convs[id] = { stage: 0, when: 'Ahora', msgs: [{ f: 'them', v: b.v }, { f: 'me', v: r.url || 'mine', s: r.secs }] }; save(); const rw = earnDemo(); go('mar'); toast(rw ? 'Enviada. Ganaste una botella más.' : 'Enviada. Te avisamos cuando responda.'); }
+      if (first) { store.set('pending', { id, secs: r.secs, url: r.url, pk: r.pk }); go('cuenta'); }
+      else if (window.LV) return LV.answer(id, r);
+      else { S.shore = S.shore.filter(x => x !== id); S.convs[id] = { stage: 0, when: 'Ahora', msgs: [{ f: 'them', v: b.v }, { f: 'me', v: r.url || 'mine', s: r.secs, pk: r.pk }] }; save(); const rw = earnDemo(); go('mar'); toast(rw ? 'Enviada. Ganaste una botella más.' : 'Enviada. Te avisamos cuando responda.'); }
     });
   } }; };
 
@@ -424,31 +524,69 @@ R.presentacion = () => { const p = S.intro; return { cls: 'nightbg', html: `
   <h1 class="title mt1">Tu presentación</h1>
   <p class="sub mt1">Tu voz en vez de una foto. Solo la escucha quien comparte su nombre contigo.</p>
   <p class="tipline mt2">${I.mic}Una idea: tu apodo y algo que te guste. Unos 15 segundos bastan.</p>
-  ${p ? `<div class="half mt3"><p class="cap">La que tienes ahora</p>${player(p.url || 'mine' + p.secs, { mine: true, secs: p.secs })}</div>` : ''}
+  ${p ? `<div class="half mt3"><p class="cap">La que tienes ahora</p>${player(p.url || 'mine' + p.secs, { mine: true, secs: p.secs, peaks: p.pk })}</div>` : ''}
   <div class="grow"></div><div class="rec-wrap" id="rw"></div><div class="grow"></div><div id="after"></div>`,
-  bind(el) { recUI(el, 'Desliza para guardarla', r => { if (window.LV) return LV.intro(r); S.intro = { url: r.url, secs: r.secs }; saveX(); track('presentacion_grabada', { segundos: r.secs }); go('perfil'); toast('Presentación guardada'); }); } }; };
+  bind(el) { recUI(el, 'Desliza para guardarla', r => { if (window.LV) return LV.intro(r); S.intro = { url: r.url, secs: r.secs, pk: r.pk }; saveX(); track('presentacion_grabada', { segundos: r.secs }); go('perfil'); toast('Presentación guardada'); }); } }; };
 
+// onSend(grabación) devuelve false (o una promesa que da false) si no se pudo enviar: la grabación se queda para reintentar.
+const draftKey = (s, p) => s + ':' + ((p && p.id) || '');
+const setDraft = (k, r) => { const L = store.get('drafts', []).filter(d => d.k !== k); if (r) L.push({ k, url: r.url, secs: r.secs, pk: r.pk }); store.set('drafts', L.slice(-6)); };
+const getDraft = k => store.get('drafts', []).find(d => d.k === k) || null;
+const rsecs = r => Math.max(1, Math.round(r.secs));
+const myWave = r => { const L = r.pk || []; if (L.length && Math.max(...L) > .13) store.set('mypk', L); };
+const liveBars = (bars, lv) => bars.forEach((b, i) => b.style.transform = `scaleY(${Math.max(.09, Math.min(1, lv[i] || 0)).toFixed(3)})`);
 function recUI(el, slideLabel, onSend, hintTop = '') {
-  const rw = $('#rw', el), after = $('#after', el); let rec = null;
-  const idle = (f) => { rw.innerHTML = `${hintTop}<button class="mic" id="mic" aria-label="Grabar tu voz">${I.mic}</button><p class="cap">Toca para grabar · hasta 60 s</p>`; after.innerHTML = ''; $('#mic', el).onclick = start; f && $('#mic', el).focus(); };
-  const start = async () => {
-    rw.innerHTML = `<div class="timer" id="rtm">0:00</div><div class="livewave" id="lw">${'<i></i>'.repeat(28)}</div><button class="mic live" id="mic" aria-label="Terminar de grabar"><span class="sq"></span></button><p class="cap">Toca para terminar</p>`;
-    $('#mic', el).focus({ preventScroll: true }); say('Grabando. Toca de nuevo para terminar.');
-    const bars = $$('#lw i', el);
-    const mic = $('#mic', el); const acc = new Array(28).fill(0); let cnt = 0; rec = recorder((t, lv) => { lv.forEach((v, i) => { if (i < 28) acc[i] += v; }); cnt++; el._pk = acc.map(x => x / Math.max(cnt, 1)); $('#rtm', el).textContent = fmt(t); bars.forEach((b, i) => b.style.transform = `scaleY(${(4 + (lv[i] || 0) * 40) / 44})`); const a = lv.length ? lv.reduce((x, y) => x + y, 0) / lv.length : 0; mic.style.setProperty('--lv', (1 + Math.min(a, 1) * .14).toFixed(3)); if (t >= 60) stop(); });
-    $('#mic', el).onclick = stop; await rec.start();
+  const rw = $('#rw', el), after = $('#after', el), dk = draftKey(el.dataset.s, curPar); let rec = null;
+  const idle = (f, note) => { rw.innerHTML = `${hintTop}<button class="mic" id="mic" aria-label="Grabar tu voz">${I.mic}</button><p class="cap">${note || 'Toca para grabar · hasta 60 s'}</p>`; after.innerHTML = ''; $('#mic', el).onclick = start; f && $('#mic', el).focus({ preventScroll: true }); };
+  const start = () => { stopAudio();
+    rw.innerHTML = `<button class="mic ask" id="mic" aria-label="Cancelar">${I.mic}</button><p class="cap" id="rcap">Un momento…</p>`; after.innerHTML = '';
+    const mic = $('#mic', el); mic.onclick = () => rec && rec.stop(); mic.focus({ preventScroll: true }); let bars = [], tm;
+    rec = recorder({
+      pide() { $('#rcap', el).textContent = 'Permite el micrófono'; say('Permite el micrófono para grabar.'); },
+      graba() { mic.className = 'mic live'; mic.innerHTML = '<span class="sq"></span>'; mic.setAttribute('aria-label', 'Terminar de grabar'); $('#rcap', el).textContent = 'Toca para terminar'; say('Grabando. Toca de nuevo para terminar.');
+        mic.insertAdjacentHTML('beforebegin', `<div class="timer" id="rtm">0:00</div><div class="livewave" id="lw">${'<i></i>'.repeat(28)}</div>`); bars = $$('#lw i', el); tm = $('#rtm', el); },
+      tick(t, lv) { const x = fmt(t); if (tm.textContent !== x) tm.textContent = x; liveBars(bars, lv); mic.style.setProperty('--lv', (1 + Math.min(1, lv[27]) * .1).toFixed(3)); },
+      fin(r, why) { rec = null; setDraft(dk, r); track('voz_grabada', { segundos: Math.round(r.secs), pantalla: el.dataset.s }); if (el.isConnected && cur === el) show(r, why); },
+      falla(k, why) { rec = null; if (!el.isConnected || cur !== el) return; if (k === 'nada' || k === 'corta') return idle(true, k === 'corta' ? 'Fue muy corta. Toca y graba otra vez.' : '');
+        rw.innerHTML = `<div class="michelp">${micHelp(k)}<button class="btn btn-2" id="mic">Intentar otra vez</button></div>`; $('#mic', el).onclick = start; const h = $('.head', rw); h.tabIndex = -1; h.focus({ preventScroll: true }); }
+    });
   };
-  const dk = el.dataset.s + JSON.stringify(curPar);
-  const stop = async () => {
-    if (!rec) return; const r = await rec.stop(); rec = null; track('voz_grabada', { segundos: Math.round(r.secs || 0), pantalla: el.dataset.s }); show({ ...r, live: 1 }); };
-  const show = r => { const secs = Math.max(3, Math.round(r.secs)); store.set('draft', { k: dk, url: r.url, secs: r.secs });
-    rw.innerHTML = `<div style="width:100%;padding:14px 16px;border-radius:22px;background:rgba(244,239,231,.06)">${player(r.url || 'mine' + secs, { mine: true, secs })}</div><button class="btn btn-q" id="again">Grabar otra vez</button>`;
-    $('#again', el).onclick = () => { store.set('draft', null); idle(true); };
-    if (r.live) { say(`Grabación lista, ${fmt(secs)}. Escúchala o desliza para enviar.`); $('.player', rw).focus({ preventScroll: true }); }
-    after.innerHTML = `<div class="slide" id="sl"></div>`; slider($('#sl', el), slideLabel, () => { const pk = el._pk; if (pk && Math.max(...pk) > .02) { const m = Math.max(...pk); store.set('mypk', pk.map(x => +(x / m).toFixed(2))); } markDay(); store.set('draft', null); onSend({ url: r.url, secs }); });
+  const show = (r, why) => { const secs = rsecs(r);
+    rw.innerHTML = `${CORTE[why] ? `<p class="cap" id="rnote">${CORTE[why]}</p>` : ''}<div class="mynote">${player(r.url || 'mine' + secs, { mine: true, secs, peaks: r.pk })}</div><button class="btn btn-q" id="again">Grabar otra vez</button>`;
+    $('#again', el).onclick = start;
+    if (why) { say(`${CORTE[why] || `Grabación lista, ${fmt(secs)}.`} Escúchala o desliza para enviar.`); $('.player', rw).focus({ preventScroll: true }); }
+    after.innerHTML = `<div class="slide" id="sl"></div>`; const arm = () => slider($('#sl', el), slideLabel, async () => {
+      stopAudio(); let ok; try { ok = await onSend({ url: r.url, secs, pk: r.pk }); } catch (e) { ok = false; }
+      if (ok === false) { if ($('#sl', el) && el.isConnected) { arm(); $('#sl .knob', el).focus({ preventScroll: true }); } return; }
+      setDraft(dk, null); myWave(r); markDay(); }); arm();
   };
-  const kr = window.__keepRec; window.__keepRec = null;
-  if (kr) show(kr); else { const dr = store.get('draft'); if (dr && dr.k === dk && (!dr.url || !dr.url.startsWith('blob:'))) show(dr); else idle(); }
+  const dr = getDraft(dk); dr ? show(dr) : idle();
+}
+// La barra de abajo del chat: grabar hasta 60 s con tu onda en vivo, escucharte y enviar. Sirve igual en la demo y con tu cuenta.
+// send(grabación) devuelve false si no se pudo: la nota se queda ahí para reintentar. next(): si la conversación ya tiene otra acción a la vista.
+function voiceDock(el, id, send, mineLast) {
+  const dock = $('.dock', el), rb = $('#rec', el), next = $('#next', el), dk = draftKey('chat', { id }), box = document.createElement('div'); let rec = null; box.className = 'dlive'; box.hidden = true; dock.prepend(box);
+  const wide = () => { const w = box.hidden && next.hidden; rb.classList.toggle('wide', w); const t = mineLast() ? 'Grabar otra nota' : 'Responder con tu voz'; rb.innerHTML = w ? `${I.mic}<span>${t}</span>` : I.mic; rb.setAttribute('aria-label', w ? t : 'Grabar nota de voz'); };
+  const idle = f => { box.hidden = true; box.innerHTML = ''; dock.classList.remove('busy', 'review'); rb.hidden = false; rb.classList.remove('live'); wide(); f && rb.focus({ preventScroll: true }); };
+  const start = () => { stopAudio(); dock.classList.remove('review'); dock.classList.add('busy'); box.hidden = false; box.innerHTML = '<span class="cap" id="dcap">Un momento…</span>'; rb.hidden = false; rb.classList.remove('wide'); rb.classList.add('live'); rb.innerHTML = '<span class="sq"></span>'; rb.setAttribute('aria-label', 'Cancelar'); let bars = [], ct;
+    rec = recorder({
+      pide() { const c = $('#dcap', box); if (c) c.textContent = 'Permite el micrófono'; say('Permite el micrófono para grabar.'); },
+      graba() { box.innerHTML = `<span class="rdot"></span><b id="ct">0:00</b><span class="livewave" aria-hidden="true">${'<i></i>'.repeat(28)}</span>`; bars = $$('.livewave i', box); ct = $('#ct', box); rb.setAttribute('aria-label', 'Terminar de grabar'); say('Grabando. Toca de nuevo para terminar.'); },
+      tick(t, lv) { const x = fmt(t); if (ct.textContent !== x) ct.textContent = x; liveBars(bars, lv); },
+      fin(r, why) { rec = null; setDraft(dk, r); if (el.isConnected && cur === el) show(r, why); },
+      falla(k) { rec = null; if (!el.isConnected || cur !== el) return; idle(true); if (k === 'corta') return toast('Fue muy corta. Graba otra vez.'); if (k === 'nada') return;
+        sheet(`${micHelp(k)}<div class="row-btns mt3"><button class="btn btn-a" id="y">Intentar otra vez</button><button class="btn btn-q" data-close>Ahora no</button></div>`, (s, close) => $('#y', s).onclick = () => { close(); start(); }); }
+    }); };
+  const show = (r, why) => { const secs = rsecs(r); rb.hidden = true; dock.classList.add('busy', 'review'); box.hidden = false;
+    box.innerHTML = `${CORTE[why] ? `<p class="cap">${CORTE[why]}</p>` : ''}<div class="mynote">${player(r.url || 'mine' + secs, { mine: true, secs, peaks: r.pk })}</div><div class="drow"><button class="btn btn-2" id="again">Grabar otra vez</button><button class="btn btn-a" id="dsend">Enviar</button></div>`;
+    $('#again', box).onclick = start; const b = $('#dsend', box);
+    b.onclick = async () => { if (b.disabled) return; stopAudio(); b.disabled = $('#again', box).disabled = true; b.textContent = 'Enviando…'; say('Enviando…'); let ok; try { ok = await send({ url: r.url, secs, pk: r.pk }); } catch (e) { ok = false; }
+      if (ok === false) { if (b.isConnected) { b.disabled = $('#again', box).disabled = false; b.textContent = 'Enviar otra vez'; b.focus({ preventScroll: true }); } return; }
+      setDraft(dk, null); myWave(r); markDay(); if (el.isConnected) { idle(true); say('Nota enviada.'); } };
+    if (why) { $('.player', box).focus({ preventScroll: true }); say(`${CORTE[why] || `Nota lista, ${fmt(secs)}.`} Escúchala antes de enviarla.`); } };
+  rb.onclick = () => rec ? rec.stop() : start();
+  const d = getDraft(dk); d ? show(d) : idle();
+  return { wide: () => box.hidden && wide() };
 }
 
 // Cuenta: una pregunta a la vez, en letra grande y sin cajas. Tu respuesta espera guardada.
@@ -494,7 +632,7 @@ R.temas = ({ edit = false } = {}) => { const T = TEMAS; return { html: `
     dq.oninput = () => { const q = norm(dq.value.trim()); ds.innerHTML = q && !DIST.includes(dq.value) ? DIST.filter(d => norm(d).includes(q)).slice(0, 4).map(d => `<button type="button" class="dsg">${d}</button>`).join('') : ''; $$('.dsg', ds).forEach(b => b.onclick = () => { dq.value = b.textContent; store.set('dist', dq.value); ds.innerHTML = ''; navigator.vibrate && navigator.vibrate(5); }); };
     const sel = () => $$('.chip[aria-pressed=true]', el).length, kick = (x, c) => { x.classList.remove(c); void x.offsetWidth; x.classList.add(c); };
     $$('.chip', el).forEach(c => c.onclick = () => { if (c.getAttribute('aria-pressed') === 'false' && sel() >= 3) { kick(c, 'shk'); navigator.vibrate && navigator.vibrate([8, 40, 8]); !edit && toast('Ya elegiste tres. Quita uno para cambiarlo.'); return; } c.setAttribute('aria-pressed', c.getAttribute('aria-pressed') === 'false'); if (c.getAttribute('aria-pressed') === 'true') kick(c, 'pick'); const ok = sel() === 3, g = $('#go', el), was = !g.disabled; $('#tcount', el).innerHTML = faltan(sel()); g.disabled = !ok; if (ok && !was && !edit) kick(g, 'ready'); });
-    $('#go', el).onclick = () => { S.temas = $$('.chip[aria-pressed=true]', el).map(c => c.textContent); save(); if (window.LV) return LV.temas(edit, $('#go', el)); if (edit) { go('perfil'); toast('Temas guardados'); return; } const p = store.get('pending'); if (p) { const b = B[p.id]; S.shore = S.shore.filter(x => x !== p.id); S.convs[p.id] = { stage: 0, when: 'Ahora', msgs: [{ f: 'them', v: b.v }, { f: 'me', v: p.url || 'answer-1', s: p.secs }] }; store.set('pending', null); save(); } store.set('onb', 1); track('temas_elegidos', { n: S.temas.length, temas: S.temas }); go('mar'); toast(p ? 'Tu voz va en camino. Te avisamos cuando te responda.' : 'Ya estás en el mar. Abre la primera botella.'); }; } }; };
+    $('#go', el).onclick = () => { S.temas = $$('.chip[aria-pressed=true]', el).map(c => c.textContent); save(); if (window.LV) return LV.temas(edit, $('#go', el)); if (edit) { go('perfil'); toast('Temas guardados'); return; } const p = store.get('pending'); if (p) { const b = B[p.id]; S.shore = S.shore.filter(x => x !== p.id); S.convs[p.id] = { stage: 0, when: 'Ahora', msgs: [{ f: 'them', v: b.v }, { f: 'me', v: p.url || 'answer-1', s: p.secs, pk: p.pk }] }; store.set('pending', null); save(); } store.set('onb', 1); track('temas_elegidos', { n: S.temas.length, temas: S.temas }); go('mar'); toast(p ? 'Tu voz va en camino. Te avisamos cuando te responda.' : 'Ya estás en el mar. Abre la primera botella.'); }; } }; };
 
 // Entrar y recuperar contraseña.
 const EQ = [{ k: 'e', q: '¿Cuál es tu correo?', h: 'El mismo con el que creaste tu cuenta.', t: 'email', ac: 'email', ph: 'nombre@correo.com' }, { k: 'p', q: 'Tu contraseña.', h: '', t: 'password', ac: 'current-password', ph: '••••••' }];
@@ -569,7 +707,7 @@ R.mar = () => {
           <p class="rmeta">${HOY.done() ? 'Ya respondiste. Escucha lo que dijeron otros.' : 'Responde con tu voz y escucha a otros.'}</p>
           <div class="ract"><button class="btn rbtn" data-go="hoy">${I.mic}${HOY.done() ? 'Escuchar respuestas' : 'Responder'}</button></div></div></section>`;
     return `<section class="reel" style="--c:${tc(S.mine.tema)}" data-i="${i}">
-        <div class="cover">${voiceBottle(tc(S.mine.tema), null, corkOf(S.mine))}</div>
+        <div class="cover">${voiceBottle(tc(S.mine.tema), S.mine.pk || (PK[S.mine.url] || [])[1], corkOf(S.mine))}</div>
         <div class="rtx"><span class="rtag"><i></i>Tu ${esc(S.mine.kind.toLowerCase())} · ${esc(S.mine.tema)}</span>
           <h2 class="rq">${`Ya llegó a ${reachOf(S.mine)} personas.`}</h2>
           <p class="rmeta">Y sigue viajando hasta que alguien te responda.</p>
@@ -653,7 +791,7 @@ R.lanzar = ({ idea = '', dorada = false } = {}) => { const LZ = store.get('lzd',
   <button class="btn btn-a" data-go="muelle">${I.dock}Conseguir en el Muelle</button><button class="btn btn-q" data-go="mar">Responder una botella</button>` };
   return { cls: 'nightbg', html: `
   <div class="top"><button class="ib edge" data-go="mar" aria-label="Cerrar">${I.x}</button><span class="cap">${dorada ? 'Botella dorada' : ''}</span><span style="width:44px"></span></div>
-  <div class="seg mt2" id="seg">${Object.keys(P).map(k => `<button aria-pressed="${k === kind}">${k}</button>`).join('')}</div>
+  <div class="seg mt2" id="seg" role="group" aria-label="Qué vas a grabar">${Object.keys(P).map(k => `<button aria-pressed="${k === kind}">${k}</button>`).join('')}</div>
   <div class="lzhead">
     <h1 class="title" id="pq">${P[kind]}</h1>
     <p class="sub" id="idea" ${idea ? '' : 'hidden'}>${esc(idea)}</p>
@@ -669,26 +807,27 @@ R.lanzar = ({ idea = '', dorada = false } = {}) => { const LZ = store.get('lzd',
     // Sin normales, la botella sale como especial: nadie queda bloqueado si todavía tiene especiales.
     const pre = store.get('lzsp', null); store.set('lzsp', null);
     let kindSp = dorada ? 'tide' : pre && X[pre] ? pre : S.left > 0 ? '' : X.far ? 'far' : 'tide';
-    const spName = k => `${TIPO[k][0]} · ${TIPO[k][2]} personas`;
-    // Lo que queda después de lanzar, del tipo que elegiste.
-    const paintLeft = () => { const l = $('#lzl', el); if (!l) return; const lf = (kindSp ? X[kindSp] : S.left) - 1, nm = { '': ['normal', 'normales'], far: ['que llega lejos', 'que llegan lejos'], tide: ['dorada', 'doradas'] }[kindSp];
-      l.textContent = lf > 0 ? `Después de esta te ${lf === 1 ? 'queda 1' : `quedan ${lf}`} ${lf === 1 ? nm[0] : nm[1]}.` : `Es tu última ${nm[0]}. Consigue más en el Muelle.`; };
-    const openSp = () => sheet(`<h2 class="title">¿Cómo viaja tu botella?</h2><p class="sub">Toda botella sigue llegando a más gente hasta que alguien responde. Esto cambia con cuánta gente empieza.</p><div class="list mt2">${Object.keys(TIPO).map(k => { const n = k ? X[k] : S.left; return `<button class="item spo" data-k="${k}" aria-pressed="${k === kindSp}" ${n === 0 ? 'disabled' : ''}><span class="tx"><b>${TIPO[k][0]}</b><small>${TIPO[k][1]}.${n ? ` Tienes ${n}.` : ` No te quedan. ${GANA[k]}`}</small></span>${k === kindSp ? I.check : ''}</button>`; }).join('')}</div><button class="btn btn-2 mt2" id="gm">${I.dock}Cómo ganar más</button>`, (sh, close) => {
-      $$('.spo', sh).forEach(b => b.onclick = () => { kindSp = b.dataset.k; close(); const v = $('#spv', el); v && (v.textContent = spName(kindSp)); paintLeft(); });
-      $('#gm', sh).onclick = () => { close(); go('muelle'); }; });
-    const openTema = () => { const mine = S.temas, rest = TEMAS.filter(t => !mine.includes(t)), ch = t => `<button class="chip" style="--c:${tc(t)}" aria-pressed="${t === tema}"><i></i>${esc(t)}</button>`;
-      sheet(`<h2 class="title">¿Sobre qué tema?</h2><p class="sub">Tu botella llega a todas las personas que lo aman.</p><p class="cap tsec">Tus temas</p><div class="chips tchips">${mine.map(ch).join('')}</div><p class="cap tsec">Otros temas</p><div class="chips tchips">${rest.map(ch).join('')}</div>`,
-        (sh, close) => $$('.chip', sh).forEach(c => c.onclick = () => { tema = c.textContent; $('#tmn', el) && ($('#tmn', el).textContent = tema); paintT(); navigator.vibrate && navigator.vibrate(5); setTimeout(close, 120); })); };
+    const ama = () => AMA[tema] || tema.toLowerCase();
+    // Una sola línea dice a quién le llega; el saldo aparece solo cuando es la última.
+    const paintD = () => { const d = $('#dest', el); if (!d) return; $('#tmn', d).textContent = `Personas que aman ${ama()}`; const v = $('#spv', d); v.hidden = !kindSp; v.textContent = kindSp ? TIPO[kindSp][0] : ''; d.style.setProperty('--k', SPC[kindSp] || 'var(--c)'); d.setAttribute('aria-label', `Le llega a personas que aman ${ama()}. ${TIPO[kindSp][0]}. Cambiar`);
+      const l = $('#lzl', el), nm = { '': 'normal', far: 'que llega lejos', tide: 'dorada' }[kindSp]; l.hidden = (kindSp ? X[kindSp] : S.left) > 1; l.textContent = `Es tu última ${nm}. Consigue más en el Muelle.`; };
+    const openDest = () => { const mine = S.temas, rest = TEMAS.filter(t => !mine.includes(t)), ch = t => `<button class="chip" style="--c:${tc(t)}" aria-pressed="${t === tema}"><i></i>${esc(t)}</button>`;
+      sheet(`<h2 class="title">¿A quién le llega?</h2><p class="sub">A personas que aman el tema que elijas.</p><div class="chips tchips">${[...mine, ...rest].map(ch).join('')}</div><p class="cap tsec">Cómo viaja</p><div class="list">${Object.keys(TIPO).map(k => { const n = k ? X[k] : S.left; return `<button class="item spo" data-k="${k}" aria-pressed="${k === kindSp}" ${n <= 0 ? 'disabled' : ''}><span class="tx"><b>${TIPO[k][0]}</b><small>${TIPO[k][1]}. ${n > 0 ? `Tienes ${n}.` : 'No te quedan.'}</small></span>${I.check}</button>`; }).join('')}</div><button class="btn btn-q" id="gm">Conseguir más en el Muelle</button><div class="stick"><button class="btn btn-a" data-close>Listo</button></div>`,
+        (sh, close) => { $$('.tchips .chip', sh).forEach(c => c.onclick = () => { tema = c.textContent; $$('.tchips .chip', sh).forEach(x => x.setAttribute('aria-pressed', x === c)); paintT(); paintD(); navigator.vibrate && navigator.vibrate(5); });
+          $$('.spo', sh).forEach(b => b.onclick = () => { kindSp = b.dataset.k; $$('.spo', sh).forEach(x => x.setAttribute('aria-pressed', x === b)); paintD(); });
+          $('#gm', sh).onclick = () => { close(); go('muelle'); }; }); };
     const ideas = $('#ideas', el);
     ideas.onclick = () => sheet(`<h2 class="title">Ideas para ${kind === 'Pregunta' ? 'preguntar' : kind === 'Confesión' ? 'confesar' : 'contar'}</h2><p class="sub">Tócala y dila con tus palabras.</p><div class="row-btns" id="il"></div><button class="btn btn-q mt1" id="imore">${I.shuffle}Ver otras ideas</button>`, (s, close) => {
       const fill = () => { const l = $('#il', s); l.classList.remove('in'); void l.offsetWidth; l.innerHTML = nextIdeas(kind, IDEAS[kind]).map(t => `<button class="idea">${esc(t)}</button>`).join(''); l.classList.add('in');
         $$('.idea', l).forEach(b => b.onclick = () => { const p = $('#idea', el); p.hidden = false; p.textContent = b.textContent; close(); }); };
       fill(); $('#imore', s).onclick = () => { fill(); navigator.vibrate && navigator.vibrate(5); }; });
     window.__snap = () => { const q = $('#idea', el); store.set('lzd', { kind, tema, idea: q && !q.hidden ? q.textContent : '' }); }; 
-    recUI(el, 'Desliza al mar', r => { store.set('lzd', null); const p = $('#idea', el), dor = kindSp === 'tide', far = kindSp === 'far'; if (window.LV) return LV.launch({ kind, tema, idea: p.hidden ? '' : p.textContent, kindSp, r }); if (dor) X.tide = Math.max(0, X.tide - 1); else if (far) X.far = Math.max(0, X.far - 1); else S.left = Math.max(0, S.left - 1); addMove(dor ? 'tide' : far ? 'far' : 'free', -1, 'lanzar'); S.mine = { kind, tema, idea: p.hidden ? '' : p.textContent, heard: 0, dorada: dor, far, url: r.url, secs: r.secs }; S.sent.unshift({ ...S.mine, ans: 0, when: 'Ahora' }); saveX(); track('botella_lanzada', { tipo: kindSp === 'tide' ? 'dorada' : kindSp === 'far' ? 'lejos' : 'normal', tema }); go('lanzada'); });
-    // El tema se elige al final, junto al envío: primero hablas, después decides a quién le llega.
-    new MutationObserver(() => { const sl = $('#sl', el); ideas.hidden = !!sl;
-      if (sl && !$('.dest', el)) { sl.insertAdjacentHTML('beforebegin', `<button class="dest" id="dest"><span class="dl">Llega a quienes aman</span><span class="dv"><i></i><b id="tmn">${esc(tema)}</b></span><span class="dc">Cambiar</span></button>`); $('#dest', el).onclick = openTema; sl.insertAdjacentHTML('beforebegin', `<button class="dest sp" id="spb"><span class="dl">Cómo viaja</span><span class="dv"><b id="spv">${spName(kindSp)}</b></span><span class="dc">Cambiar</span></button>`); $('#spb', el).onclick = openSp; sl.insertAdjacentHTML('afterend', `<p class="cap lzleft" id="lzl"></p>`); paintLeft(); } }).observe($('#after', el), { childList: true });
+    recUI(el, 'Desliza al mar', r => { const p = $('#idea', el), dor = kindSp === 'tide', far = kindSp === 'far'; const listo = () => { window.__snap = null; store.set('lzd', null); }; if (window.LV) return LV.launch({ kind, tema, idea: p.hidden ? '' : p.textContent, kindSp, r }).then(ok => { if (ok !== false) listo(); return ok; }); listo(); if (dor) X.tide = Math.max(0, X.tide - 1); else if (far) X.far = Math.max(0, X.far - 1); else S.left = Math.max(0, S.left - 1); addMove(dor ? 'tide' : far ? 'far' : 'free', -1, 'lanzar'); S.mine = { kind, tema, idea: p.hidden ? '' : p.textContent, heard: 0, dorada: dor, far, url: r.url, secs: r.secs, pk: r.pk }; S.sent.unshift({ ...S.mine, ans: 0, when: 'Ahora' }); saveX(); track('botella_lanzada', { tipo: kindSp === 'tide' ? 'dorada' : kindSp === 'far' ? 'lejos' : 'normal', tema }); go('lanzada'); });
+    // El destino se decide al final, junto al envío: primero hablas, después eliges a quién le llega.
+    const LISTA = { Pregunta: 'Tu pregunta está lista.', Confesión: 'Tu confesión está lista.', Historia: 'Tu historia está lista.' };
+    const settle = () => { const sl = $('#sl', el); ideas.hidden = !!sl || !!$('#rtm', el); $('#seg', el).hidden = !!sl; el.classList.toggle('lista', !!sl); $('#pq', el).textContent = sl ? LISTA[kind] : P[kind];
+      if (sl && !$('#dest', el)) { sl.insertAdjacentHTML('beforebegin', `<button class="dest" id="dest"><i></i><span class="dv"><b id="tmn"></b><small id="spv"></small></span><span class="dc">Cambiar</span></button>`); $('#dest', el).onclick = openDest; sl.insertAdjacentHTML('afterend', `<p class="cap lzleft" id="lzl"></p>`); paintD(); } };
+    new MutationObserver(settle).observe($('#after', el), { childList: true }); settle();
     new MutationObserver(() => el.classList.toggle('recing', !!$('#rtm', el))).observe($('#rw', el), { childList: true });
   } }; };
 
@@ -697,7 +836,7 @@ R.hoy = () => { const done = store.get('hoy'); const A = [['answer-1', 'el cine'
   <div class="top"><button class="ib edge" data-go="mar" aria-label="Cerrar">${I.x}</button><span class="cap">Pregunta de hoy</span><span style="width:44px"></span></div>
   <h1 class="title mt2">¿Qué le dirías a tu yo de hace diez años?</h1>
   ${done ? `<p class="sub mt1 mb3">Tú ya respondiste. Esto dijeron otros.</p>
-  <div class="row-btns">${A.map(([v, t, c]) => `<div class="paper" style="padding:14px 16px"><p class="who" style="margin-bottom:8px"><i class="orb" style="background:${c}"></i>Alguien que ama ${t}</p>${player(v, { real: true })}</div>`).join('')}</div>
+  <div class="row-btns">${A.map(([v, t, c]) => `<div class="paper" style="padding:14px 16px"><p class="who" style="margin-bottom:8px"><i class="orb" style="background:${c}"></i>Alguien que ama ${t}</p>${player(v, { real: true, who: `Alguien que ama ${t}` })}</div>`).join('')}</div>
   <p class="cap center mt3">Mañana hay otra.</p>`
   : `<p class="sub mt1">Hoy todo Botella responde esta pregunta. Responde y escucha lo que dijeron los demás.</p>
   <div class="grow"></div><div class="rec-wrap" id="rw"></div><div class="grow"></div><div id="after"></div>`}`,
@@ -708,17 +847,17 @@ R.lanzada = () => { const t = S.mine ? S.mine.tema : S.temas[0], ama = esc(AMA[t
   <div class="cineimg" aria-hidden="true"></div>
   <div class="grow"></div>
   <h1 class="display center">Va en camino.</h1>
-  <div class="bignum mt2 seek"><b id="rb">0</b><span id="rs"><em class="lab">Buscando personas que aman ${ama}…</em><em class="got">personas que aman ${ama} ya la recibieron</em></span></div>
-  <p class="sub center mt2">Y sigue llegando a más gente hasta que alguien te responda.</p>
+  <div class="bignum mt3 seek"><b id="rb"></b><span id="rs"><em class="lab">Buscando personas que aman ${ama}…</em><em class="got"></em></span></div>
+  <p class="sub center mt2">Sigue llegando a más gente hasta que alguien te responda.</p>
   <button class="btn btn-2 mt3" data-go="mar">Volver al mar</button>`,
-  bind(el) { const tc = TC[t] || '#7FD8C9'; cineLive($('.cineimg', el), 'lanzada', tc); el.style.setProperty('--a', tc); const b = $('#rb', el), bn = $('.bignum', el), goal = S.mine ? (window.LV ? S.mine.reached || 0 : baseOf(S.mine)) : 12; let n = 0; const t0 = (window.Mar && Mar.ok ? 2400 : 400);
-    // Ilusión de trabajo: mientras la botella cae al agua, la pantalla dice qué está pasando (buscando personas),
-    // y después el número rueda hasta las personas que ya la recibieron.
-    roll(b, 0, { ms: 0 });
-    setTimeout(() => { if (!document.body.contains(b)) return; bn.classList.remove('seek'); bn.classList.add('found');
-      const iv = setInterval(() => { if (!document.body.contains(b)) return clearInterval(iv); const add = n < goal ? Math.max(1, Math.round((goal - n) / 4)) : (!window.LV && Math.random() < .03 ? 1 : 0); if (!add) return; n += add; roll(b, n, { ms: 420 }); if (S.mine) { S.mine.reached = n; } }, 160);
+  bind(el) { const tc = TC[t] || '#7FD8C9'; cineLive($('.cineimg', el), 'lanzada', tc); el.style.setProperty('--a', tc); sfx('lanzar'); const b = $('#rb', el), bn = $('.bignum', el), goal = S.mine ? (window.LV ? S.mine.reached || 0 : baseOf(S.mine)) : 12; let n = 0;
+    const got = () => $('.got', el).textContent = n === 1 ? `persona que ama ${AMA[t] || t.toLowerCase()} ya la tiene` : `personas que aman ${AMA[t] || t.toLowerCase()} ya la tienen`;
+    // Mientras la botella cae al agua dice qué está pasando; después el número rueda hasta quienes ya la recibieron.
+    // Si el servidor todavía no trae una cifra, no se muestra ningún número.
+    setTimeout(() => { if (!document.body.contains(b)) return; bn.classList.remove('seek'); if (!goal) { bn.classList.add('sin'); return; } roll(b, 0, { ms: 0 }); n = Math.min(goal, 1); got(); bn.classList.add('found');
+      const iv = setInterval(() => { if (!document.body.contains(b)) return clearInterval(iv); const add = n < goal ? Math.max(1, Math.round((goal - n) / 4)) : (!window.LV && Math.random() < .03 ? 1 : 0); if (!add) { roll(b, n, { ms: 420 }); return; } n += add; roll(b, n, { ms: 420 }); got(); if (S.mine) S.mine.reached = n; }, 160);
       setTimeout(() => { if (S.mine) { const m = S.sent[0]; if (m) m.reached = n; saveX(); } }, 4000);
-      setTimeout(() => document.body.contains(b) && say(`${n} ${n === 1 ? 'persona que ama' : 'personas que aman'} ${AMA[t] || t.toLowerCase()} ya la recibieron.`), 1800); }, t0); } }; };
+      setTimeout(() => document.body.contains(b) && say(`${n} ${$('.got', el).textContent}.`), 1800); }, 1200); } }; };
 
 // Conversaciones.
 const stepsHTML = (st, cls = '') => `<span class="steps ${cls}">${[0, 1, 2, 3].map(i => `<i class="${i <= st ? 'on' : ''}"></i>`).join('')}</span>`;
@@ -758,11 +897,11 @@ const varias = ids => { ids.forEach(k => { if (S.convs[k]) S.convs[k].cel = true
       <div class="mo-who">${ids.slice(0, 4).map(k => `<span class="rtag" style="--c:${B[k].c}"><i></i>${esc(B[k].tag)}</span>`).join('')}${ids.length > 4 ? `<span class="rtag">y ${ids.length - 4} más</span>` : ''}</div>
       <div class="row-btns mt3"><button class="btn btn-a" data-go="charlas"><span class="pl">${I.play}</span>Escuchar sus respuestas</button><button class="btn btn-q" data-go="mar">Después</button></div></div>
   </div>`,
-  bind(el) { setTimeout(() => { el.classList.add('pop'); popSound(); navigator.vibrate && navigator.vibrate([18, 40, 70]); }, 950); } }; };
+  bind(el) { setTimeout(() => { el.classList.add('pop'); sfx('resp'); navigator.vibrate && navigator.vibrate([18, 40, 70]); }, 950); } }; };
 
 // Chat: la ficha arriba (pregunta y pasos), las voces al medio, el siguiente paso y el micrófono abajo.
 const STEP = ['Voces', 'Nombres', 'Llamada', 'Plan'];
-R.chat = ({ id = 'leo' }) => { const b = B[id], c = S.convs[id]; c.unread = false; save(); const who = () => c.stage >= 1 && b.name ? b.name : `Alguien que ama ${b.theme}`; return { cls: 'chat', html: `
+R.chat = p => { const { id = 'leo', play } = p; delete p.play; const b = B[id], c = S.convs[id]; c.unread = false; save(); const who = () => c.stage >= 1 && b.name ? b.name : `Alguien que ama ${b.theme}`; return { cls: 'chat', html: `
   <div class="top ctop2" style="--c:${b.c}"><button class="ib" data-go="charlas" aria-label="Atrás">${I.back}</button><span class="chead">${theirMark(id)}<span><b id="who">${esc(who())}</b><small>Los une ${esc(b.theme)}</small></span></span><button class="ib" id="menu" aria-label="Más opciones">${I.more}</button></div>
   <div class="ficha" style="--c:${b.c}"><p class="fk"><i></i>Su ${esc(b.kind.toLowerCase())}</p><p class="q">${esc(b.q)}</p><div id="st"></div></div>
   <div class="thread" id="th"></div>
@@ -771,7 +910,7 @@ R.chat = ({ id = 'leo' }) => { const b = B[id], c = S.convs[id]; c.unread = fals
     const th = $('#th', el), st = $('#st', el), next = $('#next', el); th.addEventListener('click', e => { const g = e.target.closest('[data-go]'); if (g) go(g.dataset.go); });
     const counts = () => ({ them: c.msgs.filter(m => m.f === 'them').length, me: c.msgs.filter(m => m.f === 'me').length });
     el.style.setProperty('--c', b.c);
-    const msgHTML = m => m.f === 'sys' ? `<p class="sys">${m.t}</p>` : m.f === 'intro' ? `<div class="plan introm"><small>La presentación de ${esc(b.name)}</small>${player(m.v, { secs: m.s })}</div>` : m.f === 'plan' ? `<div class="plan"><small>${m.ok ? 'Plan aceptado' : 'Propusiste'}</small><b>${esc(m.t)}</b></div>` : `<div class="msg ${m.f}">${player(m.v, { mine: m.f === 'me', secs: m.s })}</div>`;
+    const msgHTML = m => m.f === 'sys' ? `<p class="sys">${m.t}</p>` : m.f === 'intro' ? `<div class="plan introm"><small>La presentación de ${esc(b.name)}</small>${player(m.v, { secs: m.s, who: who() })}</div>` : m.f === 'plan' ? `<div class="plan"><small>${m.ok ? 'Plan aceptado' : 'Propusiste'}</small><b>${esc(m.t)}</b></div>` : `<div class="msg ${m.f}">${player(m.v, { mine: m.f === 'me', secs: m.s, peaks: m.pk, who: m.f === 'me' ? '' : who() })}</div>`; let vd;
     let lastSt = c.stage; const draw = () => {
       const bump = c.stage > lastSt; lastSt = c.stage;
       th.innerHTML = c.msgs.map(msgHTML).join(''); $('#who', el).textContent = who();
@@ -783,7 +922,7 @@ R.chat = ({ id = 'leo' }) => { const b = B[id], c = S.convs[id]; c.unread = fals
       st.innerHTML = stepRing(c.stage, N[1] ? ['Ya pueden compartir sus nombres, si los dos quieren.', 'Ya saben sus nombres. ¿Se escuchan en vivo?', 'Ya hablaron. ¿Se ven en un lugar público?'][c.stage] : c.stage === 3 ? 'Tienen un plan. Disfrútenlo.' : N[0]);
       // Ceguera al cambio: cuando suben de paso, la ficha se ilumina y el anillo avanza. En el último paso, un momento final (peak-end).
       if (bump && !still()) { const f = $('.ficha', el); f.classList.remove('bump', 'fin'); void f.offsetWidth; f.classList.add(c.stage === 3 ? 'fin' : 'bump'); const C = 2 * Math.PI * 17, o = $('.sring circle.on', st); if (o) { const to = o.getAttribute('stroke-dashoffset'); o.setAttribute('stroke-dashoffset', C * (1 - c.stage / 4)); requestAnimationFrame(() => requestAnimationFrame(() => o.setAttribute('stroke-dashoffset', to))); } navigator.vibrate && navigator.vibrate(c.stage === 3 ? [16, 50, 30] : 10); }
-      requestAnimationFrame(() => el.scrollTop = el.scrollHeight);
+      vd && vd.wide(); requestAnimationFrame(() => el.scrollTop = el.scrollHeight);
     };
     const push = m => { c.msgs.push(m); save(); draw(); };
     function askName() { sheet(`<h2 class="title">¿Compartir tu nombre?</h2><p class="sub">Solo se muestra si los dos aceptan.</p><div class="row-btns"><button class="btn btn-a" id="y">Compartir</button><button class="btn btn-q" data-close>Todavía no</button></div>`, (s, close) => $('#y', s).onclick = () => { close(); push({ f: 'sys', t: 'Esperando su respuesta…' }); setTimeout(() => { c.msgs.pop(); c.stage = 1; track('nombres_compartidos', { id }); push({ f: 'sys', t: `Ahora saben sus nombres: <b>${esc(b.name)}</b> y <b>${esc(S.name || 'tú')}</b>` }); setTimeout(() => { push({ f: 'intro', v: b.v, s: 9 }); if (!S.intro) push({ f: 'sys', t: `Tu presentación falta. <button class="lnk" data-go="presentacion">Grábala aquí</button>` }); }, 900); }, 1800); }); }
@@ -793,32 +932,14 @@ R.chat = ({ id = 'leo' }) => { const b = B[id], c = S.convs[id]; c.unread = fals
     const block = () => sheet(`<h2 class="title">¿Bloquear a ${esc(who())}?</h2><p class="sub">No volverá a escucharte ni a escribirte, y esta conversación se cierra. No se lo avisamos.</p><div class="row-btns mt3"><button class="btn btn-2 danger" id="byes">Bloquear</button><button class="btn btn-q" data-close>Cancelar</button></div>`, (sh, close) => $('#byes', sh).onclick = () => { close(); const keep = S.convs[id]; delete S.convs[id]; save(); track('bloqueo', { id }); go('charlas'); toast('Bloqueaste esta conversación.', '#FF7B7E', () => { S.convs[id] = keep; save(); go('charlas'); track('bloqueo_deshecho', { id }); }); });
     const report = () => sheet(`<h2 class="title">¿Qué pasó?</h2><p class="sub">Lo revisa una persona del equipo. ${esc(who())} no sabe que lo reportaste.</p><div class="row-btns mt2" id="rsn">${RSN.map(r => `<button class="idea">${r}</button>`).join('')}</div>`, (sh, close) => $$('#rsn .idea', sh).forEach(b => b.onclick = () => { track('reporte_creado', { id, motivo: b.textContent }); close(); setTimeout(() => sheet(`<p class="okmark">${I.check}</p><h2 class="title">Gracias por avisar.</h2><p class="sub">Lo vamos a revisar. ¿Quieres bloquear también a ${esc(who())}?</p><div class="row-btns mt3"><button class="btn btn-2 danger" id="alsob">Bloquear también</button><button class="btn btn-q" data-close>Por ahora no</button></div>`, (s2, c2) => $('#alsob', s2).onclick = () => { c2(); setTimeout(block, 210); }), 210); }));
     $('#menu', el).onclick = () => sheet(`<h2 class="title">${esc(who())}</h2><p class="sub">Nadie se entera de lo que elijas aquí, salvo el regalo.</p><div class="row-btns"><button class="btn btn-2" id="gf">${I.gift}Regalarle una botella</button><button class="btn btn-2" id="rp">Reportar</button><button class="btn btn-2" id="bl">Bloquear</button><button class="btn btn-q" data-close>Cancelar</button></div>`, (s, close) => { $('#gf', s).onclick = () => { close(); const g = X.gift || 0; if (!g) return toast('No te quedan botellas de regalo. ' + GANA.gift); X.gift = g - 1; saveX(); track('botella_regalada', { id }); push({ f: 'sys', t: `Le regalaste una botella a ${esc(who())}. Ahora puede lanzar una más.` }); }; $('#rp', s).onclick = () => { close(); setTimeout(report, 210); }; $('#bl', s).onclick = () => { close(); setTimeout(block, 210); }; });
-    // micrófono: toca para grabar, toca para enviar
-    let rec = null; const rb = $('#rec', el);
-    const dock = $('.dock', el), live = document.createElement('div'); live.className = 'dlive'; live.hidden = true; dock.prepend(live);
-    const sendMine = r => { push({ f: 'me', v: r.url || 'mine' + c.msgs.length, s: Math.max(2, Math.round(r.secs)) }); markDay();
+    const sendMine = r => { push({ f: 'me', v: r.url || 'mine' + c.msgs.length, s: r.secs, pk: r.pk });
       if (counts().them < 3 || c.stage === 0) { th.insertAdjacentHTML('beforeend', '<div class="typing"><i></i><i></i><i></i></div>'); el.scrollTop = el.scrollHeight; setTimeout(() => push({ f: 'them', v: `${id}-reply` }), 2400); } };
-    const reset = () => { live.hidden = true; live.innerHTML = ''; rb.hidden = false; rb.classList.remove('live'); rb.innerHTML = I.mic; draw(); };
-    rb.onclick = async () => {
-      if (!rec) { live.hidden = false; next.hidden = true; live.innerHTML = `<span class="rdot"></span><b id="ct">0:00</b><span class="cap">Toca para terminar</span>`; rec = recorder(t => { const ct = $('#ct', el); ct && (ct.textContent = fmt(t)); }); rb.classList.add('live'); rb.innerHTML = '<span class="sq"></span>'; rb.setAttribute('aria-label', 'Terminar de grabar'); say('Grabando. Toca de nuevo para terminar.'); await rec.start(); return; }
-      const r = await rec.stop(); rec = null; rb.hidden = true; rb.setAttribute('aria-label', 'Grabar nota de voz');
-      live.innerHTML = `<button class="ib" id="dis" aria-label="Borrar nota">${I.x}</button><div class="slide sm" id="csl"></div>`;
-      $('#dis', el).onclick = () => { reset(); rb.focus(); say('Nota borrada.'); }; slider($('#csl', el), 'Desliza para enviar', () => { reset(); sendMine(r); });
-      $('#csl .knob', el).focus({ preventScroll: true }); say(`Nota lista, ${fmt(r.secs)}. Desliza para enviarla.`);
-    };
-    draw();
+    draw(); vd = voiceDock(el, id, sendMine, () => { const l = c.msgs.filter(m => m.v).pop(); return l && l.f === 'me'; });
+    if (play) playP($$('.msg.them .player', th).pop());
   } }; };
 
 
 // "Te respondieron": el momento alto. Botella que sube, corcho que salta, sonido de descorche y vibración.
-const popSound = () => { try { const ac = new (window.AudioContext || window.webkitAudioContext)(), t = ac.currentTime;
-  const n = ac.createBuffer(1, ac.sampleRate * .25, ac.sampleRate), d = n.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 6);
-  const src = ac.createBufferSource(); src.buffer = n; const bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.setValueAtTime(1800, t); bp.frequency.exponentialRampToValueAtTime(420, t + .12); bp.Q.value = 3;
-  const g = ac.createGain(); g.gain.setValueAtTime(.9, t); g.gain.exponentialRampToValueAtTime(.001, t + .22); src.connect(bp).connect(g).connect(ac.destination); src.start(t);
-  const o = ac.createOscillator(), og = ac.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(520, t); o.frequency.exponentialRampToValueAtTime(140, t + .09); og.gain.setValueAtTime(.5, t); og.gain.exponentialRampToValueAtTime(.001, t + .1); o.connect(og).connect(ac.destination); o.start(t); o.stop(t + .12);
-  const f = ac.createBuffer(1, ac.sampleRate * 1.2, ac.sampleRate), fd = f.getChannelData(0); for (let i = 0; i < fd.length; i++) fd[i] = (Math.random() < .004 ? (Math.random() * 2 - 1) : 0) * (1 - i / fd.length);
-  const fs = ac.createBufferSource(); fs.buffer = f; const hp = ac.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 3000; const fg = ac.createGain(); fg.gain.value = .35; fs.connect(hp).connect(fg).connect(ac.destination); fs.start(t + .05);
-  setTimeout(() => ac.close(), 1600); } catch (e) {} };
 R.respondio = ({ id = 'leo', ids }) => { if (ids && ids.length > 1) return varias(ids); const b = B[id], c = S.convs[id] || {}; c.cel = true; save(); track('momento_respuesta', { id });
   return { cls: 'clear moment', html: `
   <div class="mo" style="--c:${b.c}">
@@ -828,9 +949,9 @@ R.respondio = ({ id = 'leo', ids }) => { if (ids && ids.length > 1) return varia
     <div class="mo-tx"><p class="rtag" style="--c:${b.c}"><i></i>${esc(b.tag)}</p>
       <h1 class="display">Te respondieron.</h1>
       <p class="sub">Alguien que ama ${esc(b.theme)} respondió tu botella.</p>
-      <div class="row-btns mt3"><button class="btn btn-a" data-go="chat" data-p='{"id":"${id}"}'><span class="pl">${I.play}</span>Escuchar su respuesta</button><button class="btn btn-q" data-go="mar">Después</button></div></div>
+      <div class="row-btns mt3"><button class="btn btn-a" data-go="chat" data-p='{"id":"${id}","play":1}'><span class="pl">${I.play}</span>Escuchar su respuesta</button><button class="btn btn-q" data-go="mar">Después</button></div></div>
   </div>`,
-  bind(el) { const go1 = () => { el.classList.add('pop'); popSound(); navigator.vibrate && navigator.vibrate([18, 40, 70]); };
+  bind(el) { const go1 = () => { el.classList.add('pop'); sfx('resp'); navigator.vibrate && navigator.vibrate([18, 40, 70]); };
     setTimeout(go1, 950); } }; };
 
 
@@ -862,14 +983,24 @@ R.mes = () => { const cs = myColors(), pk = myPk(), mesN = new Date().toLocaleDa
     $('#share', el).onclick = () => { track('mes_compartido'); const t = 'Mi mes en Botella: me escucharon personas que no conozco, solo por mi voz.'; navigator.share ? navigator.share({ title: 'Botella', text: t, url: 'https://botella-app.vercel.app' }).catch(() => {}) : (navigator.clipboard && navigator.clipboard.writeText(t + ' https://botella-app.vercel.app').catch(() => {}), toast('Copiado para compartir')); };
     show(0); } }; };
 
-// Llamada: solo voz, una esfera que respira.
+// Llamada: dos voces, dos ondas. La suya con el color de su tema y la tuya en crema; quien habla, brilla.
+const callWaves = (name, c) => `<div class="duov" style="--c:${c}"><div class="dv1" id="wt"><span class="livewave" aria-hidden="true">${'<i></i>'.repeat(28)}</span><b>${esc(name)}</b></div><div class="dv1 me" id="wm"><span class="livewave" aria-hidden="true">${'<i></i>'.repeat(28)}</span><b>Tú</b></div></div>`;
+// them() y me() dan el volumen de cada voz (0 a 1). Sin dato, las barras se quedan quietas.
+function runWaves(el, them, me) { const R2 = [[$('#wt', el), them], [$('#wm', el), me]].map(([n, f]) => ({ n, f, b: $$('i', n), h: new Array(28).fill(0), hold: 0 })), calm = still(); let last = 0;
+  const frame = t => { if (!el.isConnected) return; requestAnimationFrame(frame); if (t - last < 55) return; last = t;
+    R2.forEach(r => { const v = Math.max(0, Math.min(1, r.f() || 0)); if (v > .1) r.hold = t + 350; r.n.classList.toggle('on', t < r.hold); if (calm) return; r.h.push(v); r.h.shift(); liveBars(r.b, r.h); }); };
+  requestAnimationFrame(frame); }
+const muteUI = (el, on) => { $('#mute', el).setAttribute('aria-pressed', on); $('#wm', el).classList.toggle('mudo', on); $('#wm b', el).textContent = on ? 'Silenciado' : 'Tú'; navigator.vibrate && navigator.vibrate(6); say(on ? 'Silenciado. No te escucha.' : 'Te escucha otra vez.'); };
 R.llamada = ({ id = 'leo' }) => { const b = B[id]; return { cls: 'call clear', html: `
   <p class="cap">Llamada de voz</p><h1 class="title">${esc(b.name)}</h1><p class="sub" id="ct">Conectando…</p>
-  <div class="voiceorb"></div>
-  <div class="cctl"><button class="cbt" id="mute" aria-pressed="false"><span>${I.micoff}</span>Silenciar</button><button class="hang" id="h" aria-label="Colgar">${I.phone}</button><button class="cbt" id="spk" aria-pressed="false"><span>${I.speaker}</span>Altavoz</button></div>
+  ${callWaves(b.name, b.c)}
+  <div class="cctl"><button class="cbt" id="mute" aria-pressed="false"><span>${I.micoff}</span>Silenciar</button><button class="hang" id="h" aria-label="Colgar">${I.phone}</button><span class="cbt" aria-hidden="true"></span></div>
   <p class="cap csafe">${I.lock}Solo voz. Tu número no se comparte.</p>`,
-  bind(el) { let t = 0, iv; setTimeout(() => { audio.src = `v/${id}-call.mp3?v=2`; audio.play().catch(() => {}); iv = setInterval(() => { t++; const c = $('#ct', el); c && (c.textContent = fmt(t)); }, 1000); }, 1200);
-    $$('.cbt', el).forEach(bt => bt.onclick = () => { const on = bt.getAttribute('aria-pressed') !== 'true'; bt.setAttribute('aria-pressed', on); navigator.vibrate && navigator.vibrate(6); if (bt.id === 'mute') { el.classList.toggle('muted', on); toast(on ? 'Silenciado. No te escucha.' : 'Te escucha de nuevo.'); } });
+  bind(el) { let t = 0, iv, off = false; const v = `${id}-call`, pk = (PK[v] || [9, []])[1], ph = () => audio.duration ? audio.currentTime / audio.duration : 0;
+    setTimeout(() => { if (!el.isConnected) return; lodV = v; lodOk = false; audio.src = `v/${v}.mp3?v=2`; audio.play().catch(() => {}); iv = setInterval(() => { if (!el.isConnected) return clearInterval(iv); t++; const c = $('#ct', el); c && (c.textContent = fmt(t)); }, 1000); }, 1200);
+    // En la demo su onda sigue la voz de ejemplo y la tuya se mueve cuando esa voz termina.
+    runWaves(el, () => audio.paused ? 0 : (pk[Math.floor(ph() * pk.length)] || 0) * (.6 + .4 * Math.random()), () => t && audio.paused && !off && Math.sin(performance.now() / 700) > -.3 ? .35 + .5 * Math.random() : 0);
+    $('#mute', el).onclick = () => { off = !off; muteUI(el, off); };
     $('#h', el).onclick = () => { clearInterval(iv); audio.pause(); const c = S.convs[id]; c.stage = 2; c.msgs.push({ f: 'sys', t: `Llamada · ${fmt(Math.max(t, 1))}` }); save(); go('chat', { id }); }; } }; };
 
 // ================= LO DEMÁS: vive en tu perfil, una pantalla por cosa =================
@@ -968,9 +1099,9 @@ R.perfil = () => { const LVm = !!window.LV, n = LVm ? Math.max(streak(), LV.stre
   } }; };
 
 // Ajustes: una pantalla, como en la pixel. Tres grupos (Avisos, Tu cuenta, Ayuda) y borrar la cuenta al final, aparte.
-R.ajustes = () => { const set = store.get('ajustes', { avisos: true, pausa: false });
+R.ajustes = () => { const set = { avisos: true, pausa: false, sonidos: true, ...store.get('ajustes', {}) };
   const tg = (k, ic, t, on, sOn, sOff) => `<button class="item tog" role="switch" aria-checked="${on}" data-t="${k}"><span class="ic">${I[ic]}</span><span class="tx"><b>${t}</b><small>${on ? sOn : sOff}</small></span><span class="sw" aria-hidden="true"><i></i></span></button>`;
-  const tgs = () => tg('avisos', 'bell', 'Avisos', set.avisos, 'Te avisamos cuando alguien te responde', 'Apagados. El mar te espera cuando quieras volver') + tg('pausa', 'pause', 'Modo pausa', set.pausa, 'No te llegan botellas nuevas. Tus conversaciones siguen', 'Te llegan botellas nuevas');
+  const tgs = () => tg('avisos', 'bell', 'Avisos', set.avisos, 'Te avisamos cuando alguien te responde', 'Apagados. El mar te espera cuando quieras volver') + tg('sonidos', 'speaker', 'Sonidos', set.sonidos, 'Al abrir, al lanzar y cuando te responden', 'Apagados. Las voces se escuchan igual') + tg('pausa', 'pause', 'Modo pausa', set.pausa, 'No te llegan botellas nuevas. Tus conversaciones siguen', 'Te llegan botellas nuevas');
   return { cls: 'pin', html: `
   ${back('perfil')}
   <h1 class="title mt1">Ajustes</h1>
@@ -982,8 +1113,8 @@ R.ajustes = () => { const set = store.get('ajustes', { avisos: true, pausa: fals
   <div class="list">${row('rules', 'Normas de la casa', 'Cuatro frases para que todos hablen tranquilos', 'data-a="rules"')}${row('quote', 'Cuéntanos qué te parece', 'Una frase basta', 'data-a="fb"')}</div>
   <button class="btn btn-q danger mt3 delrow" data-go="borrar">Borrar mi cuenta</button>`,
   bind(el) { const acts = cuentaActs();
-    const wire = () => $$('.tog', el).forEach(b => b.onclick = () => { const k = b.dataset.t; set[k] = !set[k]; store.set('ajustes', set); track(k === 'pausa' ? 'pausa_cambiada' : 'avisos_cambiados', { on: set[k] }); $('#tgs', el).innerHTML = tgs(); wire(); navigator.vibrate && navigator.vibrate(6);
-      toast(k === 'pausa' ? (set.pausa ? 'En pausa. No te llegan botellas nuevas.' : 'Listo. Vuelven a llegarte botellas.') : (set.avisos ? 'Avisos activados' : 'Avisos apagados')); });
+    const wire = () => $$('.tog', el).forEach(b => b.onclick = () => { const k = b.dataset.t; set[k] = !set[k]; store.set('ajustes', set); k !== 'sonidos' && track(k === 'pausa' ? 'pausa_cambiada' : 'avisos_cambiados', { on: set[k] }); $('#tgs', el).innerHTML = tgs(); wire(); navigator.vibrate && navigator.vibrate(6);
+      if (k === 'sonidos') return set.sonidos ? sfx('resp') : say('Sonidos apagados.'); toast(k === 'pausa' ? (set.pausa ? 'En pausa. No te llegan botellas nuevas.' : 'Listo. Vuelven a llegarte botellas.') : (set.avisos ? 'Avisos activados' : 'Avisos apagados')); });
     wire(); $$('[data-a]', el).forEach(b => b.onclick = () => acts[b.dataset.a]()); } }; };
 
 // Borrar la cuenta: pantalla propia (como la pixel). Dice qué se borra, pide marcar que se entiende y deja "Me quedo" a mano.
@@ -1028,7 +1159,7 @@ async function claimSp(k, item, btn) { track('muelle_conseguir', { item: k || 'n
   const d = today(), c = store.get('claims', { d, n: {} }); if (c.d !== d) { c.d = d; c.n = {}; }
   if ((c.n[item] || 0) >= 3) { toast('Por hoy ya conseguiste 3 de esta botella. Mañana puedes conseguir más.'); return false; }
   c.n[item] = (c.n[item] || 0) + 1; store.set('claims', c); if (k) X[k] = (X[k] || 0) + 1; else S.left += 1; addMove(k || 'free', 1, 'tienda'); saveX(); return true; }
-const moveRows = mv => (mv && mv.length ? mv.slice(0, 15).map(m => { const nm = NOMBRE[m.item] || NOMBRE.free, a = Math.abs(m.delta); return `<div class="item mv"><span class="tx"><b>${RAZON[m.reason] || 'Movimiento'}</b><small>${ago(m.at || m.created_at)}</small></span><span class="mvd ${m.delta > 0 ? 'up' : ''}">${m.delta > 0 ? '+' : '−'}${a} ${a === 1 ? nm[0] : nm[1]}</span></div>`; }).join('') : '<p class="cap">Todavía no hay movimientos.</p>');
+const moveRows = (mv, all) => (mv && mv.length ? (all ? mv : mv.slice(0, 3)).map(m => { const nm = NOMBRE[m.item] || NOMBRE.free, a = Math.abs(m.delta); return `<div class="item mv"><span class="tx"><b>${RAZON[m.reason] || 'Movimiento'}</b><small>${ago(m.at || m.created_at)}</small></span><span class="mvd ${m.delta > 0 ? 'up' : ''}">${m.delta > 0 ? '+' : '−'}${a} ${a === 1 ? nm[0] : nm[1]}</span></div>`; }).join('') + (!all && mv.length > 3 ? '<button class="btn btn-q" id="mvall">Ver todos</button>' : '') : '<p class="cap">Todavía no hay movimientos.</p>');
 function buyDone(sh, close, k, n) { const nm = NOMBRE[k || 'free'];
   $('.row-btns', sh).outerHTML = `<p class="buyok">${I.check}Listo. Ahora tienes ${n} ${n === 1 ? (k === 'gift' ? 'botella de regalo' : 'botella ' + nm[0]) : (k === 'gift' ? 'botellas de regalo' : 'botellas ' + nm[1])}.</p><div class="row-btns mt2"><button class="btn btn-a" id="use">${k === 'gift' ? 'Regalarla ahora' : 'Lanzarla ahora'}</button><button class="btn btn-q" id="stay">Seguir en el Muelle</button></div>`;
   $('#use', sh).onclick = () => { close(); setTimeout(() => useSp(k), 210); }; $('#stay', sh).onclick = () => { close(); setTimeout(() => go('muelle', { nohash: true }), 210); }; }
@@ -1036,27 +1167,25 @@ R.muelle = () => { const w = wallet(), nw = newW() || {}; store.set('seenW', w);
   return { cls: 'pin', html: `
   ${back()}
   <h1 class="title mt1">Muelle</h1>
-  <p class="sub mt1">Consigue botellas, mira cuántas tienes y en qué las usaste. Mientras probamos Botella, todas son gratis.</p>
-  <div class="wal mt2" aria-label="Tus botellas">${SPECIAL.map(([k, , , , c, pl]) => `<span class="wl" style="--c:${c}"><i></i><b>${w[k || 'free']}</b>${pl}${nw[k] ? `<em>+${nw[k]} ${nw[k] > 1 ? 'nuevas' : 'nueva'}</em>` : ''}</span>`).join('')}</div>
-  <div class="mcar mt2" id="mcar">${SPECIAL.map(([k, item, t, d, c]) => { const n = w[k || 'free']; return `<div class="mc" style="--c:${c}"><span class="mcart">${bottleSVG(c, k)}</span><em class="mchave">${n ? `Tienes ${n}` : 'No tienes'}</em><b>${t}</b><p>${d}</p>${precio(k)}<div class="mcact"><button class="btn btn-a sm" data-get="${k}">Conseguir</button>${n ? `<button class="btn btn-2 sm" data-use="${k}">${k === 'gift' ? 'Regalar' : 'Lanzar'}</button>` : ''}</div></div>`; }).join('')}</div>
+  <p class="sub mt1">Mientras probamos Botella, todas son gratis.</p>
+  <div class="wal mt2" aria-label="Las que tienes">${SPECIAL.map(([k, , , , c, pl]) => `<span class="wl" style="--c:${c}"><i></i><b>${w[k || 'free']}</b>${pl}${nw[k] ? `<em>+${nw[k]} ${nw[k] > 1 ? 'nuevas' : 'nueva'}</em>` : ''}</span>`).join('')}</div>
+  <div class="mcar" id="mcar">${SPECIAL.map(([k, item, t, d, c]) => `<div class="mc" style="--c:${c}"><span class="mcart">${bottleSVG(c, k)}</span><div class="mch"><b>${t}</b>${precio(k)}</div><p>${d}</p><div class="mcact"><button class="btn btn-a sm" data-get="${k}">Conseguir</button>${w[k || 'free'] ? `<button class="btn btn-2 sm" data-use="${k}">${k === 'gift' ? 'Regalar' : 'Lanzar'}</button>` : ''}</div></div>`).join('')}</div>
   <div class="mdots" id="mdots">${SPECIAL.map((_, i) => `<i class="${i ? '' : 'on'}"></i>`).join('')}</div>
-  <p class="cap mt2">Toda botella sigue llegando a más gente hasta que alguien responde. Si en 7 días nadie la responde, te la devolvemos.</p>
-  <p class="eyebrow">Gratis, con tu voz</p>
-  <div class="list">${SPECIAL.map(([k, , t, , c]) => `<div class="item"><span class="tx"><b>${t}</b><small>${GANA[k]}</small></span></div>`).join('')}</div>
-  <button class="btn btn-2 mt2" data-go="bitacora">Ver tus días seguidos</button>
-  <button class="item mt2 duoi" data-go="dos"><span class="tx"><b>Botella para dos</b><small>Tu voz y la de un amigo. Llega a 20 personas y usa una normal.</small></span>${I.chev}</button>
+  <div class="list mt3">${row('two', 'Botella para dos', 'Tu voz y la de un amigo. Llega a 20 personas y usa una normal', 'data-go="dos"')}${row('sun', 'Tus días seguidos', 'Grabar cada día también te regala botellas', 'data-go="bitacora"')}</div>
   <p class="eyebrow">Movimientos</p>
   <div class="list moves" id="moves">${moveRows(mv)}</div>
-  <p class="cap mt2">Puedes conseguir hasta 3 de cada botella al día y lanzar hasta 6 por hora. La botella del día se acumula hasta 9.</p>`,
+  <p class="cap mt3">Si en 7 días nadie responde tu botella, te la devolvemos. Puedes lanzar hasta 6 por hora.</p>`,
   bind(el) { const mc = $('#mcar', el), md = $$('#mdots i', el); mc.addEventListener('scroll', () => { const w = mc.firstElementChild.offsetWidth + 12, k = Math.round(mc.scrollLeft / w); md.forEach((d, j) => d.classList.toggle('on', j === k)); }, { passive: true });
+    const allMv = m => { const b = $('#mvall', el); if (b) b.onclick = () => { const l = $('#moves', el); l.innerHTML = moveRows(m, true); const f = $$('.mv', l)[3]; f.tabIndex = -1; f.focus({ preventScroll: true }); }; }; allMv(mv);
     track('muelle_visto', {});
-    if (window.LV) LV.loadMoves().then(m => { const l = $('#moves', el); if (l && m) l.innerHTML = moveRows(m); }).catch(() => {});
+    if (window.LV) LV.loadMoves().then(m => { const l = $('#moves', el); if (l && m) { l.innerHTML = moveRows(m); allMv(m); } }).catch(() => {});
     $$('[data-use]', el).forEach(b => b.onclick = () => useSp(b.dataset.use));
     $$('[data-get]', el).forEach(b => b.onclick = () => { const k = b.dataset.get, it = SPECIAL.find(x => x[0] === k);
       sheet(`<div class="buy"><span class="buyart">${bottleSVG(it[4], k)}</span><h2 class="title">${it[2]}</h2><p class="sub">${it[3]}</p>
         <div class="buyrow"><span>Precio</span>${precio(k)}</div>
         <div class="buyrow"><span>Tienes</span><b>${wallet()[k || 'free']}</b></div>
-        <p class="cap">Mientras probamos Botella, nadie paga. Puedes conseguir hasta 3 de esta botella al día.</p></div>
+        <p class="sub buyg"><b>También se gana.</b> ${GANA[k]}</p>
+        <p class="cap">Puedes conseguir hasta 3 de esta botella al día.</p></div>
         <div class="row-btns mt2"><button class="btn btn-a" id="ok">Conseguir gratis</button><button class="btn btn-q" data-close>Ahora no</button></div>`, (sh, close) => {
         $('#ok', sh).onclick = async () => { const ok = await claimSp(k, it[1], $('#ok', sh)); if (!ok) return; navigator.vibrate && navigator.vibrate([8, 40, 8]); buyDone(sh, close, k, wallet()[k || 'free']); }; }); });
   } }; };
@@ -1067,26 +1196,28 @@ const reachRow = x => `<span class="rbar"><i style="width:${Math.min(100, (x.hea
 const ANS = [['caro-reply', 'la ciudad', '#FFB061'], ['ivan-reply', 'la música', '#FFC24B'], ['majo-reply', 'la música', '#FF70A9'], ['belen-reply', 'los libros', '#9FE3B0']];
 const ansOf = (x, i) => window.LV ? (x.ansL || []) : x.ans ? Array.from({ length: x.ans }, (_, k) => [ANS[(i * 2 + k) % ANS.length][0], AMA[x.tema] || x.tema.toLowerCase(), tc(x.tema)]) : [];
 R.botellas = () => { const { heard, ans } = nums(), esp = (X.far || 0) + (X.tide || 0) + (X.gift || 0);
-  // Primero las que siguen viajando (todavía sin respuesta) y después las que ya cumplieron.
-  const order = S.sent.map((x, i) => i).sort((a, b) => (S.sent[a].ans ? 1 : 0) - (S.sent[b].ans ? 1 : 0));
-  const pend = S.sent.flatMap((x, i) => ansOf(x, i).map(a => ({ a, x, i }))).filter(p => !(X.heardAns || []).includes(p.a[0] + p.i));
+  // Cada botella aparece una sola vez: arriba las que tienen respuestas (la pregunta una vez y las voces como filas), abajo las que siguen viajando.
+  const oidas = X.heardAns || [], key = (a, i) => a[3] || a[0] + (S.sent.length - i), all = S.sent.map((x, i) => ({ x, i, L: ansOf(x, i) }));
+  const G = all.filter(g => g.L.length).map(g => ({ ...g, nu: g.L.filter(a => !oidas.includes(key(a, g.i))).length })).sort((a, b) => (b.nu ? 1 : 0) - (a.nu ? 1 : 0)), V = all.filter(g => !g.L.length), nu = G.reduce((t, g) => t + g.nu, 0);
+  const tit = x => x.idea ? esc(x.idea) : `Una ${esc(x.kind.toLowerCase())} solo con tu voz`, tag = x => `<small class="btag"><i></i>Tu ${esc(x.kind.toLowerCase())} · ${esc(x.tema)} · ${esc(x.when)}</small>`;
   return { cls: 'pin', html: `
   ${back()}
   <h1 class="title mt1">Mis botellas</h1>
-  <div class="mias mt2"><h2 class="mias-t">Tienes ${n_(S.left, 'botella', 'botellas')} para lanzar${esp ? ` y ${n_(esp, 'especial', 'especiales')}` : ''}.</h2><p class="cap">Cada una lleva tu voz a gente que ama lo mismo que tú. Sigue llegando a más gente hasta que alguien te responde.</p>
+  <div class="mias mt2"><h2 class="mias-t">Tienes ${n_(S.left, 'botella', 'botellas')} para lanzar${esp ? ` y ${n_(esp, 'especial', 'especiales')}` : ''}.</h2>
     <button class="btn btn-a mt2" data-go="lanzar">${I.mic}Lanzar una botella</button></div>
-  ${pend.length ? `<p class="eyebrow" style="margin-top:20px">${pend.length === 1 ? 'Te respondieron. Escucha.' : `${pend.length} respuestas por escuchar`}</p>
-  <div class="anscards">${pend.map(({ a: [v, th, c], x, i }) => `<div class="anscard" style="--c:${c}" data-v="${v}${i}"><p class="awho"><i></i>Alguien que ama ${esc(th)} respondió tu ${esc(x.kind.toLowerCase())}${x.idea ? `: “${esc(x.idea)}”` : ''}</p>${player(v, { real: true })}<div class="aact"><button class="chip sm" data-go="${x.ansL ? 'chat' : 'charlas'}"${x.ansL && x.ansL.find(q => q[0] === v) ? ` data-p='{"id":"${x.ansL.find(q => q[0] === v)[3]}"}'` : ''}>${I.mic}Responder</button></div></div>`).join('')}</div>` : ''}
-  <p class="eyebrow" style="margin-top:24px">Las que mandaste</p>
-  <div class="bcards">${S.sent.length ? order.map(i => [S.sent[i], i]).map(([x, i]) => `<button class="bcard" style="--c:${tc(x.tema)}" data-i="${i}"><span class="mb">${voiceBottle(tc(x.tema), null, corkOf(x))}</span><span class="tx"><small class="btag"><i></i>Tu ${esc(x.kind.toLowerCase())} · ${esc(x.tema)} · ${esc(x.when)}</small><b>${x.idea ? esc(x.idea) : `Una ${esc(x.kind.toLowerCase())} solo con tu voz`}</b><small>${x.ans ? `<em class="hasans">${n_(x.ans, 'respuesta', 'respuestas')}</em> · ` : ''}${x.heard === 1 ? '1 persona la escuchó' : `${x.heard || 0} personas la escucharon`}</small><small class="bstate">${x.ans ? 'Ya te respondieron. Dejó de viajar.' : 'Viajando hasta que alguien responda'}</small></span></button>`).join('') : `<div class="bempty"><span class="mb">${voiceBottle('#7FD8C9')}</span><p class="sub">Todavía no lanzas ninguna. Graba una pregunta y le llega a toda la gente que ama lo mismo que tú.</p></div>`}</div>
+  ${G.length ? `<p class="eyebrow">Te respondieron${nu ? `<span class="ecap"> · ${nu} por escuchar</span>` : ''}</p>
+  <div class="anscards">${G.map(({ x, i, L }) => `<article class="anscard" style="--c:${tc(x.tema)}"><button class="ahead" data-i="${i}">${tag(x)}<b>${tit(x)}</b></button>${L.map(a => { const k = key(a, i), si = oidas.includes(k); return `<div class="avoz${si ? ' oida' : ''}" data-v="${esc(k)}">${player(a[0], { real: true, who: `Alguien que ama ${a[1]}` })}<button class="chip sm" ${si ? '' : 'hidden'} data-go="${a[3] ? 'chat' : 'charlas'}"${a[3] ? ` data-p='{"id":"${a[3]}"}'` : ''}>${I.mic}Responder</button></div>`; }).join('')}</article>`).join('')}</div>` : ''}
+  ${V.length || !S.sent.length ? `<p class="eyebrow">${S.sent.length ? 'Siguen viajando' : 'Las que mandaste'}</p>${V.length ? '<p class="cap">Llegan a más gente hasta que alguien te responda.</p>' : ''}
+  <div class="bcards mt1">${V.length ? V.map(({ x, i }) => `<button class="bcard" style="--c:${tc(x.tema)}" data-i="${i}"><span class="mb">${voiceBottle(tc(x.tema), x.pk || (PK[x.url] || [])[1], corkOf(x))}</span><span class="tx">${tag(x)}<b>${tit(x)}</b><small>${x.ans ? `<em class="hasans">${n_(x.ans, 'respuesta', 'respuestas')}</em> · ` : ''}${!x.heard ? 'Va en camino' : x.heard === 1 ? '1 persona la escuchó' : `${x.heard} personas la escucharon`}</small></span></button>`).join('') : `<div class="bempty"><span class="mb">${voiceBottle('#7FD8C9')}</span><p class="sub">Todavía no lanzas ninguna. Graba una pregunta y le llega a gente que ama lo mismo que tú.</p></div>`}</div>` : ''}
   ${S.sent.length ? `<p class="eyebrow" style="margin-top:24px">En números</p><div class="hero-n mt1"><b class="cnt" data-n="${heard}">${heard}</b><p>personas escucharon tus botellas.</p><small>${n_(S.sent.length, 'botella lanzada', 'botellas lanzadas')} · ${ans === 1 ? 'una persona te respondió' : `${ans} personas te respondieron`}</small></div>` : ''}
-  <div class="list mt3">${row('dock', 'Muelle', 'Qué hace cada botella especial y cómo se gana', 'data-go="muelle"')}</div>`,
+  <div class="list mt3">${row('dock', 'Muelle', 'Consigue más botellas', 'data-go="muelle"')}</div>`,
   bind(el) {
-    $$('.anscard', el).forEach(c => $('.player', c).addEventListener('click', () => { const k = c.dataset.v; X.heardAns = [...new Set([...(X.heardAns || []), k])]; saveX(); }));
+    // Responder aparece cuando ya la escuchaste.
+    $$('.avoz', el).forEach(c => c.addEventListener('oida', () => { X.heardAns = [...new Set([...(X.heardAns || []), c.dataset.v])].slice(-200); saveX(); c.classList.add('oida'); $('.chip', c).hidden = false; }));
     $$('[data-i]', el).forEach(b => b.onclick = () => { const i = +b.dataset.i, x = S.sent[i], reach = reachOf(x), as = ansOf(x, i);
       sheet(`<p class="btag" style="--c:${tc(x.tema)};margin:6px 0 0"><i></i>Tu ${esc(x.kind.toLowerCase())} · ${esc(x.tema)}</p><h2 class="title mt1">${x.idea ? esc(x.idea) : `Una ${esc(x.kind.toLowerCase())} solo con tu voz`}</h2>
       <div class="hero-n sm mt2"><b>${x.heard || 0}</b><p>${x.heard === 1 ? 'persona escuchó' : 'personas escucharon'} esta botella.</p><small>Llegó a ${reach} · ${x.ans === 1 ? 'una respondió' : `${x.ans || 0} respondieron`}</small></div>
-      ${as.length ? `<div class="row-btns mt2">${as.map(([v, th]) => `<div class="mini"><small>Alguien que ama ${esc(th)}</small>${player(v, { real: true })}</div>`).join('')}</div>` : '<p class="cap mt2">Sigue viajando hasta que alguien te responda.</p>'}
+      ${as.length ? `<div class="row-btns mt2">${as.map(([v, th]) => `<div class="mini"><small>Alguien que ama ${esc(th)}</small>${player(v, { real: true, who: `Alguien que ama ${th}` })}</div>`).join('')}</div>` : '<p class="cap mt2">Sigue viajando hasta que alguien te responda.</p>'}
       ${window.LV ? '' : '<div class="row-btns mt3"><button class="btn btn-q" id="del">Retirarla del mar</button></div>'}`, (s2, close) => {
         if ($('#del', s2)) $('#del', s2).onclick = () => { close(); const was = S.sent.splice(i, 1)[0], mine = S.mine; if (S.mine && S.mine.idea === was.idea && S.mine.tema === was.tema) S.mine = null; saveX(); go('botellas', { nohash: true }); track('botella_retirada', { tema: was.tema });
           toast('La retiraste del mar. Ya nadie más la recibe.', '#FFE7B0', () => { S.sent.splice(i, 0, was); S.mine = mine; saveX(); go('botellas', { nohash: true }); }); };
@@ -1109,14 +1240,14 @@ R.mapa = () => { const P = mapaT(), tot = P.reduce((a, p) => a + p[1], 0), mx = 
 // Racha: días seguidos grabando tu voz (una botella, una respuesta o una pregunta para amigos).
 // Lo mismo que unlock_plan() en el servidor. Desde el 10/12 todo premio es una botella (los vidrios no cambiaban nada).
 const UNLOCK = [[2, 'Una botella dorada', '#FFC24B'], [3, 'Dos botellas normales', '#7FD8C9'], [5, 'Una botella de regalo', '#E4ECF4'], [7, 'Otra botella dorada', '#FFC24B'], [10, 'Una que llega lejos', '#00E1FF'], [14, 'Otra que llega lejos', '#00E1FF'], [21, 'Dos botellas de regalo', '#E4ECF4'], [30, 'Dos botellas doradas', '#FFC24B']];
-R.bitacora = () => { const n = window.LV ? Math.max(streak(), LV.streak()) : streak(), done = recToday(), nx = UNLOCK.find(u => u[0] > n), prev = (UNLOCK.filter(u => u[0] <= n).pop() || [0])[0];
+R.bitacora = () => { const n = window.LV ? Math.max(streak(), LV.streak()) : streak(), done = recToday(), nx = UNLOCK.find(u => u[0] > n);
   return { cls: 'pin', html: `
   ${back()}
   <div class="rhead mt1"><span class="rnum">${n}</span><h1 class="title">${n === 1 ? 'día seguido' : 'días seguidos'} grabando tu voz.</h1></div>
   <p class="sub mt2">Cuenta cada día en que grabas algo: una botella, una respuesta o una pregunta para tus amigos.</p>
   <div class="week mt3">${weekStrip()}</div>
   <div class="todayc mt3 ${done ? 'ok' : ''}">${done ? `${I.check}<span><b>Hoy ya grabaste.</b><small>Vuelve mañana y llegas a ${n + 1}.</small></span>` : `${I.mic}<span><b>Hoy todavía no grabas.</b><small>Graba algo hoy y sumas un día más.</small></span><button class="chip sm" data-go="lanzar">Grabar</button>`}</div>
-  ${nx ? `<div class="next mt2"><span class="cap">Con ${nx[0]} días seguidos te regalamos</span><b>${nx[1]}</b><span class="bar"><i style="width:${Math.max(8, (n - prev) / (nx[0] - prev) * 100)}%"></i></span><span class="cap">${nx[0] - n === 1 ? 'Falta 1 día' : `Faltan ${nx[0] - n} días`}</span></div>` : ''}
+  ${nx ? `<div class="next mt2"><span class="cap">Con ${nx[0]} días seguidos te regalamos</span><b>${nx[1]}</b><span class="bar" aria-hidden="true"><i style="width:${n / nx[0] * 100}%"></i></span><span class="cap">${n} de ${nx[0]} días</span></div>` : ''}
   <p class="eyebrow">Regalos por días seguidos</p>
   <div class="gifts">${UNLOCK.map(([d, t, c]) => `<div class="gft${d <= n ? ' got' : ''}"><span class="art">${bottleSVG(c)}</span><b>${t}</b><small>${d <= n ? 'Ya es tuyo' : `A los ${d} días`}</small></div>`).join('')}</div>` }; };
 
@@ -1175,7 +1306,7 @@ R.lectura = ({ i = 0 }) => { const l = S.lec[i] || S.lec[0]; return { cls: 'pin'
   ${l.ans.length ? `<p class="sub mt1">Escucha primero. Después ves quién fue.</p>
   <div class="row-btns mt3">${l.ans.map(([v, who], j) => `<div class="paper lec" style="padding:14px 16px" data-j="${j}">${player(v, { real: true })}<span class="lecrow"><button class="reveal" disabled>Dale play y descubre quién fue</button><b class="who-is" hidden>${esc(who)}</b><button class="ib sm lecmore" aria-label="Opciones de esta respuesta">${I.more}</button></span></div>`).join('')}</div>`
   : '<p class="sub mt1">Todavía nadie responde. Cuando alguien lo haga, te avisamos.</p>'}`,
-  bind(el) { $$('.lec', el).forEach(c => { const r = $('.reveal', c); $('.player', c).addEventListener('click', () => { r.disabled = false; r.textContent = '¿Quién fue?'; }); r.onclick = () => { r.hidden = true; const w = $('.who-is', c); w.hidden = false; w.tabIndex = -1; w.focus(); say('Fue ' + w.textContent); };
+  bind(el) { $$('.lec', el).forEach(c => { const r = $('.reveal', c); c.addEventListener('oida', () => { r.disabled = false; r.textContent = '¿Quién fue?'; }); r.onclick = () => { r.hidden = true; const w = $('.who-is', c); w.hidden = false; w.tabIndex = -1; w.focus(); say('Fue ' + w.textContent); };
       $('.lecmore', c).onclick = () => sheet(`<h2 class="title">Esta respuesta</h2><p class="sub">Quien la grabó no se entera de lo que elijas.</p><div class="row-btns mt2"><button class="btn btn-2" id="lb">Borrarla</button><button class="btn btn-2" id="lr">Reportarla</button><button class="btn btn-q" data-close>Cancelar</button></div>`, (sh, close) => {
         const drop = msg => { close(); const j = +c.dataset.j; l.ans.splice(j, 1); saveX(); go('lectura', { i, nohash: true }); toast(msg); };
         $('#lb', sh).onclick = () => drop('Respuesta borrada'); $('#lr', sh).onclick = () => { track('reporte_creado', { lectura: true }); drop('Gracias. La vamos a revisar y ya no la ves.'); }; }); }); } }; };
@@ -1187,8 +1318,8 @@ R.dos = () => { const d = S.duo; return d ? { html: `
   <p class="sub mt1">${d.friend ? 'Ya están las dos voces. Lánzala.' : 'Falta la voz de tu amigo. Cuando la grabe, te avisamos.'}</p>
   <div class="row-btns mt3">
     <div class="pair sm"><span class="pb1">${voiceBottle(myColors()[0], myPk())}<small>Tu voz</small></span><span class="plus">+</span><span class="pb2${d.friend ? '' : ' wait'}">${voiceBottle('#7CC8FF')}<small>${d.friend ? 'Su voz' : 'Esperando'}</small></span></div>
-    <div class="half"><p class="cap">Tu mitad</p>${player(d.url || 'mine' + d.secs, { mine: true, secs: d.secs })}</div>
-    <div class="half${d.friend ? '' : ' wait'}"><p class="cap">Su mitad</p>${d.friend ? player('majo-reply') : '<span class="typing"><i></i><i></i><i></i></span>'}</div>
+    <div class="half"><p class="cap">Tu mitad</p>${player(d.url || 'mine' + d.secs, { mine: true, secs: d.secs, peaks: d.pk })}</div>
+    <div class="half${d.friend ? '' : ' wait'}"><p class="cap">Su mitad</p>${d.friend ? player('majo-reply', { who: 'Tu amigo' }) : '<span class="typing"><i></i><i></i><i></i></span>'}</div>
   </div>
   <div class="grow"></div>
   ${d.friend ? '<div class="slide mt3" id="sl"></div>' : `<button class="btn btn-a mt3" id="share">Mandar el enlace otra vez</button><button class="btn btn-q" id="sim">Ver cómo queda cuando responda</button>`}
@@ -1204,11 +1335,11 @@ R.dos = () => { const d = S.duo; return d ? { html: `
   <div class="pair merge mt3" aria-hidden="true"><span class="pb1">${voiceBottle(myColors()[0], myPk())}</span><span class="pglow"></span><span class="pb2">${voiceBottle('#7CC8FF')}</span></div>
   <p class="cap center pstep">Graba tu mitad. Después tu amigo graba la suya.</p>
   <div class="grow"></div><div class="rec-wrap" id="rw"></div><div class="grow"></div><div id="after"></div>`,
-  bind(el) { recUI(el, 'Desliza para invitar', r => { S.duo = { url: r.url, secs: r.secs, friend: false }; saveX(); go('dos'); toast('Enlace copiado. Mándaselo a tu amigo.'); }); } }; };
+  bind(el) { recUI(el, 'Desliza para invitar', r => { S.duo = { url: r.url, secs: r.secs, pk: r.pk, friend: false }; saveX(); go('dos'); toast('Enlace copiado. Mándaselo a tu amigo.'); }); } }; };
 
 // ---------- arranque ----------
 const start = () => { if (window.LV) return LV.boot(); const h = location.hash.slice(1), rt = store.get('route'); go(R[h] ? h : (store.get('onb') ? 'mar' : 'bienvenida'), rt && rt.n === h ? rt.p : {}); };
-if (window.Mar) start(); else { let started = false; const s = () => { if (!started) { started = true; start(); } }; addEventListener('mar-ready', s, { once: true }); setTimeout(() => { if (!window.Mar) document.documentElement.classList.add("no3d"); s(); }, 2500); }
+start();
 addEventListener('hashchange', () => { const h = location.hash.slice(1); if (R[h] && h !== curName) go(h, { nohash: true }); });
 window.__go = go;
 }

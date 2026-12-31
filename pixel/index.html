@@ -7,11 +7,12 @@
 <meta name="theme-color" content="#FAF6EE">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Pixelify+Sans:wght@500;600;700&family=VT323&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" media="print" id="gf" onload="this.media='all';this.ok=1">
+<link rel="preload" href="fuentes/jersey10.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="pixel.css">
 </head>
 <body>
-<div class="loader" id="loader" aria-label="Cargando"><div class="lw"><span class="lb" id="lb"></span><span class="lwave" id="lwv"></span><span class="k">Buscando botellas</span></div></div>
+<div class="loader" id="loader" aria-label="Cargando"><div class="lw"><span class="lb"><svg class="px spr" viewBox="0 0 12 19" aria-hidden="true"><path fill="#181425" d="M4 0h4v1h-4zM3 1h1v1h-1zM8 1h1v1h-1zM3 2h1v1h-1zM8 2h1v1h-1zM3 3h6v1h-6zM4 4h1v1h-1zM7 4h1v1h-1zM4 5h1v1h-1zM7 5h1v1h-1zM3 6h1v1h-1zM8 6h1v1h-1zM2 7h1v1h-1zM9 7h1v1h-1zM1 8h1v1h-1zM10 8h1v1h-1zM1 9h1v1h-1zM10 9h1v1h-1zM1 10h1v1h-1zM10 10h1v1h-1zM1 11h1v1h-1zM10 11h1v1h-1zM1 12h1v1h-1zM10 12h1v1h-1zM1 13h1v1h-1zM10 13h1v1h-1zM1 14h1v1h-1zM10 14h1v1h-1zM1 15h1v1h-1zM10 15h1v1h-1zM1 16h1v1h-1zM10 16h1v1h-1zM2 17h1v1h-1zM9 17h1v1h-1zM3 18h6v1h-6z"/><path fill="#D69A5A" d="M4 1h3v1h-3zM4 2h3v1h-3z"/><path fill="#94602F" d="M7 1h1v1h-1zM7 2h1v1h-1z"/><path fill="#A3D8FF" d="M5 4h1v1h-1zM5 5h1v1h-1zM4 6h1v1h-1zM3 7h1v1h-1zM2 8h1v1h-1zM2 9h1v1h-1zM2 10h1v1h-1zM2 11h1v1h-1zM2 12h1v1h-1zM2 13h1v1h-1z"/><path fill="#2F8FE0" d="M6 4h1v1h-1zM6 5h1v1h-1zM5 6h2v1h-2zM4 7h3v1h-3zM3 8h5v1h-5zM3 9h1v1h-1zM8 9h1v1h-1zM3 10h1v1h-1zM8 10h1v1h-1zM3 11h1v1h-1zM8 11h1v1h-1zM3 12h1v1h-1zM8 12h1v1h-1zM3 13h1v1h-1zM8 13h1v1h-1zM2 14h2v1h-2zM8 14h1v1h-1zM2 15h7v1h-7zM3 16h5v1h-5z"/><path fill="#1B5C9E" d="M7 6h1v1h-1zM7 7h2v1h-2zM8 8h2v1h-2zM9 9h1v1h-1zM9 10h1v1h-1zM4 11h4v1h-4zM9 11h1v1h-1zM9 12h1v1h-1zM9 13h1v1h-1zM9 14h1v1h-1zM9 15h1v1h-1zM2 16h1v1h-1zM8 16h2v1h-2zM3 17h6v1h-6z"/><path fill="#F6EBD0" d="M4 9h3v1h-3zM4 10h3v1h-3zM4 12h3v1h-3zM4 13h3v1h-3zM4 14h3v1h-3z"/><path fill="#D9C49A" d="M7 9h1v1h-1zM7 10h1v1h-1zM7 12h1v1h-1zM7 13h1v1h-1zM7 14h1v1h-1z"/></svg></span><span class="lwave"><svg class="px" viewBox="0 0 24 3" aria-hidden="true"><path fill="#63C4F2" d="M0 1h24v2H0z"/><path fill="#fff" d="M3 0h4v1H3zM14 0h5v1h-5z"/></svg></span><span class="k">Buscando botellas</span></div></div>
 <main id="app">
   <section class="view full" id="v-bienvenida" aria-label="Bienvenida"></section>
   <section class="view full" id="v-cuenta" aria-label="Tu cuenta"></section>
@@ -24,9 +25,8 @@
       <span id="bellw"></span>
     </header>
     <div class="beach box" id="beach"></div>
-    <div class="legend" id="legend" role="group" aria-label="Filtrar por color"></div>
     <article class="player box" id="player"></article>
-    <div id="hoyc" style="margin-top:24px"></div>
+    <div id="hoyc" style="margin-top:36px"></div>
   </section>
   <section class="view" id="v-lanzar" aria-label="Lanzar una botella"></section>
   <section class="view sent" id="v-lanzada" aria-label="Botella lanzada"></section>
@@ -63,11 +63,11 @@ const CAT = {
   viajar:  { n:'Viajar',     g:'Viajar',     d:'Lugares, rutas y planes improvisados', t:'#2477C4', c:'#2F8FE0', k:'#1B5C9E', h:'#A3D8FF', on:'#fff' },
   ciudad:  { n:'La ciudad',  g:'La ciudad',  d:'Calles, combis, atardeceres y la vida en Lima', c:'#F08A24', k:'#A9570C', h:'#FFD2A0', on:'#181425' },
   futbol:  { n:'Fútbol',     g:'Fútbol',     d:'Partidos, pichangas y la camiseta de siempre', t:'#347A1F', c:'#5BBF3A', k:'#347A1F', h:'#BDF0A3', on:'#181425' },
-  arte:    { n:'Arte',       g:'Arte',       d:'Dibujo, museos y todo lo que se hace con las manos', c:'#C75AC9', k:'#7E2E80', h:'#F3B5F2', on:'#fff' },
+  arte:    { n:'Arte',       g:'Arte',       d:'Dibujo, museos y todo lo que se hace con las manos', t:'#A443A6', c:'#C75AC9', k:'#7E2E80', h:'#F3B5F2', on:'#fff' },
   tecno:   { n:'Tecnología', g:'Tecnología', d:'Inventos, apps y el futuro que ya llegó', t:'#12766C', c:'#1FB5A5', k:'#12766C', h:'#9CF0E4', on:'#181425' },
-  filo:    { n:'Filosofía',  g:'Filosofía',  d:'Preguntas grandes, dudas y reflexiones', c:'#8A6BD1', k:'#553C8F', h:'#D2C3FF', on:'#fff' },
+  filo:    { n:'Filosofía',  g:'Filosofía',  d:'Preguntas grandes, dudas y reflexiones', t:'#7D5CC8', c:'#8A6BD1', k:'#553C8F', h:'#D2C3FF', on:'#fff' },
   amor:    { n:'Amor',       g:'Amor',       d:'Confesiones, flechazos y corazones rotos', t:'#D63434', c:'#E03B3B', k:'#9E2133', h:'#FF9A8F', on:'#fff' },
-  trabajo: { n:'Trabajo',    g:'Trabajo',    d:'Lo que haces, lo que sueñas hacer y los lunes', c:'#5F7F9A', k:'#3B5469', h:'#BFD3E3', on:'#fff' }
+  trabajo: { n:'Trabajo',    g:'Trabajo',    d:'Lo que haces, lo que sueñas hacer y los lunes', t:'#55748E', c:'#5F7F9A', k:'#3B5469', h:'#BFD3E3', on:'#fff' }
 };
 const KEYS = Object.keys(CAT), K5 = ['amor', 'viajar', 'cine', 'libros', 'musica'];
 const T2K = { 'Música':'musica', 'Cine':'cine', 'Libros':'libros', 'Comida':'comida', 'Viajar':'viajar', 'Viajes':'viajar', 'La ciudad':'ciudad', 'Fútbol':'futbol', 'Arte':'arte', 'Tecnología':'tecno', 'Filosofía':'filo', 'Amor':'amor', 'Trabajo':'trabajo' };
@@ -107,7 +107,9 @@ const TEMAS = ['Música', 'Cine', 'Libros', 'Comida', 'Viajar', 'La ciudad', 'F�
 const $ = s => document.querySelector(s);
 const store = { get(k,d){try{const v=localStorage.getItem('bp.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}}, set(k,v){try{localStorage.setItem('bp.'+k,JSON.stringify(v))}catch(e){}} };
 const esc = s => String(s).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
-const cvars = C => `--c:${C.c};--k:${C.k};--hl:${C.h};--on:${C.on};--cb:${C.t || C.c}`;
+// b: el tono del tema que lleva texto encima (4.5:1 en los 12 temas) · ob: el color de ese texto.
+Object.values(CAT).forEach(C => { C.b = C.t || C.c; C.ob = C.t ? '#fff' : C.on; });
+const cvars = C => `--c:${C.c};--k:${C.k};--hl:${C.h};--on:${C.on};--cb:${C.b || C.c};--ob:${C.ob || C.on}`;
 
 /* ================= SPRITES (pixel art en SVG) ================= */
 const BOTTLE = ['....oooo....','...occcCo...','...occcCo...','...oooooo...','....ohgo....','....ohgo....','...ohggGo...','..ohgggGGo..','.ohgggggGGo.','.ohgpppPgGo.','.ohgpppPgGo.','.ohgrrrrgGo.','.ohgpppPgGo.','.ohgpppPgGo.','.oggpppPgGo.','.ogggggggGo.','.oGgggggGGo.','..oGGGGGGo..','...oooooo...'];
@@ -141,6 +143,9 @@ const IC = {
   tu:    ['..........','....o.....','..o.o...o.','..o.o.o.o.','o.o.o.o.o.','o.o.o.o.o.','..o.o.o.o.','..o.o...o.','....o.....','..........'],
   play:  ['.o.......','.oo......','.ooo.....','.oooo....','.ooooo...','.oooo....','.ooo.....','.oo......','.o.......'],
   pause: ['.........','.oo..oo..','.oo..oo..','.oo..oo..','.oo..oo..','.oo..oo..','.oo..oo..','.oo..oo..','.........'],
+  stop:  ['.........','.ooooooo.','.ooooooo.','.ooooooo.','.ooooooo.','.ooooooo.','.ooooooo.','.ooooooo.','.........'],
+  retry: ['..oooo.o.','.o....oo.','o....ooo.','o........','o........','o.......o','.o.....o.','..ooooo..','.........'],
+  mute:  ['o..ooo...','.o.ooo...','..o.oo...','.o.o.o...','.oo.o....','o.ooo..o.','o..ooo.o.','.o....o..','..oooo.o.','....o...o','..ooooo..'],
   prev:  ['.........','o.....o..','o....oo..','o...ooo..','o..oooo..','o...ooo..','o....oo..','o.....o..','.........'],
   next:  ['.........','..o.....o','..oo....o','..ooo...o','..oooo..o','..ooo...o','..oo....o','..o.....o','.........'],
   x:     ['o.....o','.o...o.','..o.o..','...o...','..o.o..','.o...o.','o.....o'],
@@ -241,7 +246,7 @@ const SKY = (() => {
 })();
 const ISL = [island(0), island(1, 'f2')];
 const scene = () => `<svg class="px" viewBox="0 0 112 84" aria-hidden="true">${SKY}${ISL[0]}${ISL[1]}</svg>`;
-const bottlesOn = (list, opt = {}) => list.map(b => { const C = CAT[b.cat]; return `<button class="bt ${b.sea ? 'sea' : ''} ${b.id === S.sel && !opt.deco ? 'sel' : ''} ${S.heard.includes(b.id) || opt.deco ? 'heard' : ''} ${S.filt && S.filt !== gk(b) ? 'off' : ''}" style="left:${b.x / 112 * 100}%;top:${b.y / 84 * 100}%;--w:${b.w}px;--c:${C.c};--d:${b.d || 3}s;--dl:${b.dl || 0}s;--a:${b.a || '6px'}" ${opt.deco ? 'tabindex="-1" aria-hidden="true"' : `data-b="${b.id}" aria-label="Botella ${C.n}"`}><span class="mark" aria-hidden="true">!</span>${bottle(b.cat, false, false, corkOf(b))}</button>`; }).join('');
+const bottlesOn = (list, opt = {}) => list.map(b => { const C = CAT[b.cat]; return `<button class="bt ${b.sea ? 'sea' : ''} ${b.id === S.sel && !opt.deco ? 'sel' : ''} ${S.heard.includes(b.id) || opt.deco ? 'heard' : ''} ${S.filt && S.filt !== gk(b) ? 'off' : ''}" style="left:${b.x / 112 * 100}%;top:${b.y / 84 * 100}%;--w:${b.w};--c:${C.c};--d:${b.d || 3}s;--dl:${b.dl || 0}s;--a:${b.a || '6px'}" ${opt.deco ? 'tabindex="-1" aria-hidden="true"' : `data-b="${b.id}" aria-label="Botella ${C.n}"`}><span class="mark" aria-hidden="true">!</span>${bottle(b.cat, false, false, corkOf(b))}</button>`; }).join('');
 
 // la orilla vive en la Playa y, en grande, en Todo el mar (mismos ids con un 2)
 const BIG = () => cur === 'mar', E = id => $('#' + id + (BIG() ? '2' : ''));
@@ -256,45 +261,139 @@ const capTx = () => { const n = BOT.filter(b => !S.heard.includes(b.id)).length,
 function renderBeach() {
   if (BIG()) { const PS = MAPP().map(q => ({ ...q, w: Math.round(q.w * 1.1) })), more = BOT.length - MAPN;
     E('beach').innerHTML = `<div class="stage">${scene()}${bottlesOn(BOT.slice(0, MAPN).map((b, i) => ({ ...b, ...PS[i] })))}</div><div class="mapbar"><span class="cap">${capTx()}</span>${more > 0 ? `<button class="seeall" data-mv2="lista">Ver las otras ${more} ${ico('chev', INK)}</button>` : ''}</div>`; E('beach').querySelectorAll('[data-mv2]').forEach(b => b.onclick = () => { stop(); S.marV = 'lista'; renderMar(); scrollTo(0, 0); }); return; }
-  $('#beach').innerHTML = `<div class="stage">${scene()}${bottlesOn(BOT.slice(0, PLAYAN).map((b, i) => ({ ...b, ...MAPP()[i] })))}</div><span class="cap">${capTx()}</span><button class="seeall" data-go="mar" data-p='{"v":"lista"}'>Todo el mar ${ico('chev', INK)}</button><button class="push sq expand" data-go="mar" data-p='{"v":"mapa"}' aria-label="Ver la orilla en grande">${ico('expand', INK)}</button>`;
+  $('#beach').innerHTML = `<div class="stage">${scene()}${bottlesOn(BOT.slice(0, PLAYAN).map((b, i) => ({ ...b, ...MAPP()[i] })))}</div><span class="cap">${capTx()}</span><button class="push sq expand" data-go="mar" data-p='{"v":"mapa"}' aria-label="Ver todo el mar en grande">${ico('expand', INK)}</button>`;
 }
 function renderLegend() {
-  E('legend').innerHTML = `<button class="chip" aria-pressed="${!S.filt}" data-f="">Todas</button>` + ['dorada', ...KEYS].filter(k => BOT.some(b => gk(b) === k)).map(k => [k, CAT[k]]).map(([k, c]) => `<button class="chip" style="--c:${c.c}" aria-pressed="${S.filt === k}" data-f="${k}"><i></i>${c.g}</button>`).join('');
+  $('#legend2').innerHTML = `<button class="chip" aria-pressed="${!S.filt}" data-f="">Todas</button>` + ['dorada', ...KEYS].filter(k => BOT.some(b => gk(b) === k)).map(k => [k, CAT[k]]).map(([k, c]) => `<button class="chip" style="--c:${c.c}" aria-pressed="${S.filt === k}" data-f="${k}"><i></i>${c.g}</button>`).join('');
 }
 
-/* ================= ONDA EN BLOQUES (osciloscopio a 12 cuadros) ================= */
-function wave(vals, col, p = 0, h = 9, live = false, hl = '#fff') {
-  let r = ''; const n = vals.length, head = Math.floor(p * n);
-  vals.forEach((v0, i) => {
-    const v = live ? Math.min(1, Math.max(.12, v0 * (.45 + Math.random() * .85))) : v0;
-    const blocks = Math.max(1, Math.round(v * h)), on = i < head, tip = live && i === head;
-    for (let k = 0; k < blocks; k++) { const y = Math.round(((h - blocks) / 2 + k) * 4); r += `<rect x="${i * 3}" y="${y}" width="2" height="3" fill="${tip ? hl : on ? col : INK}" opacity="${on || tip ? 1 : .28}"/>`; }
-  });
-  return `<svg class="px" viewBox="0 0 ${n * 3 - 1} ${h * 4}" preserveAspectRatio="none" aria-hidden="true">${r}</svg>`;
+/* ================= ONDA EN BLOQUES ================= */
+// Cada barra es un volumen de la voz. Al avanzar solo se encienden barras: la forma no cambia.
+function wave(vals, col, p = 0, h = 9) {
+  const n = vals.length, head = Math.floor(p * n);
+  return `<svg class="px w" style="--wc:${col}" viewBox="0 0 ${n * 3 - 1} ${h * 4}" preserveAspectRatio="none" aria-hidden="true">${vals.map((v, i) => { const m = Math.max(1, Math.round(Math.min(1, v) * h)); let r = '';
+    for (let k = 0; k < m; k++) r += `<rect x="${i * 3}" y="${Math.round(((h - m) / 2 + k) * 4)}" width="2" height="3"/>`;
+    return `<g${i < head ? ' class="on"' : ''}>${r}</g>`; }).join('')}</svg>`;
 }
+// Lo que entra por el micrófono, de derecha a izquierda. Sin voz, una línea quieta.
+const liveBars = (P, n = 30) => { const a = P.slice(-n); return Array.from({ length: n }, (_, i) => { const v = a[i - (n - a.length)]; return v == null ? 0 : Math.min(1, v * 5); }); };
 const life = (p, n = 20) => { const on = Math.round(p * n); return Array.from({ length: n }, (_, i) => `<i class="${i < on ? 'on' : ''} ${i === on - 1 && p < 1 ? 'tip' : ''}"></i>`).join(''); };
-
-/* ================= SONIDO ================= */
-let AC = null;
-function pop(freq = 900) { if (store.get('snd', true)) try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); const o = AC.createOscillator(), gn = AC.createGain(); o.type = 'square'; o.frequency.setValueAtTime(freq, AC.currentTime); o.frequency.exponentialRampToValueAtTime(140, AC.currentTime + .12); gn.gain.setValueAtTime(.12, AC.currentTime); gn.gain.exponentialRampToValueAtTime(.001, AC.currentTime + .16); o.connect(gn).connect(AC.destination); o.start(); o.stop(AC.currentTime + .18); } catch (e) {} if (store.get('vib', true)) try { navigator.vibrate && navigator.vibrate([12, 30, 18]); } catch (e) {} }
-function blip() { if (!store.get('snd', true) || !AC) return; try { const o = AC.createOscillator(), gn = AC.createGain(); o.type = 'square'; o.frequency.value = 1500; gn.gain.setValueAtTime(.035, AC.currentTime); gn.gain.exponentialRampToValueAtTime(.001, AC.currentTime + .04); o.connect(gn).connect(AC.destination); o.start(); o.stop(AC.currentTime + .05); } catch (e) {} }
-document.addEventListener('pointerdown', e => { if (e.target.closest('.push,.chip,.nb')) blip(); });
-
-/* ================= AUDIO ================= */
-let audio = null, tick = null, playing = false;
-function stop() { playing = false; clearInterval(tick); if (audio) audio.pause(); }
-function play(b, onp, ondone) {
-  stop(); playing = true;
-  audio = new Audio(b.url || (/^(data|blob|https?):|^\//.test(b.v || '') ? b.v : 'v/' + b.v + '.mp3'));
-  const t0 = performance.now(); let real = false;
-  audio.play().then(() => real = true).catch(() => {});
-  tick = setInterval(() => {
-    const d = real && audio.duration ? audio.duration : b.t, cur = real ? audio.currentTime : (performance.now() - t0) / 1000, p = Math.min(1, cur / d);
-    onp(p, cur, d);
-    if (p >= 1 || (real && audio.ended)) { stop(); ondone && ondone(); }
-  }, 83);
-}
 const mmss = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
+
+/* ================= SONIDOS Y VIBRACIÓN =================
+   Tres sonidos y nada más: destapar, lanzar y te respondieron. Nunca encima de una voz ni mientras se graba. */
+let SC = null;
+const buzz = () => { if (store.get('vib', true)) try { navigator.vibrate && navigator.vibrate([12, 30, 18]); } catch (e) {} };
+const sndCtx = () => { try { SC = SC || new (window.AudioContext || window.webkitAudioContext)(); if (SC.state !== 'running') SC.resume().catch(() => {}); } catch (e) {} return SC; };
+const NOTES = { destapar: [[620, 150, 0, .1]], lanzar: [[260, 760, 0, .16]], respondieron: [[660, 660, 0, .09], [880, 880, .1, .16]] };
+function snd(k) {
+  if (!store.get('snd', true) || playing || MIC.on || CALL && CALL.state === 'live') return; const c = sndCtx(), t0 = performance.now(); if (!c) return;
+  const go = () => { if (performance.now() - t0 > 200 || playing || MIC.on) return; NOTES[k].forEach(([a, b, at, len]) => { const o = c.createOscillator(), v = c.createGain(), t = c.currentTime + at; o.type = 'square'; o.frequency.setValueAtTime(a, t); o.frequency.exponentialRampToValueAtTime(b, t + len);
+    v.gain.setValueAtTime(.05, t); v.gain.exponentialRampToValueAtTime(.001, t + len); o.connect(v).connect(c.destination); o.start(t); o.stop(t + len + .02); }); };
+  try { c.state === 'running' ? go() : c.resume().then(go, () => {}); } catch (e) {}
+}
+document.addEventListener('click', () => { if (store.get('snd', true)) sndCtx(); }, { capture: true, once: true }); // el teléfono solo deja sonar después de un toque
+
+/* ================= ESCUCHAR: un solo elemento de audio para todas las voces =================
+   VOX es la voz que está puesta. AT recuerda dónde quedó cada una; VUI, qué pieza de pantalla la dibuja.
+   o = { id, url | v, path, t, w, col, h, title, who, lock(), tap(), onstart(), onend() } */
+const AU = new Audio(); AU.preload = 'auto'; AU.setAttribute('playsinline', '');
+const AT = new Map(), VUI = new Map();
+let VOX = null, playing = false, vraf = 0, vlast = 0;
+const srcOf = o => o.url || (/^(data|blob|https?):|^\//.test(o.v || '') ? o.v : o.v ? 'v/' + o.v + '.mp3' : '');
+// Los audios recién grabados pueden decir que duran infinito: ahí vale lo que contó el reloj.
+const vdur = () => !VOX ? 1 : !VOX.sim && VOX.meta && isFinite(AU.duration) && AU.duration > 0 ? AU.duration : VOX.o.t || 1;
+const vcur = () => !VOX ? 0 : Math.min(vdur(), VOX.sim ? VOX.base + (playing ? (performance.now() - VOX.t0) / 1000 : 0) : VOX.want != null ? VOX.want : AU.currentTime);
+function voxSet(o) {
+  const v = VOX = { id: o.id, o, src: srcOf(o), want: null, st: 'pause', slow: false };
+  // Avance simulado: solo en la demo y solo si no hay archivo. En vivo, sin archivo, se dice que no cargó.
+  if (!v.src && !LIVE) { v.sim = true; v.base = AT.get(o.id) || 0; } else if (v.src) { if (AT.get(o.id)) v.want = AT.get(o.id); AU.src = v.src; }
+}
+const voxIs = o => VOX && VOX.id === o.id && VOX.src === srcOf(o) && VOX.st !== 'error';
+// Dentro del toque: deja lista la voz (o el elemento, si la voz todavía viene en camino) para que después suene sola en iPhone.
+function voxCue(o) { stop(); if (o) voxSet(o); else { VOX = null; AU.src = SILENCE; } if (!o || VOX.src) { const p = AU.play(); p && p.catch(() => {}); AU.pause(); } sndCtx(); }
+const SILENCE = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=';
+function play(o) {
+  if (MIC.on) return;
+  if (!voxIs(o)) { stop(); voxSet(o); }
+  const v = VOX; v.o = o; if (v.st === 'pause' && !vcur() && o.onstart) o.onstart();
+  if (!v.src && !v.sim) return voxFail(v);
+  playing = true; v.st = 'play';
+  if (v.sim) v.t0 = performance.now();
+  else { voxWait(v); const p = AU.play(); p && p.catch(e => { if (VOX !== v || !playing || e.name === 'AbortError') return; if (e.name === 'NotAllowedError') stop(); else voxFail(v); }); }
+  nowPlaying(o); voxPaint(o.id); if (!vraf) vraf = requestAnimationFrame(voxFrame);
+}
+function stop() {
+  if (!VOX) return; const v = VOX, was = playing; if (was) AT.set(v.id, vcur()); if (was && v.sim) v.base = vcur();
+  playing = false; voxOk(v); if (!v.sim) AU.pause(); if (v.st === 'play') v.st = 'pause';
+  try { if (was && navigator.mediaSession) navigator.mediaSession.playbackState = 'paused'; } catch (e) {} voxPaint(v.id);
+}
+async function toggle(o) {
+  if (playing && voxIs(o)) return stop();
+  // Volver a intentar en vivo: el enlace firmado pudo vencer, se pide otro.
+  if (LIVE && o.path && VOX && VOX.id === o.id && VOX.st === 'error') { voxCue(); R.urls.delete(o.path); voxBusy(o.id); try { await signed([o.path]); } catch (e) {} const u = VUI.get(o.id); if (!u || !u.root.isConnected || playing) return; o.url = R.urls.get(o.path); }
+  play(o);
+}
+const voxDrop = id => { AT.delete(id); if (VOX && VOX.id === id) { stop(); VOX = null; } AT.delete(id); };
+function seek(o, p) {
+  p = Math.max(0, Math.min(1, p)); const on = voxIs(o), s = p * (on ? vdur() : o.t || 1); AT.set(o.id, s);
+  if (on) { if (VOX.sim) { VOX.base = s; VOX.t0 = performance.now(); } else if (VOX.meta) { VOX.want = null; AU.currentTime = Math.min(s, vdur() - .05); } else VOX.want = s; }
+  voxPaint(o.id);
+}
+const voxOk = v => { clearTimeout(v.to); clearTimeout(v.gu); v.to = v.gu = 0; v.slow = false; };
+// Más de 150 ms sin sonar: el botón lo dice. Quince segundos: no cargó.
+const voxWait = v => { if (v.to || v.slow) return; v.to = setTimeout(() => { v.slow = true; voxPaint(v.id); }, 150); v.gu = setTimeout(() => voxFail(v), 15000); };
+function voxFail(v) { if (VOX !== v || v.st === 'error') return; AT.set(v.id, vcur()); playing = false; voxOk(v); v.st = 'error'; AU.pause(); voxPaint(v.id); say('No cargó. Toca para reintentar.'); }
+function voxEnd(v) { playing = false; voxOk(v); AT.delete(v.id); VOX = null; const u = VUI.get(v.id); if (u) u.full = true; voxPaint(v.id); try { if (navigator.mediaSession) navigator.mediaSession.playbackState = 'none'; } catch (e) {} v.o.onend && v.o.onend(); }
+AU.addEventListener('loadedmetadata', () => { if (!VOX) return; VOX.meta = true; if (VOX.want != null) { const w = VOX.want; VOX.want = null; if (w < vdur()) AU.currentTime = w; } });
+AU.addEventListener('playing', () => { if (VOX) { voxOk(VOX); voxPaint(VOX.id); } });
+AU.addEventListener('waiting', () => { if (VOX && playing) voxWait(VOX); });
+AU.addEventListener('ended', () => { if (VOX && playing) voxEnd(VOX); });
+AU.addEventListener('error', () => { if (VOX && VOX.src) voxFail(VOX); });
+AU.addEventListener('pause', () => { if (VOX && playing && AU.paused && !AU.ended) stop(); }); // la pausó el teléfono: una llamada, los audífonos
+function voxFrame(now) {
+  vraf = 0; if (!playing || !VOX) return; vraf = requestAnimationFrame(voxFrame);
+  if (now - vlast < 83) return; vlast = now; // 12 cuadros, a saltos
+  if (VOX.sim && vcur() >= vdur()) return voxEnd(VOX); voxPaint(VOX.id);
+}
+function voxPaint(id) {
+  const u = VUI.get(id); if (!u) return; if (!u.root.isConnected) { VUI.delete(id); return; }
+  const { o, pp, pw, pt } = u, on = VOX && VOX.id === id, st = on ? VOX.st : 'pause', dur = on ? vdur() : o.t || 1, cur = u.drag != null ? u.drag * dur : on ? vcur() : AT.get(id) || 0, p = Math.min(1, cur / dur), idle = !cur && st !== 'play';
+  const bi = st === 'error' ? 'retry' : on && VOX.slow || u.busy ? 'load' : st === 'play' ? 'pause' : 'play';
+  if (u.bi !== bi) { u.bi = bi; pp.innerHTML = bi === 'load' ? '<span class="spin" aria-hidden="true"><i></i><i></i><i></i></span>' : ico(bi); pp.setAttribute('aria-label', { retry: 'Reintentar', load: 'Cargando. Toca para pausar', pause: 'Pausar', play: o.lab || 'Escuchar' }[bi]); pp.toggleAttribute('aria-busy', bi === 'load');
+    u.root.classList.toggle('err', bi === 'retry'); if (u.err) u.err.hidden = bi !== 'retry'; }
+  const n = o.w.length, head = idle ? (u.full || o.full ? n : 0) : Math.round(p * n);
+  if (u.head !== head) { u.head = head; pw.querySelectorAll('svg.w g').forEach((g, i) => { g.setAttribute('class', i < head ? 'on' : ''); }); }
+  if (pt) { const tx = mmss(idle ? o.t : cur); if (pt.textContent !== tx) pt.textContent = tx; }
+  if (idle || u.sec !== (cur | 0)) { u.sec = cur | 0; pw.setAttribute('aria-valuenow', Math.round(p * 100)); pw.setAttribute('aria-valuetext', `${mmss(cur)} de ${mmss(dur)}`); }
+}
+const voxBusy = (id, on = true) => { const u = VUI.get(id); if (u) { u.busy = on; voxPaint(id); } };
+// Conecta un botón [data-pp], una onda [data-pw] y un tiempo [data-pt] con una voz.
+function voice(root, o) {
+  const pp = root.querySelector('[data-pp]'), pw = root.querySelector('[data-pw]'), pt = root.querySelector('[data-pt]');
+  pw.innerHTML = wave(o.w, o.col || 'var(--c)', 0, o.h || 9) + '<span class="verr" hidden>No cargó. Toca para reintentar</span>';
+  const u = { root, o, pp, pw, pt, err: pw.querySelector('.verr') }; VUI.set(o.id, u);
+  const tap = () => o.tap ? o.tap() : toggle(o); pp.onclick = tap; u.err.onclick = tap;
+  Object.entries({ role: 'slider', tabindex: '0', 'aria-label': 'Avance de la voz', 'aria-valuemin': 0, 'aria-valuemax': 100 }).forEach(([k, v]) => pw.setAttribute(k, v));
+  const at = x => { const r = pw.getBoundingClientRect(); return Math.max(0, Math.min(1, (x - r.left) / r.width)); }, locked = () => o.lock && o.lock() || VOX && VOX.id === o.id && VOX.st === 'error';
+  // Arrastrar la onda: a los 6 px hacia un lado es la voz; hacia arriba o abajo, sigue siendo la pantalla.
+  let d = null;
+  pw.onpointerdown = e => { if (d || !e.isPrimary || e.button || locked()) return; d = { id: e.pointerId, x: e.clientX, y: e.clientY }; };
+  pw.onpointermove = e => { if (!d || e.pointerId !== d.id) return; const dx = Math.abs(e.clientX - d.x), dy = Math.abs(e.clientY - d.y);
+    if (!d.on) { if (dy > 6 && dy >= dx) { d = null; return; } if (dx <= 6) return; d.on = true; try { pw.setPointerCapture(d.id); } catch (x) {} }
+    u.drag = at(e.clientX); voxPaint(o.id); };
+  const end = ok => e => { if (!d || e.pointerId !== d.id) return; const on = d.on; d = null; if (!on) return; const p = u.drag; u.drag = null;
+    if (ok) seek(o, p); else voxPaint(o.id);
+    const no = c => { c.stopPropagation(); c.preventDefault(); }; addEventListener('click', no, { capture: true, once: true }); setTimeout(() => removeEventListener('click', no, true), 60); };
+  pw.onpointerup = end(true); pw.onpointercancel = end(false);
+  pw.onkeydown = e => { const dur = VOX && VOX.id === o.id ? vdur() : o.t || 1, c = VOX && VOX.id === o.id ? vcur() : AT.get(o.id) || 0;
+    if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); tap(); return; } if (locked()) return;
+    const to = { ArrowRight: c + 2, ArrowUp: c + 2, ArrowLeft: c - 2, ArrowDown: c - 2, Home: 0, End: dur - .1 }[e.key]; if (to == null) return; e.preventDefault(); seek(o, to / dur); };
+  voxPaint(o.id); return u;
+}
+// Pantalla bloqueada y audífonos: dice quién habla sin decir su nombre (salvo que ya lo compartieron).
+function nowPlaying(o) { const m = navigator.mediaSession; if (!m || !window.MediaMetadata) return; try { m.metadata = new MediaMetadata({ title: o.title || 'Una voz en Botella', artist: 'Botella', artwork: [{ src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png' }] }); m.playbackState = 'playing';
+  const h = { play: () => VOX && play(VOX.o), pause: stop, seekto: e => VOX && seek(VOX.o, e.seekTime / vdur()) }; for (const k in h) try { m.setActionHandler(k, h[k]); } catch (e) {} } catch (e) {} }
 
 /* ================= PARTÍCULAS Y BARRIDO (lienzo a baja resolución, 15 cuadros) ================= */
 const fx = $('#fx'), g = fx.getContext('2d'); const PX = 4; let parts = [], wipeSt = null, raf = 0, acc = 0, last = 0;
@@ -344,9 +443,12 @@ function renderBienvenida() {
     <button class="link" id="first">Escuchar un audio primero</button>`;
   fitHero();
   $('#mk').onclick = () => { ev('bienvenida_elegida', { via: 'cuenta' }); newAccount(); };
-  $('#first').onclick = () => ev('bienvenida_elegida', { via: 'escuchar' }) || uncork(WB[0], tap => go('primera', { i: 0, auto: tap }), 'Alguien que ama el cine te dejó una botella');
+  $('#first').onclick = () => ev('bienvenida_elegida', { via: 'escuchar' }) || uncork(PRIM()[0], firstV(PRIM()[0]), () => go('primera', { i: 0, keep: 1 }), `${PRIM()[0].who} te dejó una botella`);
 }
 // crear la cuenta sin pasar por la botella de ejemplo: no arrastra una respuesta guardada de antes
+// Las de bienvenida: solo las que existen en el servidor, para que tu respuesta le llegue a esa persona.
+const PRIM = () => WB.filter(b => WEL[b.id]);
+const firstV = b => ({ id: 'primera:' + b.id, v: b.v, t: b.t, w: b.wv, title: b.who, onend: () => ev('botella_escuchada', { primera: true }) });
 const newAccount = () => { R.pend = null; store.set('pend', null); try { localStorage.removeItem('bp.pendurl'); } catch (e) {} go('cuenta', { i: 0 }); };
 const QCODE = { k: 'codigo', q: 'Tu código de invitación', ph: 'BOTELLA-01', h: 'Por ahora se entra con invitación. Te lo pasa quien te invitó.', type: 'text', ac: 'off' };
 const QS = [
@@ -382,7 +484,7 @@ function renderCuenta({ i = 0 } = {}) {
   const upd = () => { q('#cn').disabled = !ok(); q('#why').textContent = q('#cn').disabled ? why() : ''; }; upd(); fi.oninput = upd;
   if (q('#gg')) q('#gg').onclick = async () => { const undo = busyBtn(q('#gg'), 'Abriendo Google…'); ev('registro_google'); const { error } = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + '/pixel/#sobre' } }); if (error) { undo(); toast(errMsg(error), '#D63434'); } };
   if (q('#eye')) q('#eye').onclick = () => { const sh = fi.type === 'password'; fi.type = sh ? 'text' : 'password'; q('#eye').textContent = sh ? 'Ocultar contraseña' : 'Mostrar contraseña'; fi.focus(); };
-  if (q('#tk')) q('#tk').onclick = e => { if (e.target.closest('[data-go]')) return; okBox = !okBox; store.set('c.normas', okBox); q('#tk').setAttribute('aria-checked', okBox); if (okBox) { pop(1200); burst(...center(q('.tbox')), ['#368DDB', '#fff'], 10); } upd(); };
+  if (q('#tk')) q('#tk').onclick = e => { if (e.target.closest('[data-go]')) return; okBox = !okBox; store.set('c.normas', okBox); q('#tk').setAttribute('aria-checked', okBox); if (okBox) { buzz(); burst(...center(q('.tbox')), ['#368DDB', '#fff'], 10); } upd(); };
   const next = async () => {
     if (!ok()) return; const x = fi.value.trim();
     if (Q.type !== 'password') store.set('c.' + Q.k, x); else R.pass = x;
@@ -399,88 +501,133 @@ function renderCuenta({ i = 0 } = {}) {
   q('#cb').onclick = () => i ? go('cuenta', { i: i - 1 }) : go(store.get('pend', null) ? 'primera' : 'bienvenida');
 }
 
-/* ---------- grabadora reutilizable: grabar, volver a escuchar y enviar ---------- */
-/* ---------- micrófono real: graba, mide la forma de tu voz y la deja lista para escuchar ---------- */
+/* ================= GRABAR =================
+   MIC abre y cierra el micrófono y mide el volumen (solo para dibujar: el audio no se toca).
+   session() es una grabación con sus estados: idle → ask (el teléfono pide permiso) → rec → ready. La usan todas las pantallas. */
 const MIC = {
-  async start() {
-    if (!navigator.mediaDevices || !window.MediaRecorder) { if (LIVE) { toast('Aquí no se puede grabar. Si lo abriste desde Instagram o WhatsApp, ábrelo en Safari o Chrome.', '#D63434'); return null; } return 'sim'; }
-    try { this.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: false, autoGainControl: false } }); } catch (e) { return false; }
-    this.chunks = []; this.peaks = []; this.on = true;
+  on: false, sid: 0, cut: null,
+  async start(cut) {
+    const id = ++this.sid, gone = st => { if (st) st.getTracks().forEach(t => t.stop()); return null; }; this.on = true; this.cut = null; this.peaks = []; this.chunks = []; this.mr = null; this.sim = false;
+    const off = r => { if (this.sid === id) this.on = false; this.closeCtx(ac); return r; }; let ac = null, st = null;
+    const can = navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder;
+    if (!can && LIVE) return off('none');
+    if (can) {
+      try { ac = new (window.AudioContext || window.webkitAudioContext)(); ac.resume().catch(() => {}); } catch (e) {}
+      try { st = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: false, autoGainControl: false } }); }
+      catch (e) { if (e.name !== 'NotFoundError') return off('deny'); if (LIVE) return off('nomic'); }
+      if (this.sid !== id || document.hidden) { gone(st); return off(null); }
+    }
+    if (!st) { this.cut = cut; this.closeCtx(ac); this.sim = true; this.t0 = performance.now(); let k = 0; this.iv = setInterval(() => { k++; this.peaks.push(.03 + .13 * Math.abs(Math.sin(k * .5) * Math.sin(k * .13))); }, 100); return 'sim'; }
+    this.stream = st; this.ac = ac;
+    st.getAudioTracks().forEach(t => { t.onended = () => this.leave('cut'); t.onmute = () => setTimeout(() => { if (this.sid === id && t.muted) this.leave('cut'); }, 400); });
     const mt = ['audio/mp4', 'audio/mp4;codecs=mp4a.40.2', 'audio/aac', 'audio/webm;codecs=opus', 'audio/webm'].find(m => MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(m)); this.mt = mt || '';
-    try { this.mr = new MediaRecorder(this.stream, mt ? { mimeType: mt, audioBitsPerSecond: /webm/.test(mt) ? 24000 : 48000 } : undefined); } catch (e) { this.mr = new MediaRecorder(this.stream); }
-    this.mr.ondataavailable = e => e.data.size && this.chunks.push(e.data); this.mr.start(250);
-    try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); const src = AC.createMediaStreamSource(this.stream), an = AC.createAnalyser(); an.fftSize = 512; src.connect(an); const buf = new Uint8Array(an.fftSize);
-      this.iv = setInterval(() => { an.getByteTimeDomainData(buf); let m = 0; for (const x of buf) m = Math.max(m, Math.abs(x - 128)); this.peaks.push(m / 128); }, 100); } catch (e) {}
+    try { this.mr = new MediaRecorder(st, mt ? { mimeType: mt, audioBitsPerSecond: /webm/.test(mt) ? 24000 : 48000 } : undefined); } catch (e) { this.mr = new MediaRecorder(st); }
+    this.mr.ondataavailable = e => e.data.size && this.chunks.push(e.data);
+    // El tiempo empieza cuando de verdad graba, no cuando tocaste.
+    await new Promise(r => { this.mr.onstart = r; setTimeout(r, 800); this.mr.start(250); }); this.t0 = performance.now();
+    if (this.sid !== id) { this.closeCtx(ac); return gone(st); }
+    this.cut = cut;
+    try { const an = ac.createAnalyser(); an.fftSize = 2048; ac.createMediaStreamSource(st).connect(an); const buf = new Uint8Array(an.fftSize);
+      this.iv = setInterval(() => { this.peaks.push(volume(an, buf)); }, 100); } catch (e) {}
     return true;
   },
+  secs() { return (performance.now() - this.t0) / 1000; },
+  closeCtx(c) { try { c && c.state !== 'closed' && c.close().catch(() => {}); } catch (e) {} },
+  // Salir de la pantalla, pasar a otra app o perder el micrófono: se apaga ya, y quien grababa guarda lo que alcanzó.
+  leave(why = 'cut') { if (!this.on) return; const c = this.cut; this.cut = null; if (c) c(why); else { this.sid++; this.on = false; if (this.stream) this.stream.getTracks().forEach(t => t.stop()); this.stream = null; } },
   stop() {
+    clearInterval(this.iv); this.sid++; this.cut = null; const { mr, stream, ac, peaks, chunks, mt } = this; this.mr = this.stream = this.ac = null;
+    const off = () => { if (stream) stream.getTracks().forEach(t => { t.onended = t.onmute = null; t.stop(); }); this.closeCtx(ac); this.on = false; }, w = shape(peaks);
+    if (this.sim) { off(); return Promise.resolve({ url: null, blob: null, w }); }
     return new Promise(res => {
-      clearInterval(this.iv); this.on = false;
-      if (!this.mr || this.mr.state === 'inactive') return res(null);
-      this.mr.onstop = () => { const blob = new Blob(this.chunks, { type: (this.mr.mimeType || this.mt || 'audio/webm').split(';')[0] }); this.stream.getTracks().forEach(t => t.stop());
-        const n = 30, P = this.peaks.length ? this.peaks : [.3], mx = Math.max(.05, ...P), w = Array.from({ length: n }, (_, i) => { const a = P.slice(Math.floor(i * P.length / n), Math.max(Math.floor(i * P.length / n) + 1, Math.floor((i + 1) * P.length / n))); return .18 + .82 * Math.min(1, Math.max(...a) / mx); });
-        res({ blob, url: URL.createObjectURL(blob), w }); };
-      this.mr.stop();
+      let done = false; const fin = () => { if (done) return; done = true; off(); const blob = new Blob(chunks, { type: ((mr && mr.mimeType) || mt || 'audio/webm').split(';')[0] }); res(blob.size ? { blob, url: URL.createObjectURL(blob), w } : null); };
+      if (!mr || mr.state === 'inactive') return fin(); mr.onstop = fin; setTimeout(fin, 2000); try { mr.stop(); } catch (e) { fin(); }
     });
   }
 };
-const toDataURL = blob => new Promise(r => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.onerror = () => r(null); fr.readAsDataURL(blob); });
-function recorder(z, o) {
-  const C = o.C || CAT.azul, max = o.max || 60; let st = 0, secs = 0, t = null, w = W(o.seed || 9), url = null, blob = null;
-  const q = s => z.querySelector(s);
-  const draw = () => {
-    z.setAttribute('style', cvars(C));
-    focusIn = z.contains(document.activeElement);
-    if (st === 0) { z.innerHTML = `<div class="recz"><button class="push mic" data-r="mic" aria-label="Grabar tu voz">${ico('mic', C.on, C.c)}</button><span class="rec-tx">${o.tx || 'Toca para grabar'} · hasta ${max} s</span></div>`; q('[data-r=mic]').onclick = start; }
-    if (st === 1) { z.innerHTML = `<div class="recz"><span class="recchip box"><i></i>REC <span data-r="t">0:00</span></span><button class="push mic live" data-r="mic" aria-label="Terminar de grabar">${ico('pause', C.on)}</button><div class="life box" data-r="lf">${life(0)}</div><span class="rec-tx">Toca para terminar</span></div>`; q('[data-r=mic]').onclick = end; }
-    if (st === 2) {
-      z.innerHTML = `<div class="box ready"><div class="wavebox" style="margin:0"><button class="push sq play" data-r="pl" aria-label="Escuchar lo que grabaste" style="background:var(--c);color:var(--on)">${ico('play', C.on)}</button><span data-r="wv" style="flex:1;display:flex">${wave(w, C.c, 1)}</span><span class="num">${mmss(secs)}</span></div></div>
-        <div class="row" style="margin-top:16px"><button class="push btn" data-r="again" style="flex:1">Otra vez</button><button class="push btn c" data-r="send" style="flex:2">${ico(o.ico || 'voz', C.on)} ${o.cta || 'Enviar'}</button></div>`;
-      q('[data-r=again]').onclick = () => { stop(); st = 0; draw(); };
-      q('[data-r=pl]').onclick = () => { if (playing) { stop(); return; } play({ url, v: o.v || 'answer-1', t: secs }, p => { const e = q('[data-r=wv]'); if (e) e.innerHTML = wave(w, C.c, p, 9, true, C.h); }, () => { const e = q('[data-r=wv]'); if (e) e.innerHTML = wave(w, C.c, 1); }); };
-      q('[data-r=send]').onclick = () => { stop(); pop(760); burst(...center(q('[data-r=send]')), [C.c, C.h, '#fff'], 30); o.onSend && o.onSend(secs, url, blob, w); };
-    }
-    o.onState && o.onState(st);
-    if (focusIn) { const f = q(st === 2 ? '[data-r=pl]' : '[data-r=mic]'); f && f.focus({ preventScroll: true }); }
-    if (st === 1) say('Grabando. Toca de nuevo para terminar.'); else if (st === 2) say(`Grabación lista, ${mmss(secs)}. Escúchala o envíala.`);
-  };
-  let real = false, focusIn = false;
-  const start = async () => { stop(); const ok = await MIC.start(); if (ok === false) { go('mic'); return; } if (ok === null) return; real = ok === true; st = 1; secs = 0; draw(); t = setInterval(() => { const rt = q('[data-r=t]'); if (!rt) { clearInterval(t); if (real) MIC.stop(); return; } secs++; rt.textContent = mmss(secs); q('[data-r=lf]').innerHTML = life(secs / max); if (secs >= max) end(); }, 1000); };
-  const end = async () => { clearInterval(t); if (real) { const r = await MIC.stop(); if (r) { url = r.url; blob = r.blob; w = r.w; } } secs = Math.max(secs, 1); st = 2; draw(); };
-  draw();
-}
-const topbar = (back, label, p = '', right = '') => `<div class="top"><button class="push sq" data-go="${back}" ${p ? `data-p='${p}'` : ''} aria-label="Volver">${ico('back')}</button><span class="k mute">${label}</span>${right || '<span style="width:48px"></span>'}</div>`;
-const voiceRow = (v, C, label, i, seed) => `<div class="vrow box" style="${cvars(C)}" data-v="${v}" data-seed="${seed}"><button class="push sq play" aria-label="Escuchar" style="background:var(--c);color:var(--on)">${ico('play', C.on)}</button><span class="vw" style="flex:1;display:flex">${wave(W(seed), C.c, 0, 6)}</span>${label ? `<span class="vl">${label}</span>` : ''}</div>`;
-function bindVoices(v, onDone) {
-  v.querySelectorAll('.vrow').forEach(r => r.querySelector('.play').onclick = () => {
-    const C = { c: getComputedStyle(r).getPropertyValue('--c').trim(), h: getComputedStyle(r).getPropertyValue('--hl').trim(), on: getComputedStyle(r).getPropertyValue('--on').trim() }, wv = W(+r.dataset.seed), btn = r.querySelector('.play');
-    if (playing && btn.dataset.on) { stop(); btn.dataset.on = ''; btn.innerHTML = ico('play', C.on); return; }
-    v.querySelectorAll('.vrow .play').forEach(b => { b.dataset.on = ''; b.innerHTML = ico('play', C.on); });
-    btn.dataset.on = 1; btn.innerHTML = ico('pause', C.on);
-    play({ v: r.dataset.v, t: 12 }, p => r.querySelector('.vw').innerHTML = wave(wv, C.c, p, 6, true, C.h), () => { btn.dataset.on = ''; btn.innerHTML = ico('play', C.on); r.querySelector('.vw').innerHTML = wave(wv, C.c, 1, 6); onDone && onDone(r); });
-  });
-}
+// Volumen de un instante (promedio de la onda). No cambia el sonido, solo lo mira.
+function volume(an, buf) { an.getByteTimeDomainData(buf); let m = 0; for (const x of buf) m += (x - 128) * (x - 128); return Math.sqrt(m / buf.length) / 128; }
+// La forma de tu voz en 30 barras: el volumen más alto de cada tramo.
+function shape(P, n = 30) { if (!P.length) P = [0]; const mx = Math.max(.02, ...P); return Array.from({ length: n }, (_, i) => { const a = Math.floor(i * P.length / n), b = Math.max(a + 1, Math.floor((i + 1) * P.length / n)); return .1 + .9 * Math.max(...P.slice(a, b)) / mx; }); }
+document.addEventListener('visibilitychange', () => { if (document.hidden) MIC.leave('cut'); }); addEventListener('pagehide', () => MIC.leave('cut'));
 
+const toDataURL = blob => new Promise(r => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.onerror = () => r(null); fr.readAsDataURL(blob); });
+// Lo grabado se guarda por pantalla hasta que el envío sale bien.
+const DRAFT = new Map(); let takeN = 0;
+const KEPT = 'Guardamos lo que alcanzaste a grabar.';
+const failVoice = e => { const m = errMsg(e, 'No se pudo enviar.'); return /grabaci/.test(m) ? m : m + ' Tu grabación sigue aquí.'; };
+async function micOut(r) {
+  if (r === 'deny') go('mic', { from: cur, fp: curP });
+  else if (r === 'none') toast('Aquí no se puede grabar. Si lo abriste desde otra app, ábrelo en Safari o Chrome.', '#D63434');
+  else if (r === 'nomic') toast('No encontramos un micrófono. Conéctalo e intenta otra vez.', '#D63434');
+}
+function session(key, { max = 60, on, tick }) {
+  const s = { key, max, st: DRAFT.has(key) ? 'ready' : 'idle', take: DRAFT.get(key) || null, note: '', granted: false }; let t = 0;
+  s.start = async () => {
+    if (s.st === 'ask' || s.st === 'rec' || s.st === 'fin' || MIC.on) return; stop(); s.st = 'ask'; s.note = ''; s.granted = false; on(s);
+    try { navigator.permissions.query({ name: 'microphone' }).then(p => { if (p.state === 'granted' && s.st === 'ask') { s.granted = true; on(s); } }, () => {}); } catch (e) {}
+    const r = await MIC.start(why => s.end(why));
+    if (r !== true && r !== 'sim') { s.st = 'idle'; on(s); micOut(r); return; }
+    s.st = 'rec'; on(s); say('Grabando. Toca de nuevo para terminar.');
+    t = setInterval(() => { const n = MIC.secs(); tick(s, n, MIC.peaks); if (n >= max) s.end('max'); }, 100);
+  };
+  s.end = async why => {
+    if (s.st !== 'rec') return; s.st = 'fin'; clearInterval(t); const n = MIC.secs(), r = await MIC.stop();
+    if (!r || n < 1) { s.st = 'idle'; s.note = r ? 'Muy cortito. Graba un poco más.' : 'No se grabó nada. Toca otra vez.'; on(s); return; }
+    s.take = { id: 'mia:' + ++takeN, ...r, secs: Math.max(1, Math.min(max, Math.round(n))) }; DRAFT.set(key, s.take); s.st = 'ready'; s.note = why === 'max' ? `Llegaste a ${max} segundos.` : ''; s.fresh = true; on(s); s.fresh = false;
+    if (why === 'cut') document.hidden ? document.addEventListener('visibilitychange', () => toast(KEPT, INK), { once: true }) : toast(KEPT, INK);
+    say(`Grabación lista, ${mmss(s.take.secs)}. Escúchala antes de enviarla.`);
+  };
+  s.redo = () => { stop(); DRAFT.delete(key); s.take = null; s.st = 'idle'; on(s); };
+  // Enviar: mientras sale, no se puede tocar dos veces; si falla, el mismo audio sigue listo.
+  s.send = async (fn, ok) => { const k = s.take; if (!k || k.busy) return; stop(); if (LIVE && !k.blob) { toast('No se grabó nada. Graba otra vez.', '#D63434'); return; }
+    k.busy = true; on(s); let out; try { out = await fn(k); } catch (e) { k.busy = false; on(s); toast(failVoice(e), '#D63434'); return; }
+    k.busy = false; voxDrop(k.id); if (DRAFT.get(key) === k) DRAFT.delete(key); s.st = 'idle'; s.take = null; ok && ok(k, out); };
+  return s;
+}
+const askTx = s => s.granted ? 'Un momento…' : 'Permite el micrófono';
+// Los tres momentos que se dibujan igual en todas partes: grabando, y lista para escuchar.
+const recH = () => `<div class="recw"><span class="recv" data-r="wv">${wave(liveBars([]), 'var(--cb)', 1)}</span><span class="num rect"><i></i><span data-r="t">0:00</span></span></div>`;
+const recTick = (z, n, P, max) => { const e = z.querySelector('[data-r=t]'); if (!e) return; const tx = mmss(n), left = Math.ceil(max - n); if (e.textContent !== tx) e.textContent = tx; z.querySelector('[data-r=wv]').innerHTML = wave(liveBars(P), 'var(--cb)', 1);
+  const h = z.querySelector('[data-r=h]'); if (h && left <= 10) h.textContent = left === 1 ? 'Queda 1 segundo' : `Quedan ${Math.max(0, left)} segundos`; };
+const takeH = k => `<div class="wavebox" data-r="tk"><button class="push sq play" data-pp></button><span class="pw" data-pw></span><span class="num" data-pt>${mmss(k.secs)}</span></div>`;
+const takeV = (z, k) => voice(z.querySelector('[data-r=tk]'), { id: k.id, url: k.url, t: k.secs, w: k.w, col: 'var(--cb)', full: true, title: 'Tu voz', lab: 'Escuchar lo que grabaste' });
+function recorder(z, o) {
+  const C = o.C || CAT.azul, q = s => z.querySelector(s);
+  const draw = s => {
+    z.setAttribute('style', cvars(C)); const focusIn = z.contains(document.activeElement);
+    if (s.st === 'idle' || s.st === 'ask') { const ask = s.st === 'ask'; z.innerHTML = `<div class="recz"><button class="push mic${ask ? ' wait' : ''}" data-r="mic" aria-label="Grabar tu voz">${ico('mic', 'currentColor', C.b)}</button><span class="rec-tx" role="status">${ask ? askTx(s) : s.note || `${o.tx || 'Toca para grabar'} · hasta ${s.max} s`}</span></div>`; q('[data-r=mic]').onclick = s.start; }
+    if (s.st === 'rec') { z.innerHTML = `<div class="recz"><button class="push mic live" data-r="mic" aria-label="Terminar de grabar">${ico('stop')}</button>${recH()}<span class="rec-tx" data-r="h">Toca para terminar</span></div>`; q('[data-r=mic]').onclick = () => s.end(); }
+    if (s.st === 'ready') { const k = s.take;
+      z.innerHTML = `<div class="box ready">${takeH(k)}</div>
+        <div class="row" style="margin-top:16px"><button class="push btn" data-r="again" style="flex:1" ${k.busy ? 'disabled' : ''}>Otra vez</button><button class="push btn c" data-r="send" style="flex:2" ${k.busy ? 'disabled' : ''}>${k.busy ? 'Enviando…' : `${ico(o.ico || 'voz')} ${o.cta || 'Enviar'}`}</button></div>`;
+      takeV(z, k); q('[data-r=again]').onclick = s.redo; q('[data-r=send]').onclick = () => { const at = center(q('[data-r=send]')); s.send(o.send || (async () => {}), (t, out) => { buzz(); burst(...at, [C.c, C.h, '#fff'], 30); o.done && o.done(t, out); }); }; }
+    if (focusIn) { const f = q(s.st === 'ready' ? '[data-pp]' : '[data-r=mic]'); f && f.focus({ preventScroll: true }); }
+  };
+  const s = session(o.key, { max: o.max, on: draw, tick: (s, n, P) => recTick(z, n, P, s.max) }); draw(s);
+}
+const voiceRow = (v, C, label, i, seed) => `<div class="vrow box" style="${cvars(C)}" data-v="${v}" data-seed="${seed}" data-t="${label}"><button class="push sq play" data-pp></button><span class="pw" data-pw></span><span class="vl" data-pt></span></div>`;
+const t2s = t => { const [a, b] = String(t || '0:12').split(':'); return +a * 60 + +b || 1; };
+function bindVoices(v, onDone) { v.querySelectorAll('.vrow[data-v]').forEach(r => voice(r, { id: 'fila:' + r.dataset.v, v: r.dataset.v, t: t2s(r.dataset.t), w: W(+r.dataset.seed), h: 6, onend: () => onDone && onDone(r) })); }
+const topbar = (back, label, p = '', right = '') => `<div class="top"><button class="push sq" data-go="${back}" ${p ? `data-p='${p}'` : ''} aria-label="Volver">${ico('back')}</button><span class="k mute">${label}</span>${right || '<span style="width:48px"></span>'}</div>`;
 /* ---------- tu primera botella: escúchala y respóndela antes de crear la cuenta ---------- */
-function renderPrimera({ i = 0, auto } = {}) {
-  const b = WB[i % WB.length], C = CAT[b.cat], v = $('#v-primera'), q = s => v.querySelector(s);
+function renderPrimera({ i = 0 } = {}) {
+  const b = PRIM()[i % PRIM().length], C = CAT[b.cat], v = $('#v-primera'), q = s => v.querySelector(s);
   v.setAttribute('style', cvars(C));
   v.innerHTML = `${topbar('bienvenida', '', '', '<button class="link toplink" id="mk2">Crear mi cuenta</button>')}
     <h1 class="sr">Escucha una botella</h1><div class="firstb pop"><span class="fbot">${bottle(b.cat, false, true)}</span></div>
-    <div class="box player" style="margin-top:0"><div class="row"><span class="badge">${ico(b.cat === 'amor' ? 'heart' : 'star', C.on)}${C.n}</span><span class="sp"></span><span class="from">${esc(b.who)}</span></div>
+    <div class="box player" style="margin-top:0"><div class="row"><span class="badge">${ico(b.cat === 'amor' ? 'heart' : 'star')}${C.n}</span><span class="sp"></span><span class="from">${esc(b.who)}</span></div>
       <p class="q">${qq(b.q)}</p>
       <p class="eg">Voz de ejemplo: así suena una botella.</p>
-      <div class="wavebox" style="margin-bottom:0"><button class="push sq play" id="fp" aria-label="Escuchar" style="background:var(--c);color:var(--on)">${ico('play', C.on)}</button><span id="fw" style="flex:1;display:flex">${wave(b.wv, C.c, 0)}</span><span class="num" id="ft">${mmss(b.t)}</span></div></div>
+      <div class="wavebox" id="fw" style="margin-bottom:0"><button class="push sq play" data-pp></button><span class="pw" data-pw></span><span class="num" data-pt></span></div></div>
     <div class="sp" style="min-height:24px"></div>
     <p class="mute" style="text-align:center;font-size:14px;margin:0 0 16px">Si le respondes, empieza una conversación solo con voces.</p>
-    <button class="push btn c" id="fr">${ico('mic', C.on, C.c)} Responder con mi voz</button>
+    <button class="push btn c" id="fr">${ico('mic', 'currentColor', C.b)} Responder con mi voz</button>
     <button class="link" id="fd">Devolverla al mar</button>`;
-  const btn = q('#fp');
-  btn.onclick = () => { if (playing) { stop(); btn.innerHTML = ico('play', C.on); return; } btn.innerHTML = ico('pause', C.on); play(b, (p, cur) => { q('#fw').innerHTML = wave(b.wv, C.c, p, 9, true, C.h); q('#ft').textContent = mmss(cur); }, () => { ev('botella_escuchada', { primera: true }); btn.innerHTML = ico('play', C.on); q('#fw').innerHTML = wave(b.wv, C.c, 1); }); };
+  voice(q('#fw'), firstV(b));
   q('#fr').onclick = () => go('lanzar', { reply: b, onb: 1, i });
   q('#mk2').onclick = () => { stop(); ev('bienvenida_elegida', { via: 'cuenta_tras_escuchar' }); newAccount(); };
-  if (auto) setTimeout(() => { if (cur === 'primera' && !playing) btn.click(); }, RM ? 0 : 320);
-  q('#fd').onclick = () => { stop(); const el = q('.fbot'); el.classList.add('away'); pop(420); setTimeout(() => { burst(...center(el), ['#fff', '#BDEBFA', '#63C4F2', C.c], 30); toast('Volvió al mar. Llega otra.', C.c); go('primera', { i: i + 1 }); }, RM ? 0 : 420); };
+  q('#fd').onclick = () => { stop(); const el = q('.fbot'); el.classList.add('away'); buzz(); setTimeout(() => { burst(...center(el), ['#fff', '#BDEBFA', '#63C4F2', C.c], 30); toast('Volvió al mar. Llega otra.', C.c); go('primera', { i: i + 1 }); }, RM ? 0 : 420); };
 }
 
 /* ---------- tu voz de presentación: en vez de foto, tu voz ---------- */
@@ -493,7 +640,12 @@ function renderPresenta({ edit, back } = {}) {
     <div class="sp"></div>
     <div id="prz"></div>
     ${edit ? '' : '<button class="link" id="later">Lo grabo después</button>'}`;
-  recorder(v.querySelector('#prz'), { C, max: 20, seed: 33, cta: 'Guardar mi voz', ico: 'check', tx: 'Toca y preséntate', onSend: async (secs, url, blob, w) => { R.intro = blob ? { blob, secs, w } : null; if (LIVE && edit) { if (!blob) return; try { const path = await upload(blob, ''); const { error } = await sb.from('profiles').update({ intro_voice: path, intro_secs: Math.min(60, secs), intro_peaks: peaksOf(w) }).eq('id', uid()); if (error) throw error; Object.assign(R.me, { intro_voice: path, intro_secs: secs, intro_peaks: peaksOf(w) }); } catch (e) { toast(errMsg(e), '#D63434'); return; } } let du = null; if (blob) du = await toDataURL(blob); store.set('pres', { secs }); if (blob && w) store.set('preswave', w); if (du) try { localStorage.setItem('bp.presurl', du); } catch (e) {} S.presUrl = url; toast('Tu voz de presentación quedó guardada.', C.c); go(edit ? (back ? back.to : 'tu') : 'sobre', back ? back.p : {}); } });
+  const was = edit && (LIVE ? R.me && R.me.intro_voice && { id: 'pres:' + R.me.intro_voice, path: R.me.intro_voice, url: R.urls.get(R.me.intro_voice), t: R.me.intro_secs || 5 } : (S.presUrl || localStorage.getItem('bp.presurl')) && { id: 'pres', url: S.presUrl || localStorage.getItem('bp.presurl'), t: store.get('pres', { secs: 5 }).secs });
+  if (was) { v.querySelector('.say').outerHTML = '<div class="box ready" style="margin-top:24px"><span class="k mute3">Así te escuchan hoy</span><div class="wavebox" id="pv" style="margin:12px 0 0"><button class="push sq play" data-pp></button><span class="pw" data-pw></span><span class="num" data-pt></span></div></div>'; v.setAttribute('style', cvars(C)); voice(v.querySelector('#pv'), { ...was, w: store.get('preswave', null) || W(33), title: 'Tu voz' }); }
+  recorder(v.querySelector('#prz'), { key: 'pres', C, max: 20, cta: 'Guardar mi voz', ico: 'check', tx: was ? 'Toca y grábala otra vez' : 'Toca y preséntate',
+    send: async k => { if (!LIVE || !edit) return; const path = await uploadTake(k, ''), pk = peaksOf(k.w), secs = Math.min(60, k.secs); const { error } = await sb.from('profiles').update({ intro_voice: path, intro_secs: secs, intro_peaks: pk }).eq('id', uid()); if (error) throw error; Object.assign(R.me, { intro_voice: path, intro_secs: secs, intro_peaks: pk }); ev('presentacion_grabada', { segundos: secs }); },
+    done: async k => { R.intro = k.blob ? { blob: k.blob, secs: k.secs, w: k.w } : null; store.set('pres', { secs: k.secs }); store.set('preswave', k.w); S.presUrl = k.url; if (k.blob && !LIVE || k.blob && !edit) toDataURL(k.blob).then(du => { if (du) try { localStorage.setItem('bp.presurl', du); } catch (e) {} });
+      toast('Tu voz de presentación quedó guardada.', C.c); if (cur === 'presenta') go(edit ? (back ? back.to : 'tu') : 'sobre', back ? back.p : {}); } });
   const l = v.querySelector('#later'); if (l) l.onclick = () => go('sobre');
 }
 
@@ -514,22 +666,22 @@ function renderSobre() {
   draw();
 }
 function renderTemas({ edit } = {}) {
-  const v = $('#v-temas');
+  const v = $('#v-temas'); let grew = false;
   const draw = () => {
     const sel = S.temas, n = sel.length;
     v.innerHTML = `<div class="top"><button class="push sq" data-go="${edit ? 'tu' : 'sobre'}" aria-label="Volver">${ico('back')}</button>${edit ? '<span class="k mute">Tus temas</span><span style="width:48px"></span>' : pasos(pasoTot() - 1)}</div>
       <h1 class="hx">¿Qué te mueve?</h1>
       <p class="mute" style="margin:12px 0 0;font-size:16px">Elige tres. Tus botellas llegan a gente que ama lo mismo.</p>
       <div class="tgrid" role="group" aria-label="Temas">${TEMAS.map((t, i) => { const C = CAT[tk(t)]; return `<button class="chip" style="${cvars(C)}" aria-pressed="${sel.includes(t)}" data-t="${t}"><i></i>${t}</button>`; }).join('')}</div>
-      <div class="count3" aria-hidden="true">${[0, 1, 2].map(j => bottle(K5[j], j >= n)).join('')}<span class="k mute3" style="margin-left:4px">${n < 3 ? `Faltan ${3 - n}` : 'Listo'}</span></div>
+      <div class="count3 tus">${[0, 1, 2].map(j => `<span${j === n - 1 && grew ? ' class="in"' : ''} aria-hidden="true">${bottle(sel[j] ? tk(sel[j]) : 'cine', j >= n)}</span>`).join('')}<b role="status">${n < 3 ? (3 - n === 1 ? 'Falta 1' : `Faltan ${3 - n}`) : 'Estas son tus botellas'}</b></div>
       <div class="sp" style="min-height:24px"></div>
       <button class="push btn blue" id="tn" ${n < 3 ? 'disabled' : ''}>${edit ? 'Guardar' : 'Entrar a la playa'}</button>`;
-    v.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { const t = b.dataset.t; if (sel.includes(t)) sel.splice(sel.indexOf(t), 1); else if (sel.length < 3) { sel.push(t); const [x, y] = center(b); burst(x, y, [getComputedStyle(b).getPropertyValue('--c'), '#fff'], 14); } store.set('temas', sel); draw(); });
+    v.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { const t = b.dataset.t, n0 = sel.length; if (sel.includes(t)) sel.splice(sel.indexOf(t), 1); else if (sel.length < 3) { sel.push(t); const [x, y] = center(b); burst(x, y, [getComputedStyle(b).getPropertyValue('--c'), '#fff'], 14); } store.set('temas', sel); grew = sel.length > n0; draw(); const f = v.querySelector(`[data-t="${t}"]`); f && f.focus({ preventScroll: true }); });
     v.querySelector('#tn').onclick = async () => {
       if (LIVE) { const undo = busyBtn(v.querySelector('#tn'), edit ? 'Guardando…' : 'Preparando tu playa…');
         try { if (edit) { const { error } = await sb.from('profiles').update({ topics: S.temas.map(T2S) }).eq('id', uid()); if (error) throw error; if (R.me) R.me.topics = S.temas.map(T2S); go('tu'); toast('Temas guardados'); return; }
           if (!uid()) { undo(); go('cuenta', { i: 0 }); return; }
-          const first = await createProfile(); await enter(first ? 'chat' : 'playa', first ? { id: first } : {}); setTimeout(() => toast(first ? 'Tu respuesta llegó. Te va a contestar con su voz.' : 'Ya estás en la playa. Abre la primera botella.', '#368DDB'), 600);
+          const first = await createProfile(), left = !!store.get('pend', null); await enter(first ? 'chat' : 'playa', first ? { id: first } : {}); setTimeout(() => toast(first ? 'Tu respuesta llegó. Te va a contestar con su voz.' : left ? 'Ya estás en la playa. Tu respuesta sigue guardada y la enviamos apenas se pueda.' : 'Ya estás en la playa. Abre la primera botella.', '#368DDB'), 600);
         } catch (e) { undo(); toast(errMsg(e), '#D63434'); } return; }
       if (edit) { go('tu'); toast('Temas guardados'); return; } const pend = store.get('pend', null); store.set('onb', true); store.set('pend', null); go('playa'); setTimeout(() => toast(pend ? 'Tu respuesta va en camino. Te avisamos cuando conteste.' : 'Ya estás en la playa. Abre la primera botella.', '#368DDB'), 500); };
   };
@@ -597,33 +749,23 @@ function renderPlayer(anim) {
   S.sel = b.id; const C = CAT[b.cat]; el.setAttribute('style', cvars(C));
   el.classList.remove('pop'); if (anim) { void el.offsetWidth; el.classList.add('pop'); }
   if (k) el.classList.add('mini'); else el.classList.remove('mini');
-  el.innerHTML = k ? `<div class="mq"><i class="dot" style="background:var(--c)"></i><span class="mtx"><b>${qq(b.q)}</b><small>${esc(b.who)} · ${b.ago}</small></span><button class="push btn sm resp" id="resp${k}">Responder</button></div>
-    <div class="mctl"><button class="push sq" id="prev${k}" aria-label="Botella anterior">${ico('prev')}</button><button class="push sq play" id="pp${k}" aria-label="Escuchar">${ico('play', C.on)}</button><button class="push sq" id="next${k}" aria-label="Botella siguiente">${ico('next')}</button>
-      <div class="wavebox" id="wb${k}">${wave(b.wv, C.c, 0, 6)}<span class="num" id="wt${k}">${mmss(b.t)}</span></div></div>` : `<div class="row"><span class="badge">${ico(b.cat === 'amor' ? 'heart' : 'star', C.on)}${C.n}</span><span class="sp"></span><span class="from">${b.ago}</span></div>
+  const o = { ...bottleV(b), h: k ? 6 : 9, onend: () => { finB(b.id); if (el.isConnected && S.sel === b.id) { el.classList.add('done', 'hop1'); setTimeout(() => el.classList.remove('hop1'), 500); } },
+    tap: () => { if (S.heard.includes(b.id)) return toggle(o); S.heard.push(b.id); store.set('heard', S.heard); if (LIVE) rpc('open_delivery', { p_id: b.id }).catch(() => {}); uncork(b, o, renderBeach); } };
+  el.classList.toggle('done', store.get('fin', []).includes(b.id)); el.classList.remove('hop1');
+  const nav = (d, l) => `<button class="step" id="${d}${k}" aria-label="${l}">${ico(d)}</button>`, pp = `<button class="push sq play" data-pp></button>`, wb = `<span class="pw" data-pw></span><span class="num" data-pt></span>`, resp = `<button class="push btn resp" id="resp${k}">Responder</button>`;
+  el.innerHTML = k ? `<div class="mq"><i class="dot" style="background:var(--c)"></i><span class="mtx"><b>${qq(b.q)}</b><small>${esc(b.who)} · ${b.ago}</small></span>${resp}</div>
+    <div class="mctl">${nav('prev', 'Botella anterior')}${pp}${nav('next', 'Botella siguiente')}<div class="wavebox">${wb}</div></div>` : `<div class="row"><span class="badge">${ico(b.cat === 'amor' ? 'heart' : 'star')}${C.n}</span><span class="sp"></span><span class="from">${b.ago}</span></div>
     <p class="q">${qq(b.q)}</p><p class="from">${esc(b.who)}</p>
-    <div class="wavebox" id="wb${k}">${wave(b.wv, C.c, 0)}<span class="num" id="wt${k}">${mmss(b.t)}</span></div>
-    <div class="ctrls">
-      <button class="push sq" id="prev${k}" aria-label="Botella anterior">${ico('prev')}</button>
-      <button class="push sq play" id="pp${k}" aria-label="Escuchar">${ico('play', C.on)}</button>
-      <button class="push sq" id="next${k}" aria-label="Botella siguiente">${ico('next')}</button>
-      <button class="push btn resp" id="resp${k}">Responder</button>
-    </div>`;
-  const start = () => {
-    E('pp').innerHTML = ico('pause', C.on);
-    play(b, (p, cur) => { E('wb').firstElementChild.outerHTML = wave(b.wv, C.c, p, k ? 6 : 9, true, C.h); E('wt').textContent = mmss(cur); }, () => {
-      E('pp').innerHTML = ico('play', C.on); E('wb').firstElementChild.outerHTML = wave(b.wv, C.c, 1, k ? 6 : 9);
-    });
-  };
-  E('pp').onclick = () => {
-    if (!playing) ev('botella_escuchada', { primera: false });
-    if (playing) { stop(); E('pp').innerHTML = ico('play', C.on); return; }
-    if (!S.heard.includes(b.id)) { S.heard.push(b.id); store.set('heard', S.heard); if (LIVE) rpc('open_delivery', { p_id: b.id }).catch(() => {}); uncork(b, () => { renderBeach(); start(); }); }
-    else start();
-  };
+    <div class="wavebox">${wb}</div>
+    <div class="ctrls">${nav('prev', 'Botella anterior')}${pp}${nav('next', 'Botella siguiente')}${resp}</div>`;
+  voice(el, o);
   const step = d => { const list = BOT.filter(x => !S.filt || gk(x) === S.filt); const i = list.findIndex(x => x.id === S.sel); select(list[(i + d + list.length) % list.length].id); };
   E('prev').onclick = () => step(-1); E('next').onclick = () => step(1);
-  E('resp').onclick = () => { stop(); go('lanzar', { reply: b }); };
+  E('resp').onclick = () => go('lanzar', { reply: b });
 }
+// La voz de una botella, igual en la Playa y en Todo el mar: si la dejas a medias aquí, sigue allá.
+const bottleV = b => ({ id: 'botella:' + b.id, url: b.url, path: b.voice, v: b.v, t: b.t, w: b.wv, title: b.who, lock: () => !S.heard.includes(b.id), onstart: () => ev('botella_escuchada', { primera: false }) });
+const finB = id => { const f = store.get('fin', []); if (!f.includes(id)) store.set('fin', [...f, id].slice(-200)); };
 function select(id) {
   stop(); const changed = S.sel !== id; S.sel = id; renderBeach(); renderPlayer(changed);
   if (BIG()) { const pl = E('player').getBoundingClientRect(); if (pl.bottom > innerHeight) scrollBy({ top: pl.bottom - innerHeight + 16, behavior: RM ? 'auto' : 'smooth' }); }
@@ -631,25 +773,26 @@ function select(id) {
 }
 
 /* ================= DESTAPAR ================= */
-function uncork(b, done, msg) {
-  const C = CAT[b.cat], ov = $('#ov');
-  const vap = wave(W(40).slice(0, 12), C.c, 1, 4);
+// El toque prepara la voz; salta el corcho y, a los 900 ms, empieza a sonar. Un segundo toque la adelanta.
+function uncork(b, o, done, msg) {
+  const C = CAT[b.cat], ov = $('#ov'), vap = wave(W(40).slice(0, 12), C.c, 1, 4), ts = []; let open = true, on = false;
+  voxCue(o); say('Botella abierta. ' + (b.q || ''));
   ov.innerHTML = `<div class="uncork" id="unc" style="${cvars(C)}" aria-hidden="true">${msg ? `<p class="uc-msg">${esc(msg)}</p>` : ''}<div class="uc">
     <span class="ub">${bottle(b.cat, false, true)}</span><span class="cork">${sprite(CORK, pal(b.cat))}</span>
-    <span class="vap">${vap}</span><span class="vap">${vap}</span><span class="vap">${vap}</span><span class="popw">¡Pop!</span></div>
-    <span class="uc-tx">Toca y escucha su voz</span></div>`;
-  let closed = false; say('Botella abierta. ' + (b.q || 'Escucha su voz.'));
-  const close = tap => { if (closed) return; closed = true; ov.innerHTML = ''; done(tap === true); };
-  setTimeout(() => { const n = $('#unc .cork'); if (!n) return; const [x, y] = center(n); pop(); burst(x, y + 16, [C.c, C.h, C.k, '#FFC93C', '#fff'], 56); }, RM ? 0 : 560);
-  setTimeout(close, RM ? 300 : (msg ? 2600 : 1900));
-  $('#unc').onclick = () => close(true);
+    <span class="vap">${vap}</span><span class="vap">${vap}</span><span class="popw">¡Pop!</span></div></div>`;
+  const box = $('#unc'), here = () => box.isConnected, at = (f, ms) => ts.push(setTimeout(f, RM ? ms / 4 : ms));
+  const speak = () => { if (on || !here()) return; on = true; play(o); };
+  const close = () => { if (!open || !here()) return; speak(); open = false; ts.forEach(clearTimeout); ov.innerHTML = ''; done(); };
+  at(() => { if (!here() || on) return; const [x, y] = center($('#unc .cork')); snd('destapar'); buzz(); burst(x, y + 16, [C.c, C.h, C.k, '#FFC93C', '#fff'], 56); }, 560);
+  at(speak, 900); ts.push(setTimeout(close, RM ? (msg ? 900 : 300) : msg ? 2100 : 1300)); box.onclick = close;
 }
 
 /* ================= LANZAR ================= */
+const VIAJA = { free: 'Viaja normal', far: 'Llega lejos', tide: 'Viaja dorada' };
 function renderLanzar(p = {}) {
   const hv0 = haveSp();
   if (!p.reply && !p.dorada && S.left + (hv0.far || 0) + (hv0.tide || 0) <= 0) {
-    $('#v-lanzar').removeAttribute('style');
+    $('#v-lanzar').removeAttribute('style'); $('#v-lanzar').classList.remove('ready2', 'rec');
     $('#v-lanzar').innerHTML = `<div class="top"><button class="push sq" data-go="playa" aria-label="Cerrar">${ico('x')}</button><span class="k mute">Lanzar botella</span><span style="width:48px"></span></div>
       <div class="row" style="gap:8px;margin:24px 0">${K5.map(k => `<span style="width:28px">${bottle(k, true)}</span>`).join('')}</div>
       <h1 class="hx">Te quedaste sin botellas.</h1>
@@ -658,72 +801,60 @@ function renderLanzar(p = {}) {
       <button class="link" data-go="mar">Responder una botella</button>`;
     return;
   }
-  let rec = 0, timer = null, secs = 0, tipo = p.dorada ? 'tide' : (p.tipo && TIPO[p.tipo] && (p.tipo === 'free' ? S.left > 0 : haveSp()[p.tipo]) ? p.tipo : S.left > 0 ? 'free' : hv0.far ? 'far' : 'tide'), myT = S.temas.length ? S.temas : TEMAS.slice(0, 3), tema = myT.includes(store.get('lasttema')) ? store.get('lasttema') : myT[0], kind = KINDS.includes(store.get('lastkind')) ? store.get('lastkind') : 'Pregunta', cat = p.reply ? p.reply.cat : tk(tema);
-  const v = $('#v-lanzar');
+  const key = p.reply ? 're:' + p.reply.id : 'nueva', old = DRAFT.get(key), m0 = (old && old.meta) || {}, have = k => k === 'free' ? S.left > 0 : !!haveSp()[k];
+  const myT = S.temas.length ? S.temas : TEMAS.slice(0, 3);
+  let tipo = p.dorada ? 'tide' : [p.tipo, m0.tipo, 'free', 'far', 'tide'].find(k => TIPO[k] && have(k)) || 'free', tema = [m0.tema, store.get('lasttema')].find(t => myT.includes(t)) || myT[0], kind = m0.kind || (KINDS.includes(store.get('lastkind')) ? store.get('lastkind') : 'Pregunta'), idea = m0.idea || null, cat = p.reply ? p.reply.cat : tk(tema), envOpen = false, fling = () => {};
+  const v = $('#v-lanzar'), meta = () => { if (s.take) s.take.meta = { idea, kind, tema, tipo }; };
   const draw = () => {
     const C = CAT[cat]; v.setAttribute('style', cvars(C));
     v.innerHTML = `<div class="top"><button class="push sq" id="cls" aria-label="Cerrar">${ico('x')}</button><span class="k">${p.reply ? 'Responder' : p.dorada ? 'Botella dorada' : 'Lanzar botella'}</span>${p.reply ? '<span style="width:48px"></span>' : `<button class="leftc" data-go="muelle" aria-label="Tienes ${S.left} normales. Consigue más en el Muelle">${bottle(cat)}<span class="num">×${S.left}</span><span class="plus">+</span></button>`}</div>
-      <h1 class="h1">${p.reply ? 'Responde con tu voz' : '¿Qué quieres contar o preguntar?'}</h1>
+      <h1 class="h1"></h1>
       ${p.reply ? `<p class="mute" style="margin:12px 0 0">${qq(p.reply.q)}</p>` : `<div class="shelf" role="radiogroup" aria-label="Tema de la botella">${myT.map(t => tk(t)).map(k => `<button class="pick" role="radio" style="--c:${CAT[k].c}" aria-checked="${k === cat}" data-c="${k}" aria-label="${CAT[k].g}">${bottle(k)}</button>`).join('')}</div>
       <div class="catname"><b>Llega a quien ama ${AMA[cat] || esc(C.g.toLowerCase())}</b><span>Cada tema tiene su color. Toca otra botella para cambiarlo.</span></div>
       <div class="echips kinds" style="margin-top:16px" role="radiogroup" aria-label="Qué vas a mandar">${KINDS.map(x => `<button class="chip" role="radio" aria-checked="${x === kind}" data-kd="${x}">${x}</button>`).join('')}</div>`}
       <div class="recz" id="recz"></div>`;
-    v.querySelectorAll('.pick').forEach(b => b.onclick = () => { if (rec === 1) return; cat = b.dataset.c; tema = CAT[cat].n; store.set('lastcat', cat); store.set('lasttema', tema); if (S.rec) S.rec.tema = tema; draw(); });
-    v.querySelectorAll('[data-kd]').forEach(b => b.onclick = () => { if (rec === 1) return; kind = b.dataset.kd; store.set('lastkind', kind); if (S.rec) S.rec.kind = kind; draw(); });
-    $('#cls').onclick = () => { clearInterval(timer); go(p.onb ? 'primera' : p.reply ? 'playa' : (S.prev || 'playa'), p.onb ? { i: p.i } : {}); };
-    drawRec();
+    v.querySelectorAll('.pick').forEach(b => b.onclick = () => { cat = b.dataset.c; tema = CAT[cat].n; store.set('lastcat', cat); store.set('lasttema', tema); draw(); });
+    v.querySelectorAll('[data-kd]').forEach(b => b.onclick = () => { kind = b.dataset.kd; store.set('lastkind', kind); draw(); });
+    $('#cls').onclick = () => go(p.onb ? 'primera' : p.reply ? 'playa' : (S.prev || 'playa'), p.onb ? { i: p.i } : {});
+    drawRec(s);
   };
-  const drawRec = () => {
-    const C = CAT[cat], z = $('#recz'), ready = rec === 2 && !p.reply, focusIn = z.contains(document.activeElement);
-    v.classList.toggle('ready2', ready);
-    if (!p.reply) { const h = v.querySelector('h1'); if (h) h.textContent = ready ? 'Tu botella está lista' : '¿Qué quieres contar o preguntar?'; }
-    if (rec === 0) {
-      z.innerHTML = `<button class="push mic" id="mic" aria-label="Grabar tu voz">${ico('mic', C.on, C.c)}</button><span class="rec-tx">Toca para grabar · hasta 60 s</span>${p.reply ? '' : `<div class="ideas"><span class="k mute3" style="margin-top:8px">Si no sabes qué decir</span>${IDEAS[kind].map(t => `<button class="idea">${esc(t)}</button>`).join('')}</div>`}`;
-      $('#mic').onclick = () => { idea = null; start(); }; z.querySelectorAll('.idea').forEach(b => b.onclick = () => { idea = b.textContent.trim(); start(); });
+  const drawRec = s => {
+    const C = CAT[cat], z = $('#recz'), st = s.st === 'fin' ? 'rec' : s.st, focusIn = z.contains(document.activeElement);
+    v.classList.toggle('ready2', st === 'ready'); v.classList.toggle('rec', st === 'rec');
+    v.querySelector('h1').textContent = st === 'rec' ? 'Te escuchamos' : st === 'ready' ? (p.reply ? 'Tu respuesta está lista' : 'Tu botella está lista') : p.reply ? 'Responde con tu voz' : '¿Qué quieres contar o preguntar?';
+    if (st === 'idle' || st === 'ask') { const ask = st === 'ask';
+      z.innerHTML = `<button class="push mic${ask ? ' wait' : ''}" id="mic" aria-label="Grabar tu voz">${ico('mic', 'currentColor', C.b)}</button><span class="rec-tx" role="status">${ask ? askTx(s) : s.note || 'Toca para grabar · hasta 60 s'}</span>${p.reply || ask ? '' : `<div class="ideas"><span class="k mute3" style="margin-top:8px">Si no sabes qué decir</span>${IDEAS[kind].map(t => `<button class="idea">${esc(t)}</button>`).join('')}</div>`}`;
+      $('#mic').onclick = () => { idea = null; s.start(); }; z.querySelectorAll('.idea').forEach(b => b.onclick = () => { idea = b.textContent.trim(); s.start(); });
     }
-    if (rec === 1) {
-      z.innerHTML = `<span class="recchip box"><i></i>REC <span id="rt">0:00</span></span><button class="push mic live" id="mic" aria-label="Terminar de grabar">${ico('pause', C.on)}</button><div class="life box" id="lf">${life(0)}</div><span class="rec-tx">Toca para terminar</span>`;
-      $('#mic').onclick = end; if (focusIn) $('#mic').focus({ preventScroll: true }); say('Grabando. Toca de nuevo para terminar.');
+    if (s.st === 'rec') { z.innerHTML = `${idea ? `<p class="recidea">${esc(idea)}</p>` : ''}${recH()}<button class="push mic live" id="mic" aria-label="Terminar de grabar">${ico('stop')}</button><span class="rec-tx" data-r="h">Toca para terminar</span>`; $('#mic').onclick = () => s.end(); }
+    if (st === 'ready') { const k = s.take; meta();
+      if (s.fresh) { R.readyAt = Date.now(); if (!p.reply) ev('voz_grabada', { segundos: k.secs, pantalla: 'lanzar' }); }
+      z.innerHTML = `${p.reply ? '' : `<p class="catline"><span class="dot"></span>${kind} para quien ama ${AMA[cat] || esc(C.n.toLowerCase())}</p>`}<div class="box ready" style="width:100%">${takeH(k)}<button class="link again" id="again" ${k.busy ? 'disabled' : ''}>Grabar otra vez</button></div>
+        ${p.reply ? `<button class="push btn c" id="send" style="margin-top:8px;height:64px" ${k.busy ? 'disabled' : ''}>${k.busy ? 'Enviando tu voz…' : `${ico('voz')} Enviar respuesta`}</button>` :
+        `${envio()}<div class="pad" id="pad"><div class="hint">${ico('up', 'currentColor')}<span>Desliza la botella hacia arriba</span></div><span class="toss" id="toss" role="button" tabindex="0" aria-label="Lanzar al mar">${bottle(cat, false, false, tipo)}</span></div>
+         <button class="push btn c" id="send">${ico('bot')} Lanzar al mar</button>`}`;
+      takeV(z, k); $('#again').onclick = s.redo;
+      $('#send').onclick = () => { if (p.onb) return keepFirst(k); if (p.reply) return s.send(k => sendReply(p.reply, k), sentReply); if (LIVE && !k.blob) { toast('No se grabó nada. Graba otra vez.', '#D63434'); return; } fling(0, -1.6); };
+      if (!p.reply) { bindEnvio(); tossable(k); if (cur === 'lanzar') scrollTo(0, 0); }
     }
-    if (rec === 2) {
-      const w = lw || W(secs + 7);
-      z.innerHTML = `${p.reply ? '' : `<p class="catline"><span class="dot"></span>${kind} para quien ama ${AMA[cat] || esc(C.n.toLowerCase())}</p>`}<div class="box ready" style="width:100%"><span class="k mute3">Escucha cómo quedó</span><div class="wavebox" style="margin:8px 0 0"><button class="push sq play" id="lpl" aria-label="Escuchar lo que grabaste">${ico('play', C.on)}</button><span id="lwv" style="flex:1;display:flex">${wave(w, C.c, 1)}</span><span class="num">${mmss(secs)}</span><button class="push btn sm" id="again">Otra vez</button></div></div>
-        ${p.reply ? `<button class="push btn c" id="send" style="margin-top:24px;height:64px">${ico('voz', C.on)} Enviar respuesta</button>` :
-        `${envio()}<div class="pad" id="pad" style="width:100%"><div class="hint">${ico('up', 'currentColor')}<span>Desliza la botella hacia arriba</span></div><span class="toss" id="toss" role="button" tabindex="0" aria-label="Lanzar al mar">${bottle(cat, false, false, tipo)}</span></div>
-         <button class="push btn c" id="send">${ico('bot', C.on)} Lanzar al mar</button>`}`;
-      $('#again').onclick = () => { stop(); rec = 0; drawRec(); };
-      $('#lpl').onclick = () => { const b = $('#lpl'); if (playing) { stop(); b.innerHTML = ico('play', C.on); $('#lwv').innerHTML = wave(w, C.c, 1); return; } b.innerHTML = ico('pause', C.on); play({ url, v: 'answer-1', t: secs }, pp => $('#lwv').innerHTML = wave(w, C.c, pp, 9, true, C.h), () => { b.innerHTML = ico('play', C.on); $('#lwv').innerHTML = wave(w, C.c, 1); }); };
-      S.lastUrl = url; S.rec = { blob, secs, w, idea, dorada: tipo === 'tide', tipo, tema, kind };
-      bindEnvio();
-      $('#send').onclick = () => {
-        if (LIVE && !blob) { toast('No se grabó nada. Graba otra vez.', '#D63434'); return; }
-        if (p.onb) { ev('respuesta_enviada', { primera: true, segundos: secs }); pop(700); store.set('pend', { cat: p.reply.cat, id: p.reply.id, secs, w }); if (LIVE && blob) toDataURL(blob).then(du => { if (du) try { localStorage.setItem('bp.pendurl', du); } catch (e) {} }); if (LIVE) R.pend = { blob, secs, w, cat: p.reply.cat, bottle: (WEL[p.reply.id] || [])[0] }; go(LIVE && uid() ? 'sobre' : 'cuenta', { i: 0 }); return; }
-        if (p.reply) { if (LIVE) { sendReply(p.reply, { blob, secs, w }, $('#send')); return; } pop(700); burst(...center($('#send')), [C.c, C.h, '#fff'], 32); toast(earnDemo() ? 'Tu respuesta va en camino. Ganaste una botella más.' : 'Tu respuesta va en camino. Si te responde, empieza una conversación.', C.c); setTimeout(() => go('voces'), 400); return; }
-        fling(0, -1.6);
-      };
-      if (!p.reply) { tossable(cat); scrollTo(0, 0); }
-      if (focusIn) $('#lpl').focus({ preventScroll: true }); say(`Grabación lista, ${mmss(secs)}. Escúchala y ${p.reply ? 'envíala' : 'lánzala al mar'}.`);
-    }
+    if (focusIn) { const f = z.querySelector(st === 'ready' ? '[data-pp]' : '#mic'); f && f.focus({ preventScroll: true }); }
   };
-  // Antes de lanzar: a quién le llega (uno de tus temas) y cómo viaja (normal, que llega lejos o dorada).
-  // Para que la botella y el botón se vean sin bajar, la elección va resumida en una línea y se abre con Cambiar.
-  let envOpen = false;
-  const envio = () => { const h = haveSp(), T = TIPO[tipo];
-    if (!envOpen) return `<button class="box envio mini" id="envio" aria-expanded="false"><span class="tx"><small class="k mute3">Cómo viaja</small><b>${TIPO[tipo][0]}</b></span><span class="chg">Cambiar</span></button>`;
-    return `<div class="box envio" id="envio">
-      ${p.dorada ? '' : `<span class="k mute3">Cómo viaja</span><div class="echips" role="radiogroup" aria-label="Cómo viaja">${Object.keys(TIPO).map(k => `<button class="chip ck${(k !== 'free' ? !h[k] : S.left <= 0) ? ' off' : ''}" role="radio" aria-checked="${k === tipo}" data-tp="${k}"><span class="ckb">${bottle(cat, false, false, k)}</span>${TIPO[k][0]} ×${k === 'free' ? S.left : h[k] || 0}</button>`).join('')}</div>`}
-      <small class="mute edesc">${T[1]}. Y sigue llegando a más gente hasta que alguien responde.</small></div>`; };
-  const bindEnvio = () => { const e = $('#envio'); if (!e) return;
-    if (!envOpen) { e.onclick = () => { envOpen = true; e.outerHTML = envio(); bindEnvio(); }; return; }
-        e.querySelectorAll('[data-tp]').forEach(b => b.onclick = () => { const k = b.dataset.tp; if (k !== 'free' ? !haveSp()[k] : S.left <= 0) { toast(`No te quedan. ${GANA[k]}`, INK); return; } tipo = k; if (S.rec) { S.rec.tipo = k; S.rec.dorada = k === 'tide'; } pop(700); e.outerHTML = envio(); bindEnvio(); const t = $('#toss'); if (t) t.innerHTML = bottle(cat, false, false, tipo); }); };
-  let real = false, url = null, lw = null, blob = null, idea = null;
-  // Si el envío falló, la grabación vuelve tal cual: no hay que grabar otra vez.
-  if (p.retry && S.rec && S.rec.blob) { rec = 2; real = true; secs = S.rec.secs; blob = S.rec.blob; lw = S.rec.w; url = S.lastUrl; idea = S.rec.idea; kind = S.rec.kind || kind; tipo = S.rec.tipo || tipo; }
-  const start = async () => { stop(); const ok = await MIC.start(); if (ok === false) { go('mic'); return; } if (ok === null) return; real = ok === true; rec = 1; secs = 0; drawRec(); timer = setInterval(() => { secs++; const rt = $('#rt'); if (!rt) { clearInterval(timer); if (real) MIC.stop(); return; } rt.textContent = mmss(secs); $('#lf').innerHTML = life(secs / 60); if (secs >= 60) end(); }, 1000); };
-  const end = async () => { clearInterval(timer); url = null; lw = null; blob = null; if (real) { const r = await MIC.stop(); if (r) { url = r.url; lw = r.w; blob = r.blob; } } secs = Math.max(secs, 1); rec = 2; R.readyAt = Date.now(); if (!p.reply) ev('voz_grabada', { segundos: secs, pantalla: cur }); drawRec(); };
+  // Tu primera respuesta: se guarda y sale sola cuando termines de crear tu cuenta.
+  const keepFirst = k => { if (LIVE && !k.blob) { toast('No se grabó nada. Graba otra vez.', '#D63434'); return; } stop(); ev('respuesta_enviada', { primera: true, segundos: k.secs }); buzz(); store.set('pend', { cat: p.reply.cat, id: p.reply.id, secs: k.secs, w: k.w });
+    if (LIVE) { toDataURL(k.blob).then(du => { if (du) try { localStorage.setItem('bp.pendurl', du); } catch (e) {} }); R.pend = { blob: k.blob, secs: k.secs, w: k.w, cat: p.reply.cat, bottle: (WEL[p.reply.id] || [])[0] }; } go(LIVE && uid() ? 'sobre' : 'cuenta', { i: 0 }); };
+  const sentReply = (k, row) => { const C = CAT[cat], b = $('#send'); buzz(); if (b) burst(...center(b), [C.c, C.h, '#fff'], 32);
+    if (!LIVE) { toast(earnDemo() ? 'Tu respuesta va en camino. Ganaste una botella más.' : 'Tu respuesta va en camino. Si te responde, empieza una conversación.', C.c); if (cur === 'lanzar') setTimeout(() => cur === 'lanzar' && go('voces'), 400); return; }
+    toast(row && row.rewarded ? 'Tu respuesta va en camino. Ganaste una botella más.' : 'Tu respuesta va en camino.', C.c); if (cur === 'lanzar') go(row && row.convo ? 'chat' : 'voces', row && row.convo ? { id: row.convo } : {}); };
+  // Cómo viaja: una línea. Se abre solo si la persona quiere cambiarlo.
+  const envio = () => { const h = haveSp();
+    if (p.dorada) return `<p class="envio">${VIAJA.tide}</p>`;
+    if (!envOpen) return `<button class="envio" id="envio" aria-expanded="false"><b>${VIAJA[tipo]}</b> · <u>Cambiar</u></button>`;
+    return `<div class="envio open" id="envio"><div class="echips" role="radiogroup" aria-label="Cómo viaja">${Object.keys(TIPO).map(k => `<button class="chip ck${have(k) ? '' : ' off'}" role="radio" aria-checked="${k === tipo}" data-tp="${k}"><span class="ckb">${bottle(cat, false, false, k)}</span>${TIPO[k][0]} ×${k === 'free' ? S.left : h[k] || 0}</button>`).join('')}</div><small class="edesc">${TIPO[tipo][1]}.</small></div>`; };
+  const bindEnvio = () => { const e = $('#envio'); if (!e) return; const again = () => { e.outerHTML = envio(); bindEnvio(); };
+    if (!envOpen) { e.onclick = () => { envOpen = true; again(); const c = $('#envio [aria-checked=true]'); c && c.focus({ preventScroll: true }); }; return; }
+    e.querySelectorAll('[data-tp]').forEach(b => b.onclick = () => { const k = b.dataset.tp; if (!have(k)) { toast(`No te quedan. ${GANA[k]}`, INK); return; } tipo = k; meta(); buzz(); again(); const t = $('#toss'); if (t) t.innerHTML = bottle(cat, false, false, tipo); }); };
   // gesto: la botella sigue al dedo con un resorte (tensión 180, fricción 12) y sale volando si la sueltas rápido hacia arriba
-  let fling = () => {};
-  function tossable(cat) {
+  function tossable(k) {
     const el = $('#toss'); let pos = { x: 0, y: 0 }, vel = { x: 0, y: 0 }, tgt = { x: 0, y: 0 }, drag = false, hist = [], run = true, flying = false;
     const K = 180, F = 12; let lt = performance.now();
     const step = now => {
@@ -734,49 +865,54 @@ function renderLanzar(p = {}) {
     };
     requestAnimationFrame(step);
     let ox = 0, oy = 0;
-    el.addEventListener('pointerdown', e => { if (flying) return; drag = true; el.setPointerCapture(e.pointerId); ox = e.clientX - tgt.x; oy = e.clientY - tgt.y; hist = [[e.clientX, e.clientY, performance.now()]]; });
+    el.addEventListener('pointerdown', e => { if (flying || drag) return; drag = true; el.setPointerCapture(e.pointerId); ox = e.clientX - tgt.x; oy = e.clientY - tgt.y; hist = [[e.clientX, e.clientY, performance.now()]]; });
     el.addEventListener('pointermove', e => { if (!drag) return; tgt = { x: e.clientX - ox, y: Math.min(24, e.clientY - oy) }; hist.push([e.clientX, e.clientY, performance.now()]); if (hist.length > 6) hist.shift(); });
     const up = () => { if (!drag) return; drag = false; const a = hist[0], b = hist[hist.length - 1], dt = Math.max(16, b[2] - a[2]); const vx = (b[0] - a[0]) / dt, vy = (b[1] - a[1]) / dt; if (vy < -.5 || tgt.y < -110) fling(vx, vy); else tgt = { x: 0, y: 0 }; };
-    el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
+    el.addEventListener('pointerup', up); el.addEventListener('pointercancel', () => { drag = false; tgt = { x: 0, y: 0 }; });
     el.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fling(0, -1.6); } });
     fling = (vx, vy) => {
-      if (flying) return; flying = true; const h = $('.hint'); if (h) h.style.visibility = 'hidden';
+      if (flying) return; if (LIVE && !k.blob) { tgt = { x: 0, y: 0 }; toast('No se grabó nada. Graba otra vez.', '#D63434'); return; } flying = true; const h = $('.hint'); if (h) h.style.visibility = 'hidden'; stop(); snd('lanzar'); buzz();
       const x0 = pos.x, y0 = pos.y, VX = vx * 600, VY = Math.min(-900, vy * 700), Gr = 1600; let t0 = 0;
-      const fl = now => { if (!t0) t0 = now; const t = (now - t0) / 1000; const x = x0 + VX * t * .6, y = y0 + VY * t + Gr * t * t * .5, s = Math.max(.25, 1 - t * 1.1); el.style.transform = `translate(${x}px,${y}px) rotate(${t * 720}deg) scale(${s})`; if (t < .62 && !RM) requestAnimationFrame(fl); else { run = false; launch(cat); } };
-      pop(500); if (RM) { requestAnimationFrame(fl); return; }
+      const fl = now => { if (!t0) t0 = now; const t = (now - t0) / 1000; const x = x0 + VX * t * .6, y = y0 + VY * t + Gr * t * t * .5, sc = Math.max(.25, 1 - t * 1.1); el.style.transform = `translate(${x}px,${y}px) rotate(${t * 720}deg) scale(${sc})`; if (t < .62 && !RM) requestAnimationFrame(fl); else { run = false; if (cur === 'lanzar') launch(k, cat); } };
+      if (RM) { requestAnimationFrame(fl); return; }
       el.style.transition = 'transform 90ms steps(3)'; el.style.transform = `translate(${x0}px,${y0 + 6}px) scale(1.18,.82)`; setTimeout(() => { el.style.transition = ''; requestAnimationFrame(fl); }, 90);
     };
   }
+  const s = session(key, { max: 60, on: s => { if (cur === 'lanzar' && v.contains($('#recz')) && s === LAST.s) drawRec(s); }, tick: (s, n, P) => recTick($('#recz'), n, P, 60) }); LAST.s = s;
   draw();
 }
-function launch(cat) {
-  const r = S.rec || {}, tp = r.tipo || (r.dorada ? 'tide' : 'free'), k = cat;
+const LAST = { s: null }; // la grabación que se ve en Lanzar: una anterior que termina de guardarse no dibuja encima
+function launch(k, cat) {
+  const r = k.meta || {}, tp = r.tipo || 'free'; if (DRAFT.get('nueva') === k) DRAFT.delete('nueva');
   ev('botella_lanzada', { tipo: { tide: 'dorada', far: 'lejos', free: 'normal' }[tp] || tp, tema: r.tema ? T2S(r.tema) : null, ms_desde_grabar: R.readyAt ? Date.now() - R.readyAt : null });
   if (LIVE) {
-    R.launching = (async () => { const path = await upload(r.blob, k); const row = one(await rpc('launch_bottle', { p_kind: r.kind || 'Pregunta', p_body: r.idea || null, p_voice: path, p_secs: Math.max(1, Math.min(60, r.secs || 1)), p_peaks: peaksOf(r.w), p_type: tp === 'far' ? 'far' : 'free', p_topic: r.tema ? T2S(r.tema) : null, p_district: null, p_featured: tp === 'tide' })); S.left = row.left_bottles; if (R.me) { R.me.bottles = row.left_bottles; R.me.far_left = row.left_far; R.me.tide_left = row.left_tide; } loadMine().catch(() => {}); return row.shores; })();
-    go('lanzada', { cat: k }); return; }
+    R.launching = (async () => { const path = await uploadTake(k, cat); const row = one(await rpc('launch_bottle', { p_kind: r.kind || 'Pregunta', p_body: r.idea || null, p_voice: path, p_secs: Math.max(1, Math.min(60, k.secs || 1)), p_peaks: peaksOf(k.w), p_type: tp === 'far' ? 'far' : 'free', p_topic: r.tema ? T2S(r.tema) : null, p_district: null, p_featured: tp === 'tide' })); S.left = row.left_bottles; if (R.me) { R.me.bottles = row.left_bottles; R.me.far_left = row.left_far; R.me.tide_left = row.left_tide; } loadMine().catch(() => {}); return row.shores; })();
+    // Si no salió, tu grabación vuelve a Lanzar tal cual: no hay que grabar otra vez.
+    R.launching.catch(e => { if (!DRAFT.has('nueva')) DRAFT.set('nueva', k); loadMe().catch(() => {}); const net = /Sin señal/.test(errMsg(e)); toast((net ? 'Sin señal. ' : '') + 'Tu botella no salió. Tu grabación sigue lista en Lanzar.', '#D63434'); if (cur === 'lanzada') setTimeout(() => cur === 'lanzada' && go('lanzar'), 900); });
+    go('lanzada', { cat, tipo: tp }); return; }
   if (tp === 'free') { S.left = Math.max(0, S.left - 1); store.set('left', S.left); } else { const h = haveSp(); h[tp] = Math.max(0, (h[tp] || 0) - 1); store.set('sp', h); }
   addMove(tp, -1, 'lanzar');
   S.base = TIPO[tp][2];
-  S.mine.unshift({ cat, q: 'Tu nota de voz de hoy', reach: 0, ans: 0, nuevo: false }); store.set('mine', S.mine); S.urls = [S.lastUrl || null, ...(S.urls || [])];
-  go('lanzada', { cat });
+  S.mine.unshift({ cat, q: r.idea || 'Tu nota de voz de hoy', reach: 0, ans: 0, nuevo: false }); store.set('mine', S.mine); S.urls = [k.url || null, ...(S.urls || [])];
+  go('lanzada', { cat, tipo: tp });
 }
-function renderLanzada({ cat = store.get('lastcat', 'amor') } = {}) {
+function renderLanzada({ cat = store.get('lastcat', 'amor'), tipo } = {}) {
   const C = CAT[cat], v = $('#v-lanzada'); v.setAttribute('style', cvars(C));
-  const X = 80, Y = 34;
-  v.innerHTML = `<h1 class="sr">Botella lanzada</h1><div class="beach box"><div class="stage">${scene()}<span class="drop" id="drop" style="--x:${X / 112 * 100}%;--y:${Y / 84 * 100}%">${bottle(cat)}</span></div></div>
+  const X = 80, Y = 34, a = AMA[cat], who = tipo === 'far' || !a ? '' : ` que aman ${a === 'su trabajo' ? 'su trabajo' : a}`;
+  v.innerHTML = `<h1 class="sr">Botella lanzada</h1><div class="beach box"><div class="stage">${scene()}<span class="drop" id="drop" style="--x:${X / 112 * 100}%;--y:${Y / 84 * 100}%">${bottle(cat, false, false, tipo)}</span></div></div>
     <span class="k mute">Tu botella ya está en el mar</span>
-    <div class="big" id="cnt" style="margin:16px 0 8px">0</div>
-    <p class="h2 seek" id="cntl">Buscando personas que aman lo mismo que tú…</p>
-    <div class="life box" id="rl" style="margin:16px auto 0">${life(0)}</div>
-    <p class="mute" style="max-width:30ch;margin:16px auto 32px">Sigue llegando a más gente que ama lo mismo que tú, hasta que alguien te responda.</p>
-    <button class="push btn blue" data-go="playa">Mientras, escucha una botella</button>
-    <button class="push card dockc" data-go="muelle" style="text-align:left"><span class="tile">${ico('dock', INK)}</span><span class="tx"><b id="lzl">${quedan(S.left)}</b><small>Cada vez que respondes una botella, ganas otra</small></span>${ico('chev', INK)}</button>`;
-  setTimeout(() => { const d = $('#drop'); if (!d) return; const [x, y] = center(d); pop(420); burst(x, y + 8, ['#fff', '#BDEBFA', '#63C4F2', C.c, C.h], 48); d.classList.add('bob'); }, RM ? 0 : 760);
-  let n = 0, target = S.base || 12; if (LIVE) { target = 0; const pr = R.launching; R.launching = null; if (pr) pr.then(x => { target = x || 0; const l = $('#lzl'); if (l) l.textContent = quedan(S.left); }).catch(e => { toast(errMsg(e, 'Tu botella no salió. Tu grabación sigue aquí: intenta otra vez.'), '#D63434'); loadMe().catch(() => {}); setTimeout(() => go('lanzar', { retry: 1 }), 900); }); }
-  // Ilusión de trabajo: mientras la botella cae y se buscan personas, el texto lo dice; cuando llegan, el número rueda.
-  const t0 = performance.now() + (RM ? 0 : 1100); roll($('#cnt'), 0, 0);
-  const t = setInterval(() => { const c = $('#cnt'); if (!c || cur !== 'lanzada') return clearInterval(t); if (performance.now() < t0) return; const was = n; n = n < target ? Math.min(target, n + Math.ceil((target - n) / 8)) : n + (!LIVE && Math.random() < .3 ? 1 : 0); if (n !== was) roll(c, n); const cl = $('#cntl'); if (cl && n > 0) { if (cl.classList.contains('seek')) { cl.classList.remove('seek'); c.classList.add('found'); } cl.textContent = n === 1 ? 'persona ya la recibió' : 'personas ya la recibieron'; } $('#rl').innerHTML = life(.12 + .6 * Math.min(1, n / (LIVE ? Math.max(1, target) : 160))); if (!LIVE && n === target && S.mine[0]) { S.mine[0].reach = target; store.set('mine', S.mine); } }, 120);
+    <div class="big" id="cnt">0</div>
+    <p class="h2 seek" id="cntl">Buscando a quien ama lo mismo que tú…</p>
+    <p class="mute lz-t">Sigue llegando a más gente hasta que alguien te responda.</p>
+    <button class="push btn blue" data-go="playa">Mientras, escucha una botella</button>`;
+  setTimeout(() => { const d = $('#drop'); if (!d) return; const [x, y] = center(d); burst(x, y + 8, ['#fff', '#BDEBFA', '#63C4F2', C.c, C.h], 48); d.classList.add('bob'); }, RM ? 0 : 760);
+  // Mientras la botella cae se dice que está buscando; el número aparece solo cuando hay una cifra de verdad.
+  let target = LIVE ? 0 : S.base || 12; const t0 = performance.now() + (RM ? 0 : 1100); let known = !LIVE;
+  if (LIVE) { const pr = R.launching; R.launching = null; if (pr) pr.then(x => { target = x || 0; known = true; }).catch(() => {}); }
+  const t = setInterval(() => { const c = $('#cnt'), l = $('#cntl'); if (!c || cur !== 'lanzada') return clearInterval(t); if (performance.now() < t0 || !known) return; clearInterval(t); l.classList.remove('seek');
+    if (!target) { l.textContent = 'Ya está viajando'; return; }
+    c.classList.add('found'); roll(c, '0'.repeat(String(target).length), 0); requestAnimationFrame(() => requestAnimationFrame(() => roll(c, target, 700))); l.textContent = target === 1 ? 'persona ya la tiene' : `personas${who} ya la tienen`; say(`${target} ${l.textContent}`);
+    if (!LIVE && S.mine[0]) { S.mine[0].reach = target; store.set('mine', S.mine); } }, 120);
 }
 
 /* ================= INVENTARIO ================= */
@@ -799,10 +935,12 @@ function renderBotellas() {
     const m = S.mine[+el.dataset.m], C = CAT[m.cat];
     if (LIVE) return mineTap(m, +el.dataset.m);
     if (m.ans && m.nuevo) { m.nuevo = false; store.set('mine', S.mine); go('respondio', { cat: m.cat, i: +el.dataset.m }); }
-    else if (m.ans) { const was = false; play({ v: 'answer-1', t: 12 }, () => {}); toast('Escuchando la respuesta', C.c); if (was) setTimeout(renderBotellas, 500); }
-    else if (S.urls && S.urls[+el.dataset.m]) { play({ url: S.urls[+el.dataset.m], t: 10 }, () => {}); toast('Escuchando tu botella. Sigue llegando a más gente.', C.c); } else toast('Tu botella sigue llegando a más gente.', C.c);
+    else if (m.ans) hearMine({ id: 'resp:' + m.q, v: 'answer-1', t: 12, title: `Alguien que ama ${AMA[m.cat]}` }, 'Escuchando la respuesta.', C);
+    else if (S.urls && S.urls[+el.dataset.m]) hearMine({ id: 'mine:' + S.urls[+el.dataset.m], url: S.urls[+el.dataset.m], t: 10, title: 'Tu voz' }, 'Escuchando tu botella. Sigue llegando a más gente.', C); else toast('Tu botella sigue llegando a más gente.', C.c);
   });
 }
+
+const hearMine = (o, tx, C) => { const was = playing && voxIs(o); toggle({ w: [], ...o, onend: () => toast('Terminó.', C.c) }); toast(was ? 'En pausa. Toca otra vez para seguir.' : tx, C.c); };
 
 /* ================= VOCES ================= */
 const CONV = [
@@ -824,56 +962,79 @@ function renderVoces() {
     ${G.fin.length ? `<details class="fin"><summary class="push btn" style="margin-top:24px">Terminadas · ${G.fin.length}</summary><div class="cards" style="margin-top:16px">${G.fin.map(card).join('')}</div></details>` : ''}`;
   document.querySelectorAll('[data-c]').forEach(el => el.onclick = () => go('chat', { id: el.dataset.c }));
 }
-function renderChat({ id = 'leo' } = {}) {
-  if (LIVE) return renderChatLive({ id });
+S.sentV = {};
+function renderChat({ id = 'leo', oir } = {}) {
+  if (LIVE) return renderChatLive({ id, oir });
   S.chatId = id; const c = (CONV.find(x => x.id === id) || CONV[0] || NOC), C = CAT[c.cat], b = BOT.find(x => x.id === id) || BOT[0];
   const v = $('#v-chat'), q = s => v.querySelector(s); v.setAttribute('style', cvars(C));
   const nm = store.get('nm.' + id, c.st >= 2 ? 2 : 0), plan = store.get('plan.' + id, c.st >= 4 ? 'Mañana a las 6:00 p. m. · Malecón de Miraflores' : null);
   const me = store.get('c.nombre', 'Tú');
-  const msgs = [{ me: 0, v: b.v, t: b.t, w: b.wv }, { me: 1, v: 'answer-2', t: 12, w: W(11) }, { me: 0, v: 'leo-reply', t: 9, w: W(12) }];
+  const msgs = [{ id: id + ':0', me: 0, v: b.v, t: b.t, w: b.wv }, { id: id + ':1', me: 1, v: 'answer-2', t: 12, w: W(11) }, { id: id + ':2', me: 0, v: 'leo-reply', t: 9, w: W(12) }, ...(S.sentV[id] || [])];
   const names = nm === 2 ? `<div class="reveal box pop"><span class="k" style="color:var(--k)">Ya saben sus nombres</span><b>${esc(c.name)} y ${esc(me)}</b></div>`
     : nm === 1 ? `<div class="ncard box"><b>Le avisamos que quieres decir tu nombre.</b><small>Si también quiere, se muestran los dos al mismo tiempo.</small><button class="link" id="sim" style="margin:8px 0 0;text-align:left;height:44px;line-height:44px">Ver cómo queda cuando acepte</button></div>`
     : `<div class="ncard box"><b>¿Se dicen sus nombres?</b><small>Cada uno decide. Solo se muestran si los dos dicen que sí.</small><button class="push btn" id="nmb" style="margin-top:12px;height:48px;font-size:15px">Quiero decir mi nombre</button></div>`;
   const planH = plan ? `<div class="plan box pop"><span class="tile" style="width:44px;height:44px">${ico('pin', INK)}</span><span class="tx"><span class="k" style="color:var(--k)">Plan</span><b>${esc(plan)}</b></span></div>`
     : nm === 2 ? `<button class="push card" data-go="plan" data-p='{"id":"${id}"}'><span class="tile">${ico('pin', INK)}</span><span class="tx"><b>Proponer un plan</b><small>Un lugar público, un día y una hora</small></span>${ico('chev', INK)}</button>` : '';
-  v.innerHTML = `<h1 class="sr">Conversación</h1><div class="chead"><button class="push sq" data-go="voces" aria-label="Volver">${ico('back')}</button><div style="flex:1"><b>${esc(nm === 2 ? c.name : c.who)}</b><small>${nm === 2 ? 'Ya saben sus nombres' : 'Nombres ocultos por ahora'}</small></div><button class="push sq" id="gift" data-id="${id}" aria-label="Regalarle una botella">${ico('gift')}</button><button class="push sq" id="call" aria-label="Llamar">${ico('phone')}</button><button class="push sq" data-go="reportar" data-p='{"id":"${id}"}' aria-label="Reportar o bloquear">${ico('more')}</button></div>
+  v.innerHTML = `<h1 class="sr">Conversación</h1><div class="chead"><button class="push sq" data-go="voces" aria-label="Volver">${ico('back')}</button><div style="flex:1"><b>${esc(nm === 2 ? c.name : c.who)}</b><small>${nm === 2 ? 'Ya saben sus nombres' : 'Nombres ocultos'}</small></div><button class="push sq" id="gift" data-id="${id}" aria-label="Regalarle una botella">${ico('gift')}</button><button class="push sq" id="call" aria-label="Llamar">${ico('phone')}</button><button class="push sq" data-go="reportar" data-p='{"id":"${id}"}' aria-label="Reportar o bloquear">${ico('more')}</button></div>
     <div class="box qbox" style="padding:16px"><span class="badge">${C.n}</span><p class="q" style="font-size:16px;margin:12px 0">${qq(b.q)}</p>${pathH(Math.max(c.st, nm === 2 ? 2 : 1, plan ? 4 : 0))}</div>
-    <div class="thread" id="th">${msgs.map((m, i) => bubble(m, i, C)).join('')}${names}${planH}</div>
-    ${presAsk(msgs, id)}<div class="dock"><span class="hint2 box">Responde con tu voz</span><button class="push sq mic" style="width:64px;height:64px" id="cmic" aria-label="Grabar">${ico('mic', C.on, C.c)}</button></div>`;
-  v._msgs = msgs;
-  const bind = () => v.querySelectorAll('[data-pl]').forEach(el => el.onclick = () => playBubble(+el.dataset.pl, C));
-  bind();
+    <div class="thread" id="th">${msgs.map(bubble).join('')}${names}${planH}</div>
+    ${presAsk(msgs, id)}<div class="dock"></div>`;
+  thread(v, msgs, nm === 2 ? c.name : c.who, oir);
   q('#call').onclick = () => go('llamada', { id });
-  if (q('#nmb')) q('#nmb').onclick = () => { store.set('nm.' + id, 1); pop(900); renderChat({ id }); };
-  if (q('#sim')) q('#sim').onclick = () => { store.set('nm.' + id, 2); renderChat({ id }); const r = q('.reveal'); pop(); burst(...center(r), [C.c, C.h, '#FFC93C', '#fff'], 56); };
-  let crec = false, ct = null, cs = 0;
-  q('#cmic').onclick = async () => {
-    const hint = q('.hint2'), btn = q('#cmic');
-    if (!crec) { stop(); const ok = await MIC.start(); if (ok === false) { go('mic'); return; } if (ok === null) return; crec = ok === true ? 'real' : 'sim'; cs = 0; btn.classList.add('live'); btn.innerHTML = ico('pause', C.on); hint.innerHTML = '<span class="recchip" style="height:auto;padding:0"><i></i>REC <span id="crt">0:00</span></span>'; ct = setInterval(() => { cs++; const e = q('#crt'); if (e) e.textContent = mmss(cs); if (cs >= 60) q('#cmic').click(); }, 1000); return; }
-    clearInterval(ct); const was = crec; crec = false; btn.classList.remove('live'); btn.innerHTML = ico('mic', C.on, C.c); hint.textContent = 'Responde con tu voz';
-    let url = null, w = W(20 + msgs.length); if (was === 'real') { const r = await MIC.stop(); if (r) { url = r.url; w = r.w; } }
-    const m = { me: 1, url, v: 'answer-1', t: Math.max(1, cs), w }; msgs.push(m); q('#th').insertAdjacentHTML('beforeend', bubble(m, msgs.length - 1, C)); bind(); pop(800); toast('Nota de voz enviada. Tócala para escucharla.', C.c);
-  };
+  if (q('#nmb')) q('#nmb').onclick = () => { store.set('nm.' + id, 1); buzz(); renderChat({ id }); };
+  if (q('#sim')) q('#sim').onclick = () => { store.set('nm.' + id, 2); renderChat({ id }); const r = q('.reveal'); buzz(); burst(...center(r), [C.c, C.h, '#FFC93C', '#fff'], 56); };
+  chatDock(v, id, C, async () => {}, k => { const m = { id: k.id, me: 1, url: k.url, t: k.secs, w: k.w }; (S.sentV[id] = S.sentV[id] || []).push(m); toast('Nota de voz enviada.', C.c); if (cur !== 'chat' || S.chatId !== id) return; renderChat({ id }); showLast(v); });
 }
 const presAsk = (msgs, id) => (LIVE ? R.me && !R.me.intro_voice : !store.get('pres', null)) && msgs.some(m => !m.me) && msgs.some(m => m.me)
   ? `<button class="push card presb" data-go="presenta" data-p='${JSON.stringify({ edit: 1, back: { to: 'chat', p: { id } } })}'><span class="tile">${ico('mic', INK, '#fff')}</span><span class="tx"><b>Graba tu presentación</b><small>Alguien ya te escuchó. En vez de foto, tu voz es lo primero que escucha quien quiere conocerte.</small></span>${ico('chev', INK)}</button>` : '';
-const bubble = (m, i, C) => `<div class="msg box ${m.me ? 'me' : ''}"><button class="push sq" data-pl="${i}" aria-label="Escuchar">${ico('play')}</button><span id="mw${i}" style="flex:1;display:flex">${wave(m.w, m.me ? INK : C.c, 0, 6).replace('class="px"', 'class="px w"')}</span><span class="num">${mmss(m.t)}</span></div>`;
-function playBubble(i, C) { const m = $('#v-chat')._msgs[i]; play(m, p => { $('#mw' + i).innerHTML = wave(m.w, m.me ? INK : C.c, p, 6, true, m.me ? '#fff' : C.h).replace('class="px"', 'class="px w"'); }, () => { $('#mw' + i).innerHTML = wave(m.w, m.me ? INK : C.c, 1, 6).replace('class="px"', 'class="px w"'); }); }
+const bubble = (m, i) => `<div class="msg box${m.me ? ' me' : ''}" data-i="${i}"><button class="push sq" data-pp></button><span class="pw" data-pw></span><span class="num" data-pt></span></div>`;
+const oidas = () => store.get('oidas', []);
+// Las voces de la conversación. Al terminar una de la otra persona sigue la próxima suya que no escuchaste.
+function thread(v, msgs, who, oir) {
+  const nueva = i => !msgs[i].me && !oidas().includes(msgs[i].id) && !msgs.slice(i + 1).some(m => m.me); // si ya le respondiste después, no es nueva
+  const ops = msgs.map((m, i) => ({ id: m.id, url: m.url, path: m.path, v: m.v, t: m.t, w: m.w, h: 6, col: m.me ? 'var(--ink)' : 'var(--ob)', title: m.me ? 'Tu voz' : who, lab: m.me ? 'Escuchar tu nota' : 'Escuchar su nota',
+    onstart: () => { if (m.me) return; const l = oidas(); if (!l.includes(m.id)) store.set('oidas', [...l, m.id].slice(-400)); },
+    onend: () => { if (m.me) return; const j = msgs.findIndex((x, k) => k > i && nueva(k)); if (j < 0) { if (LIVE && cur === 'chat' && !MIC.on) renderChatLive({ id: R.chatId, oir: 2 }); return; } play(ops[j]); const el = v.querySelector(`.msg[data-i="${j}"]`); el && el.scrollIntoView({ block: 'nearest', behavior: RM ? 'auto' : 'smooth' }); } }));
+  v.querySelectorAll('.msg').forEach(el => voice(el, ops[+el.dataset.i]));
+  if (oir && !playing) { let j = msgs.findIndex((m, i) => nueva(i)); if (j < 0 && oir !== 2) j = msgs.map(m => m.me).lastIndexOf(0); if (j >= 0) play(ops[j]); }
+}
+const showLast = v => { const l = [...v.querySelectorAll('.msg')].pop(); l && l.scrollIntoView({ block: 'center', behavior: RM ? 'auto' : 'smooth' }); };
+// Responder en el chat: grabas, te escuchas y recién ahí decides si la envías.
+function chatDock(v, id, C, send, done) {
+  const d = v.querySelector('.dock'), q = s => d.querySelector(s);
+  const draw = s => { const focusIn = d.contains(document.activeElement), k = s.take, st = s.st;
+    if (st === 'idle' || st === 'ask') { d.innerHTML = `<span class="hint2" role="status">${st === 'ask' ? askTx(s) : s.note || 'Responde con tu voz'}</span><button class="push sq mic${st === 'ask' ? ' wait' : ''}" data-r="mic" aria-label="Grabar tu voz">${ico('mic', 'currentColor', C.b)}</button>`; q('[data-r=mic]').onclick = s.start; }
+    if (st === 'rec') { d.innerHTML = `<div class="dk">${recH()}<span class="rec-tx" data-r="h">Toca para terminar</span></div><button class="push sq mic live" data-r="mic" aria-label="Terminar de grabar">${ico('stop')}</button>`; q('[data-r=mic]').onclick = () => s.end(); }
+    if (st === 'ready') { d.innerHTML = `<div class="dk">${takeH(k)}<div class="row"><button class="push btn lg" data-r="again" ${k.busy ? 'disabled' : ''}>Grabar otra vez</button><button class="push btn c" data-r="send" ${k.busy ? 'disabled' : ''}>${k.busy ? 'Enviando…' : 'Enviar'}</button></div></div>`; takeV(d, k); q('[data-r=again]').onclick = s.redo; q('[data-r=send]').onclick = () => s.send(send, k => { buzz(); done(k); }); }
+    if (focusIn) { const f = q(st === 'ready' ? '[data-pp]' : '[data-r=mic]'); f && f.focus({ preventScroll: true }); } };
+  draw(session('chat:' + id, { max: 60, on: draw, tick: (s, n, P) => recTick(d, n, P, 60) }));
+}
 
 /* ================= LLAMADA ================= */
+// Dos ondas: la suya con el color de su tema y la tuya en tinta. Solo se mueven con voz de verdad (en la demo, una de ejemplo).
+function callView(v, C, { who, lab, lv, hang, mute }) {
+  const H = { el: [], yo: [] }; let off = false; v.setAttribute('style', cvars(C));
+  v.innerHTML = `<span class="k mute">Llamada de voz</span>
+    <h1 class="h1">${esc(who)}</h1>
+    <span class="num ctm" id="ct">${lab()}</span>
+    <div class="cwaves" aria-hidden="true"><div class="cw"><span data-w="el"></span></div>${mute ? '<div class="cw yo"><span data-w="yo"></span><small id="yl">Tú</small></div>' : ''}</div>
+    <p class="mute" style="max-width:28ch;margin:0 auto">Solo sus voces. Su número de teléfono queda en privado.</p>
+    <div class="callbtns">${mute ? `<span><button class="push hang mt" id="mute" aria-pressed="false" aria-label="Silenciar tu micrófono">${ico('mic', 'currentColor', '#F7EFDF')}</button><small id="ml">Silenciar</small></span>` : ''}<span><button class="push hang" id="hang" aria-label="Colgar">${ico('phone')}</button><small>Colgar</small></span></div>`;
+  const q = s => v.querySelector(s), ct = q('#ct');
+  const t = setInterval(() => { if (!ct.isConnected || cur !== 'llamada') return clearInterval(t); const tx = lab(); if (ct.textContent !== tx) ct.textContent = tx;
+    const L = lv() || {}; for (const k in H) { const e = q(`[data-w=${k}]`); if (!e) continue; H[k].push(k === 'yo' && off ? 0 : L[k] || 0); if (H[k].length > 30) H[k].shift(); const head = H[k].map(x => Math.round(x * 45)).join(); if (e._h !== head) { e._h = head; e.innerHTML = wave(liveBars(H[k]), k === 'el' ? 'var(--cb)' : 'var(--ink)', 1); } e.parentNode.classList.toggle('talk', Math.max(...H[k].slice(-3)) > .03); } }, 100);
+  q('#hang').onclick = () => { clearInterval(t); hang(); };
+  if (mute) q('#mute').onclick = () => { off = !off; mute(off); buzz(); const b = q('#mute'); b.setAttribute('aria-pressed', off); b.innerHTML = ico(off ? 'mute' : 'mic', 'currentColor', '#F7EFDF'); q('#ml').textContent = off ? 'Activar' : 'Silenciar'; q('#yl').textContent = off ? 'Silenciado' : 'Tú'; say(off ? 'Tu micrófono está en silencio.' : 'Ya te escuchan.'); };
+}
+// El volumen de un audio ya grabado, para dibujarlo mientras suena.
+async function envelope(url) { const ac = new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(1, 8000, 8000), b = await ac.decodeAudioData(await (await fetch(url)).arrayBuffer()), d = b.getChannelData(0), n = Math.round(b.sampleRate / 10); return Array.from({ length: Math.ceil(d.length / n) }, (_, i) => { let m = 0; const a = i * n, z = Math.min(d.length, a + n); for (let j = a; j < z; j++) m += d[j] * d[j]; return Math.sqrt(m / (z - a)); }); }
 function renderLlamada({ id = 'leo', demo } = {}) {
   if (LIVE && !demo) return renderLlamadaLive(id);
-  const c = (CONV.find(x => x.id === id) || CONV[0] || NOC), C = CAT[c.cat], v = $('#v-llamada'); v.setAttribute('style', cvars(C));
-  let s = 0;
-  v.innerHTML = `<span class="k mute">Llamada de voz</span>
-    <div class="orb"><i></i><i></i><i></i><span class="core voice" id="oc">${wave(W(7).slice(0, 12), C.c, 1, 6)}</span></div>
-    <h1 class="h1">${esc(c.who)}</h1>
-    <span class="num" id="ct" style="font-size:36px">0:00</span>
-    <p class="mute" style="max-width:28ch;margin:0 auto">Solo sus voces. Su número de teléfono queda en privado.</p>
-    <button class="push hang" id="hang" aria-label="Colgar">${ico('phone', '#fff')}</button>`;
-  const t = setInterval(() => { const ct = $('#ct'); if (!ct || cur !== 'llamada') return clearInterval(t); s++; if (s % 12 === 0) ct.textContent = mmss(s / 12); $('#oc').innerHTML = wave(W(7).slice(0, 12), C.c, 1, 6, true); }, 83);
-  if (LIVE && demo && c.raw && c.raw.call_voice) signed([c.raw.call_voice]).then(() => { if (cur === 'llamada') play({ url: R.urls.get(c.raw.call_voice), t: c.raw.call_secs || 20 }, () => {}); }).catch(() => {});
-  $('#hang').onclick = () => { clearInterval(t); go('chat', { id }); };
+  const c = (CONV.find(x => x.id === id) || CONV[0] || NOC), t0 = performance.now(), path = LIVE && c.raw && c.raw.call_voice; let env = null, k = 0;
+  const o = path && { id: 'llamada:' + id, path, t: c.raw.call_secs || 20, title: c.who };
+  callView($('#v-llamada'), CAT[c.cat], { who: c.who, lab: () => mmss((performance.now() - t0) / 1000), hang: () => go('chat', { id }), mute: LIVE ? null : () => {},
+    lv: () => { if (LIVE) return { el: env && playing && VOX && VOX.o === o && !VOX.slow ? env[Math.floor(AU.currentTime * 10)] : 0 }; k++; const talk = Math.floor(k / 28) % 2, x = .04 + .14 * Math.abs(Math.sin(k * .5) * Math.sin(k * .13)); return { el: talk ? 0 : x, yo: talk ? x : 0 }; } });
+  if (o) signed([path]).then(() => { if (cur !== 'llamada') return; o.url = R.urls.get(path); play(o); return envelope(o.url).then(e => env = e); }).catch(() => {});
 }
 
 /* ================= PERFIL ================= */
@@ -889,38 +1050,26 @@ function orbPalette() {
   const name2 = avg > .62 ? 'Voz con energía' : avg > .45 ? 'Voz cálida' : 'Voz serena';
   return { keys, w, seed: h, name: name2 };
 }
+// El globo en píxeles: 34 × 34, la paleta de los temas (brillo, vidrio y sombra), trama de puntos y 8 cuadros por segundo.
 let orbRaf = 0;
 function startOrb(cv) {
   if (!cv) return; cancelAnimationFrame(orbRaf);
-  const g = cv.getContext('2d'), P = orbPalette(), cols = P.keys.map(k => CAT[k]), N = cv.width, c = N / 2, R = N * .40, t0 = performance.now();
-  let last = 0;
-  const frame = now => {
-    if (!document.body.contains(cv) || cur !== 'tu') return;
-    orbRaf = requestAnimationFrame(frame);
-    if (now - last < 33) return; last = now;
-    const t = (now - t0) / 1000, amp = playing ? 1.8 : 1;
-    g.clearRect(0, 0, N, N);
-    // sombra sólida y borde, como el resto de la app
-    g.fillStyle = INK; g.beginPath(); g.arc(c + 10, c + 10, R + 6, 0, 7); g.fill();
-    g.beginPath(); g.arc(c, c, R + 6, 0, 7); g.fill();
-    g.save(); g.beginPath(); g.arc(c, c, R, 0, 7); g.clip();
-    const bg = g.createRadialGradient(c - R * .3, c - R * .35, R * .1, c, c, R * 1.1); bg.addColorStop(0, cols[0].h); bg.addColorStop(.55, cols[0].c); bg.addColorStop(1, cols[1].k); g.fillStyle = bg; g.fillRect(0, 0, N, N);
-    // manchas de color que giran, cada una con su ritmo
-    cols.forEach((C, k) => { const a = t * (.25 + k * .12) * (k % 2 ? -1 : 1) + P.seed + k * 2.1, x = c + Math.cos(a) * R * .45, y = c + Math.sin(a * 1.1) * R * .45, r = R * (.55 + .1 * Math.sin(t * .8 + k));
-      const gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, C.h); gr.addColorStop(.5, C.c + 'CC'); gr.addColorStop(1, C.c + '00'); g.globalAlpha = .85; g.fillStyle = gr; g.fillRect(0, 0, N, N); });
-    g.globalAlpha = 1;
-    // anillos que dibuja tu voz
-    for (let i = 0; i < 6; i++) {
-      const base = R * (.28 + i * .12); g.beginPath();
-      for (let s = 0; s <= 120; s++) { const th = s / 120 * Math.PI * 2, pk = P.w[(s + i * 5) % P.w.length], wob = Math.sin(th * (3 + i) + t * (1 + i * .3) + P.seed) * pk * 7 * amp + Math.sin(th * 7 - t * 2) * 2; const r = base + wob; const x = c + Math.cos(th) * r, y = c + Math.sin(th) * r; s ? g.lineTo(x, y) : g.moveTo(x, y); }
-      g.closePath(); g.strokeStyle = `rgba(255,255,255,${.55 - i * .06})`; g.lineWidth = 3; g.stroke();
+  const g = cv.getContext('2d'), P = orbPalette(), hex = h => [1, 3, 5].map(i => parseInt(h.substr(i, 2), 16)), cols = P.keys.map(k => [CAT[k].h, CAT[k].c, CAT[k].k].map(hex)), ink = hex(INK), N = 34, c = (N - 1) / 2, r0 = 16.4, im = g.createImageData(N, N), B4 = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+  const avg = P.w.reduce((a, b) => a + b, 0) / P.w.length;
+  const draw = t => {
+    const bl = cols.map((_, k) => { const a = t * (.3 + k * .12) * (k % 2 ? -1 : 1) + P.seed + k * 2.1; return [c + Math.cos(a) * 8, c + Math.sin(a * 1.1) * 8, 1 + .25 * Math.sin(t * .8 + k)]; });
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+      const i = (y * N + x) * 4, dx = x - c, dy = y - c, d = Math.hypot(dx, dy); if (d > r0) { im.data[i + 3] = 0; continue; }
+      let px = ink; if (d <= r0 - 1.3) {
+        // cada mancha es un tema; su borde ondula con las barras de tu voz
+        const wob = (P.w[Math.floor((Math.atan2(dy, dx) / Math.PI + 1) * 15) % P.w.length] - avg) * 5; let k = 0, m = 1e9; bl.forEach(([bx, by, z], j) => { const q = Math.hypot(x - bx, y - by) / z + (j ? wob : 0); if (q < m) { m = q; k = j; } });
+        const dith = (B4[(y % 4) * 4 + x % 4] / 15 - .5) * .3, lum = (-dx * .5 - dy * .62) / r0 + (m < 3 ? .3 : 0) + dith; px = cols[k][lum > .42 ? 0 : lum > -.36 ? 1 : 2]; }
+      im.data[i] = px[0]; im.data[i + 1] = px[1]; im.data[i + 2] = px[2]; im.data[i + 3] = 255;
     }
-    // brillo
-    const sh = g.createRadialGradient(c - R * .4, c - R * .45, 0, c - R * .4, c - R * .45, R * .5); sh.addColorStop(0, 'rgba(255,255,255,.55)'); sh.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = sh; g.fillRect(0, 0, N, N);
-    g.restore();
-    if (RM) cancelAnimationFrame(orbRaf);
+    g.putImageData(im, 0, 0);
   };
-  orbRaf = requestAnimationFrame(frame);
+  let last = 0; const t0 = performance.now(), frame = now => { if (!cv.isConnected || cur !== 'tu') return; orbRaf = requestAnimationFrame(frame); if (now - last < 125) return; last = now; draw((now - t0) / 1000); };
+  draw(0); if (!RM) orbRaf = requestAnimationFrame(frame);
 }
 function renderTu() {
   const days = ['L', 'M', 'M', 'J', 'V', 'S', 'D'], on = [1, 1, 1, 1, 0, 0, 0], temas = S.temas.length ? S.temas : ['Música', 'Cine', 'Viajar'];
@@ -929,7 +1078,7 @@ function renderTu() {
   // Perfil: arriba tu círculo y tu mes; tres accesos a la vista; lo demás, en "Más". Ajustes, arriba a la derecha, como en toda app.
   const hasPres = (LIVE ? !!(R.me && R.me.intro_voice) : !!store.get('pres', null)), nT = LIVE ? 0 : NUMS().temas.length;
   v.innerHTML = `<div class="row" style="justify-content:space-between;margin-bottom:16px"><h1 class="h1">Perfil</h1><button class="push sq" data-go="ajustes" aria-label="Ajustes">${ico('more')}</button></div>
-    <div class="orbwrap"><canvas id="vorb" width="400" height="400" role="img" aria-label="Tu círculo de voz, único y hecho con tu voz"></canvas><div class="orbtx"><span class="k mute">Tu círculo de voz</span><b>${esc(store.get('c.nombre', 'Tú'))}</b><small>Único: lo dibuja tu voz y sus colores salen de cómo suenas.</small><span class="orbcols">${orbPalette().keys.map(k => `<i style="background:${CAT[k].c}"></i>`).join('')}<em>${orbPalette().name}</em></span></div></div>
+    <div class="orbwrap"><canvas id="vorb" width="34" height="34" role="img" aria-label="Tu círculo de voz, único y hecho con tu voz"></canvas><div class="orbtx"><span class="k mute">Tu círculo de voz</span><b>${esc(store.get('c.nombre', 'Tú'))}</b><small>Único: lo dibuja tu voz y sus colores salen de cómo suenas.</small><span class="orbcols">${orbPalette().keys.map(k => `<i style="background:${CAT[k].c}"></i>`).join('')}<em>${orbPalette().name}</em></span></div></div>
     <button class="push mcard" style="margin-top:16px" data-go="mes"><span class="k">Tu ${LIVE ? LS.month : MES()} en Botella</span><b>${LIVE ? (LS.heard ? `${LS.heard} ${LS.heard === 1 ? 'persona escuchó' : 'personas escucharon'} tu voz este mes` : 'Este mes empieza tu voz: lanza una botella') : `${NUMS().heard} personas escucharon tu voz este mes`}</b><span class="cbars">${KEYS.map((k, i) => `<i style="--c:${CAT[k].c};flex:${mix[i]}"></i>`).join('')}</span></button>
     <div class="pacc3">
       <button class="push box pacc" data-go="muelle"><span class="pa-art" aria-hidden="true">${['far', 'tide', 'gift'].map(k => `<span>${bottle('viajar', false, false, k)}</span>`).join('')}</span><b>Muelle</b><small>Botellas especiales</small></button>
@@ -989,9 +1138,9 @@ const useSp = k => { if (k === 'gift') { go('voces'); toast('Abre una conversaci
 function buy(k) { const it = SHOP.find(x => x[0] === k);
   askBox(`<span class="sbot buyb">${bottle('viajar', false, false, k === 'free' ? undefined : k)}</span><b class="h2">${it[2]}</b><p class="mute" style="margin:8px 0 0">${it[3]}</p>
     <div class="buyrow"><span>Precio</span>${precio(k)}</div><div class="buyrow"><span>Tienes</span><b class="num">×${wallet()[k]}</b></div>
-    <p class="from" style="margin:12px 0 0">Mientras probamos Botella, nadie paga. Puedes conseguir hasta 3 de esta botella al día.</p>
-    <div id="bact"><button class="push btn blue" id="ok" style="margin-top:16px">Conseguir gratis</button><button class="link" data-x>Ahora no</button></div>`, (o, close) => {
-    o.querySelector('#ok').onclick = async e => { const ok = await claimSp(k, it[1], e.currentTarget); if (!ok) return; pop(700); const n = wallet()[k], nm = NOMBRE[k];
+    <p class="from" style="margin:12px 0 0">Hasta 3 de esta botella al día.</p>
+    <div id="bact"><button class="push btn blue" id="ok" style="margin-top:16px">Conseguir</button><button class="link" data-x>Ahora no</button></div>`, (o, close) => {
+    o.querySelector('#ok').onclick = async e => { const ok = await claimSp(k, it[1], e.currentTarget); if (!ok) return; buzz(); const n = wallet()[k], nm = NOMBRE[k];
       o.querySelector('#bact').innerHTML = `<p class="buyok">${ico('check', INK)}Listo. Ahora tienes ${n} ${n === 1 ? (k === 'gift' ? 'botella de regalo' : 'botella ' + nm[0]) : (k === 'gift' ? 'botellas de regalo' : 'botellas ' + nm[1])}.</p><button class="push btn blue" id="use" style="margin-top:16px">${k === 'gift' ? 'Regalarla ahora' : 'Lanzarla ahora'}</button><button class="link" id="stay">Seguir en el Muelle</button>`;
       o.querySelector('#use').onclick = () => { close(); useSp(k); }; o.querySelector('#stay').onclick = () => { close(); renderMuelle({ tab: S.mtab }); }; }; }); }
 // Regalar una botella desde la conversación (la pixel no tenía cómo).
@@ -1001,25 +1150,26 @@ function giftFlow(id) { const n = haveSp().gift || 0;
     o.querySelector('#ok').onclick = async e => { const b = e.currentTarget;
       if (LIVE) { const undo = busyBtn(b, '…'); try { const left = await rpc('send_gift', { p_convo: id }); if (R.me) R.me.gifts_left = left; ev('botella_regalada', {}); await loadMsgs(id).catch(() => {}); } catch (err) { undo(); toast(errMsg(err), '#D63434'); return; } }
       else { const h = haveSp(); h.gift = Math.max(0, (h.gift || 0) - 1); store.set('sp', h); addMove('gift', -1, 'regalo_mandado'); }
-      close(); pop(700); toast('Le regalaste una botella. Ahora puede lanzar una más.', INK); if (cur === 'chat') go('chat', { id }); }; }); }
+      close(); buzz(); toast('Le regalaste una botella. Ahora puede lanzar una más.', INK); if (cur === 'chat') go('chat', { id }); }; }); }
 document.addEventListener('click', e => { const g = e.target.closest('#v-chat #gift'); if (g) giftFlow(g.dataset.id); });
 function renderMuelle(p = {}) {
   const tab = S.mtab = p.tab || 'mas', v = $('#v-muelle'), w = wallet(), nw = newW() || {}; if (tab === 'tienes') store.set('seenW', w);
   const INV = [['free', 'Normales', w.free, 'Llegan a 12 personas que aman tu tema.'], ...SPECIAL.map(([k, c, t, d]) => [k, t, w[k], d])];
   const seg = `<div class="seg" role="tablist" aria-label="Muelle">${[['mas', 'Conseguir más'], ['tienes', 'Tus botellas']].map(([k, t]) => `<button class="push" role="tab" aria-selected="${tab === k}" data-mt="${k}">${t}${k === 'tienes' && Object.keys(nw).length ? ' •' : ''}</button>`).join('')}</div>`;
   const use = k => `<button class="push btn sm" data-use="${k}">${k === 'gift' ? 'Regalar' : 'Lanzar'}</button>`;
+  const art = (k, empty) => `<span class="sbot">${bottle('viajar', empty, false, k === 'free' ? undefined : k)}</span>`, ten = n => `<span class="have">${n ? `Tienes ${n}` : 'No tienes'}</span>`;
   v.innerHTML = `${topbar('tu', '')}
-    <h1 class="h1">Muelle</h1><p class="mute" style="margin:8px 0 20px">${tab === 'tienes' ? 'Las botellas que tienes y en qué las usaste.' : 'Consigue botellas. Mientras probamos Botella, todas son gratis.'}</p>${seg}` + (tab === 'tienes'
-    ? `<div class="vlist">${INV.map(([k, t, n, d]) => `<div class="box stk ${n ? '' : 'zero'}" style="${cvars(CAT.vidrio)}"><span class="sbot">${bottle('viajar', !n, false, k === 'free' ? undefined : k)}</span><span class="tx"><b>${t}${nw[k] ? ` <em class="nuevo">+${nw[k]} ${nw[k] > 1 ? 'nuevas' : 'nueva'}</em>` : ''}</b><small>${d}</small></span><span class="ir"><span class="num" aria-label="Tienes ${n}">×${n}</span>${n ? use(k) : `<button class="push btn sm" data-get="${k}">Conseguir</button>`}</span></div>`).join('')}</div>
-      <div class="box menu earn" style="margin-top:16px"><button class="mrow" data-go="dos"><span class="eb">${bottle('cine')}</span><span class="tx"><b>Botella para dos</b><small>Tu voz y la de un amigo. Llega a 20 personas y usa una normal</small></span>${ico('chev', INK)}</button></div>
+    <h1 class="h1">Muelle</h1><p class="mute" style="margin:8px 0 20px">${tab === 'tienes' ? 'Las botellas que tienes y en qué las usaste.' : 'Consigue botellas para lanzar o regalar.'}</p>${seg}` + (tab === 'tienes'
+    ? `<div class="box shop">${INV.map(([k, t, n, d]) => `<div class="shopr${n ? '' : ' zero'}">${art(k, !n)}<span class="tx"><span class="ttl"><b>${t}</b>${ten(n)}${nw[k] ? `<em class="nuevo">+${nw[k]} ${nw[k] > 1 ? 'nuevas' : 'nueva'}</em>` : ''}</span><small>${d}</small></span>${n ? use(k) : `<button class="push btn sm" data-get="${k}">Conseguir</button>`}</div>`).join('')}</div>
+      ${LIVE ? '' : `<div class="box menu earn" style="margin-top:16px"><button class="mrow" data-go="dos"><span class="eb">${bottle('cine')}</span><span class="tx"><b>Botella para dos</b><small>Tu voz y la de un amigo. Llega a 20 personas y usa una normal</small></span>${ico('chev', INK)}</button></div>`}
       <div class="sec"><span class="h2">Movimientos</span></div>
       <div class="box menu moves" id="moves">${moveRows(LIVE ? R.moves : MOVES)}</div>
       <p class="k mute3" style="text-align:center;margin:16px 0 0">Si en 7 días nadie responde tu botella, te la devolvemos.</p>`
-    : `<div class="vlist">${SHOP.map(([k, , t, d]) => `<div class="box shopc"><span class="sbot">${bottle('viajar', false, false, k === 'free' ? undefined : k)}</span><span class="tx"><b>${t}</b><small>${d}</small>${precio(k)}<span class="have">Tienes ${w[k]}</span></span><button class="push btn sm blue" data-get="${k}">Conseguir</button></div>`).join('')}</div>
-      <p class="from" style="margin:12px 2px 0">Mientras probamos Botella, nadie paga. Puedes conseguir hasta 3 de cada botella al día.</p>
-      <div class="sec"><span class="h2">Gratis, con tu voz</span></div>
+    : `<div class="box shop">${SHOP.map(([k, , t, d]) => `<div class="shopr">${art(k)}<span class="tx"><span class="ttl"><b>${t}</b>${ten(w[k])}</span><small>${d}</small>${precio(k)}</span><button class="push btn sm blue" data-get="${k}" aria-label="Conseguir ${t}">Conseguir</button></div>`).join('')}</div>
+      <p class="from" style="margin:12px 2px 0">Hasta 3 de cada una al día.</p>
+      <div class="sec"><span class="h2">También las ganas con tu voz</span></div>
       <div class="box menu earn">
-        <div class="mrow"><span class="eb">${ico('mic', INK, '#fff')}</span><span class="tx"><b>Normales</b><small>${GANA.free}</small></span></div>
+        <div class="mrow"><span class="eb">${bottle('viajar')}</span><span class="tx"><b>Normales</b><small>${GANA.free}</small></span></div>
         ${SPECIAL.map(([k, c, t]) => `<div class="mrow"><span class="eb">${bottle('viajar', false, false, k)}</span><span class="tx"><b>${t}</b><small>${GANA[k]}</small></span></div>`).join('')}
         <button class="mrow" data-go="racha"><span class="eb">${ico('star', INK)}</span><span class="tx"><b>Tus días seguidos</b><small>Mira cuánto te falta para el próximo regalo</small></span>${ico('chev', INK)}</button></div>
       <p class="k mute3" style="text-align:center;margin:16px 0 0">Puedes lanzar hasta 6 botellas por hora.</p>`);
@@ -1066,14 +1216,14 @@ function renderDos({ st = store.get('duo', 0) } = {}) {
     ${st === 0 ? `<ol class="dsteps"><li><b>1</b>Grabas tu mitad</li><li><b>2</b>Tu amigo graba la suya</li><li><b>3</b>Sale al mar con las dos voces</li></ol><div id="dz"></div>`
     : `<div class="vlist"><div><p class="k mute3" style="margin:0 0 8px">Tu mitad</p>${voiceRow('answer-1', C, '0:09', 0, 61)}</div>
        <div><p class="k mute3" style="margin:0 0 8px">Su mitad</p>${st === 2 ? voiceRow('leo-reply', F, '0:11', 0, 62) : '<div class="box waitbox"><i></i><i></i><i></i></div>'}</div></div>
-       ${st === 1 ? `<button class="push btn" id="cp" style="margin-top:24px">${ico('link', INK)} Copiar el enlace otra vez</button><button class="link" id="sim">Ver cómo queda cuando grabe</button>` : `<button class="push btn c" id="ln" style="margin-top:24px">${ico('bot', C.on)} Lanzar al mar</button>`}
+       ${st === 1 ? `<button class="push btn" id="cp" style="margin-top:24px">${ico('link', INK)} Copiar el enlace otra vez</button><button class="link" id="sim">Ver cómo queda cuando grabe</button>` : `<button class="push btn c" id="ln" style="margin-top:24px">${ico('bot')} Lanzar al mar</button>`}
        <button class="link" id="del" style="margin-top:0">Empezar de nuevo</button>`}`;
   const q = s => v.querySelector(s);
-  if (st === 0) recorder(q('#dz'), { C, max: 30, seed: 61, cta: 'Invitar', ico: 'link', tx: 'Graba tu mitad', onSend: () => { store.set('duo', 1); toast('Enlace copiado. Mándaselo a tu amigo.', C.c); renderDos({ st: 1 }); } });
+  if (st === 0) recorder(q('#dz'), { key: 'dos', C, max: 30, cta: 'Invitar', ico: 'link', tx: 'Graba tu mitad', done: k => { S.duoT = k; store.set('duo', 1); toast('Enlace copiado. Mándaselo a tu amigo.', C.c); renderDos({ st: 1 }); } });
   bindVoices(v);
   if (q('#cp')) q('#cp').onclick = () => { try { navigator.clipboard.writeText('https://botella-app.vercel.app'); } catch (e) {} toast('Enlace copiado', C.c); };
-  if (q('#sim')) q('#sim').onclick = () => { store.set('duo', 2); pop(); renderDos({ st: 2 }); };
-  if (q('#ln')) q('#ln').onclick = () => { store.set('duo', 0); const k = tk(store.get('lasttema', '')) || 'cine'; store.set('lastcat', k); launch(k); };
+  if (q('#sim')) q('#sim').onclick = () => { store.set('duo', 2); buzz(); renderDos({ st: 2 }); };
+  if (q('#ln')) q('#ln').onclick = () => { store.set('duo', 0); const k = tk(store.get('lasttema', '')) || 'cine'; store.set('lastcat', k); launch(S.duoT || { url: null, blob: null, secs: 9, w: W(61) }, k); };
   if (q('#del')) q('#del').onclick = () => { store.set('duo', 0); renderDos({ st: 0 }); };
 }
 const LQ = ['¿Qué fue lo primero que pensaste de mí?', '¿En qué canción me ves?', '¿Qué crees que no me animo a hacer?', '¿A qué lugar de tu ciudad me llevarías?', '¿Cómo me describirías en tres palabras?'];
@@ -1097,7 +1247,7 @@ function renderLectura(p) {
     <p class="mute" style="margin:8px 0 24px">Escucha primero. Después ves quién fue.</p>
     <div class="vlist">${l.ans.map(([vv, who, k, seed], j) => `<div class="lec" data-j="${j}">${voiceRow(vv, CAT[k], '0:12', 0, seed)}<button class="push btn who" disabled>Escúchala para ver quién fue</button></div>`).join('')}</div>`;
   bindVoices(v, r => { const b = r.parentNode.querySelector('.who'); if (b.disabled) { b.disabled = false; b.textContent = '¿Quién fue?'; } });
-  v.querySelectorAll('.who').forEach((b, j) => b.onclick = () => { b.outerHTML = `<div class="reveal box pop" style="margin-top:12px;${cvars(CAT[l.ans[j][2]])}"><span class="k" style="color:var(--k)">Fue</span><b>${l.ans[j][1]}</b></div>`; pop(); });
+  v.querySelectorAll('.who').forEach((b, j) => b.onclick = () => { b.outerHTML = `<div class="reveal box pop" style="margin-top:12px;${cvars(CAT[l.ans[j][2]])}"><span class="k" style="color:var(--k)">Fue</span><b>${l.ans[j][1]}</b></div>`; buzz(); });
 }
 function renderLecnueva({ q: q0 } = {}) {
   if (LIVE) return renderLecnuevaLive({ q: q0 });
@@ -1107,7 +1257,7 @@ function renderLecnueva({ q: q0 } = {}) {
     <div class="box menu" role="radiogroup" style="margin-top:24px">${LQ.slice(1).map(t => `<button class="mrow orow" role="radio" aria-checked="${t === sel}" data-o="${esc(t)}"><span class="rad"></span><span class="tx"><b>${esc(t)}</b></span></button>`).join('')}</div>
     <div id="lz"></div>`;
   v.querySelectorAll('[data-o]').forEach(b => b.onclick = () => { sel = b.dataset.o; v.querySelectorAll('[data-o]').forEach(x => x.setAttribute('aria-checked', x === b)); });
-  recorder(v.querySelector('#lz'), { C: CAT.azul, max: 30, seed: 74, cta: 'Crear el enlace', ico: 'link', tx: 'Grábala con tu voz', onSend: () => { try { navigator.clipboard.writeText('https://botella-app.vercel.app'); } catch (e) {} go('lecturas'); setTimeout(() => toast('Enlace copiado. Tus amigos responden sin cuenta.', '#368DDB'), 400); } });
+  recorder(v.querySelector('#lz'), { key: 'pregunta', C: CAT.azul, max: 30, cta: 'Crear el enlace', ico: 'link', tx: 'Grábala con tu voz', done: () => { try { navigator.clipboard.writeText('https://botella-app.vercel.app'); } catch (e) {} go('lecturas'); setTimeout(() => toast('Enlace copiado. Tus amigos responden sin cuenta.', '#368DDB'), 400); } });
 }
 const OUTS = store.get('outs', [
   { t: 'Caminata al atardecer', where: 'Malecón de Miraflores', when: 'Sábado · 5:30 p. m.', n: 5, max: 8, tema: 'la ciudad', cat: 'ciudad', go: false },
@@ -1120,9 +1270,9 @@ function renderSalidas() {
     <h1 class="h1">Salidas en grupo</h1>
     <p class="mute" style="margin:8px 0 24px">En lugares públicos. Cada uno paga lo suyo.</p>
     <div class="cards">${OUTS.map((o, i) => { const C = CAT[o.cat]; return `<div class="box out" style="${cvars(C)}"><span class="from row" style="gap:8px"><i class="dot" style="background:var(--c)"></i>Para quien ama ${o.tema}</span><b>${o.t}</b><span class="mute row" style="gap:8px;font-size:14px">${ico('pin', '#4A4458')}${o.where} · ${o.when}</span>
-      <span class="row" style="margin-top:12px"><span class="seats">${Array.from({ length: o.max }, (_, j) => `<i class="${j < o.n ? 'on' : ''}"></i>`).join('')}</span><span class="k mute3" style="flex:1">${o.max - o.n ? 'Quedan ' + (o.max - o.n) : 'Completa'}</span><button class="push btn sm ${o.go ? 'c' : ''}" data-i="${i}" aria-pressed="${o.go}">${o.go ? ico('check', C.on) + ' Vas' : 'Voy'}</button></span></div>`; }).join('')}</div>
+      <span class="row" style="margin-top:12px"><span class="seats">${Array.from({ length: o.max }, (_, j) => `<i class="${j < o.n ? 'on' : ''}"></i>`).join('')}</span><span class="k mute3" style="flex:1">${o.max - o.n ? 'Quedan ' + (o.max - o.n) : 'Completa'}</span><button class="push btn sm ${o.go ? 'c' : ''}" data-i="${i}" aria-pressed="${o.go}">${o.go ? ico('check') + ' Vas' : 'Voy'}</button></span></div>`; }).join('')}</div>
     <button class="push btn blue" data-go="proponer" style="margin-top:32px">Proponer una salida</button>`;
-  v.querySelectorAll('[data-i]').forEach(b => b.onclick = () => { const o = OUTS[+b.dataset.i]; if (!o.go && o.n >= o.max) return toast('Ya está completa.'); o.go = !o.go; o.n += o.go ? 1 : -1; store.set('outs', OUTS); if (o.go) { pop(); burst(...center(b), [CAT[o.cat].c, '#fff'], 20); } renderSalidas(); toast(o.go ? 'Listo. El día antes te recordamos.' : 'Ya no vas.', CAT[o.cat].c); });
+  v.querySelectorAll('[data-i]').forEach(b => b.onclick = () => { const o = OUTS[+b.dataset.i]; if (!o.go && o.n >= o.max) return toast('Ya está completa.'); o.go = !o.go; o.n += o.go ? 1 : -1; store.set('outs', OUTS); if (o.go) { buzz(); burst(...center(b), [CAT[o.cat].c, '#fff'], 20); } renderSalidas(); toast(o.go ? 'Listo. El día antes te recordamos.' : 'Ya no vas.', CAT[o.cat].c); });
 }
 function renderProponer() {
   const v = $('#v-proponer'), st = { t: 'Caminata al atardecer', p: 'Malecón de Miraflores', d: 'Sábado', h: '5:00 p. m.', n: 6 };
@@ -1153,7 +1303,7 @@ function renderInvitar() {
     <div class="sp" style="min-height:32px"></div>
     <button class="push btn blue" id="sh">${ico('link', '#fff')} Compartir enlace</button>
     <p class="k mute3" style="text-align:center;margin:16px 0 0">${LIVE ? 'Tu voz es la mejor invitación' : 'Ya entraron 2 por tu enlace'}</p>`;
-  const cp = () => { ev('invitacion_compartida', { via: 'copiar' }); try { navigator.clipboard.writeText(invLink()); } catch (e) {} pop(1000); toast('Enlace copiado', '#368DDB'); };
+  const cp = () => { ev('invitacion_compartida', { via: 'copiar' }); try { navigator.clipboard.writeText(invLink()); } catch (e) {} buzz(); toast('Enlace copiado', '#368DDB'); };
   v.querySelector('#cp').onclick = cp;
   v.querySelector('#sh').onclick = () => navigator.share ? ev('invitacion_compartida', { via: 'compartir' }) || navigator.share({ title: 'Botella', text: 'Te invito a Botella: voces de gente que ama lo mismo que tú.', url: invLink() }).catch(() => {}) : cp();
 }
@@ -1171,7 +1321,7 @@ function renderMes() {
       <div class="slides"><div class="tapzones"><button aria-label="Anterior" id="mp"></button><button aria-label="Siguiente" id="mn"></button></div>${sl.map((h, j) => `<div class="slide ${j === i ? 'on' : ''}">${h}</div>`).join('')}</div>
       <p class="k mute3" style="text-align:center;margin:16px 0 0">Toca para seguir</p>`;
     $('#mp').onclick = () => { if (i) { i--; draw(); } };
-    $('#mn').onclick = () => { if (i < sl.length - 1) { i++; draw(); if (i === sl.length - 1) { const [x, y] = center($('.slide.on')); burst(x, y, K5.map(k => CAT[k].c), 60); pop(); } } };
+    $('#mn').onclick = () => { if (i < sl.length - 1) { i++; draw(); if (i === sl.length - 1) { const [x, y] = center($('.slide.on')); burst(x, y, K5.map(k => CAT[k].c), 60); buzz(); } } };
     if (i === sl.length - 1) $('.tapzones').style.pointerEvents = 'none', $('.tapzones #mp').style.pointerEvents = 'auto';
   };
   draw();
@@ -1186,11 +1336,12 @@ function renderHoy() {
   v.innerHTML = `<div class="top"><button class="push sq" data-go="playa" aria-label="Cerrar">${ico('x')}</button><span class="k mute">Pregunta de hoy</span><span class="k mute3">${done ? (LIVE ? ((R.home && R.home.tide && R.home.tide.count) || 1) : 128) + ' voces' : ''}</span></div>
     <div class="moonart" aria-hidden="true">${ico('moon', '#FFC93C')}</div>
     <h1 class="hx">${HOY.q}</h1>
-    ${done ? `<p class="mute" style="margin:12px 0 24px;font-size:16px">Tú ya respondiste. Esto dijeron otros.</p>
-      ${LIVE ? tideList() : `<div class="vlist">${HOY.A.map(([vv, who, cat, seed]) => `<div><p class="from" style="margin:0 0 8px;display:flex;gap:8px;align-items:center"><i class="dot" style="background:${CAT[cat].c}"></i>${who}</p>${voiceRow(vv, CAT[cat], '0:12', 0, seed)}</div>`).join('')}</div>
+    ${done ? `${LIVE ? tideList() : `<p class="mute" style="margin:12px 0 24px;font-size:16px">Tú ya respondiste. Esto dijeron otros.</p><div class="vlist">${HOY.A.map(([vv, who, cat, seed]) => `<div><p class="from" style="margin:0 0 8px;display:flex;gap:8px;align-items:center"><i class="dot" style="background:${CAT[cat].c}"></i>${who}</p>${voiceRow(vv, CAT[cat], '0:12', 0, seed)}</div>`).join('')}</div>
       <p class="k mute3" style="text-align:center;margin:24px 0 0">Mañana llega otra</p>`}`
     : `<p class="mute" style="margin:12px 0 0;font-size:16px">Todos responden la misma. Cuando respondas, escuchas a los demás.</p><div class="sp"></div><div id="hz"></div>`}`;
-  if (done && !LIVE) bindVoices(v); else if (!done) recorder(v.querySelector('#hz'), { C, max: 60, seed: 44, cta: 'Enviar', onSend: async (secs, url, blob, w) => { if (LIVE) { try { const path = await upload(blob, 'ciudad'); await rpc('tide_answer', { p_voice: path, p_secs: Math.max(1, secs), p_peaks: peaksOf(w) }); await Promise.all([loadHome(), loadMarea()]); } catch (e) { toast(errMsg(e), '#D63434'); return; } } store.set('hoy', true); toast('Respuesta enviada. Tu voz ya está en el mar.', C.c); go('hoy'); } });
+  if (done && !LIVE) bindVoices(v); else if (!done) recorder(v.querySelector('#hz'), { key: 'hoy', C, max: 60, cta: 'Enviar',
+    send: async k => { if (!LIVE) return; const path = await uploadTake(k, 'ciudad'); await rpc('tide_answer', { p_voice: path, p_secs: k.secs, p_peaks: peaksOf(k.w) }); await Promise.all([loadHome(), loadMarea()]).catch(() => {}); if (R.home && R.home.tide) R.home.tide.answered = true; },
+    done: () => { store.set('hoy', true); toast('Respuesta enviada. Tu voz ya está en el mar.', C.c); if (cur === 'hoy') go('hoy'); } });
   if (LIVE && done) bindTide(v);
 }
 function renderRespondio({ cat, i = 0 } = {}) {
@@ -1202,9 +1353,9 @@ function renderRespondio({ cat, i = 0 } = {}) {
     <h1 class="hx" style="text-align:center;margin-top:16px">¡Te respondieron!</h1>
     <p class="mute" style="text-align:center;margin:12px auto 0;max-width:30ch;font-size:16px">${esc(LIVE ? ((CONV.find(c => c.id === m.convo) || {}).who || 'Alguien') : `Alguien que ama ${AMA[cat] || C.n.toLowerCase()}`)} respondió tu botella:<br>${qq(m.q)}</p>
     <div class="sp"></div>
-    <button class="push btn c" data-go="chat" data-p='{"id":"${LIVE && m.convo ? m.convo : 'leo'}"}'>${ico('play', C.on)} Escuchar su respuesta</button>
+    <button class="push btn c" data-go="chat" data-p='{"id":"${LIVE && m.convo ? m.convo : 'leo'}","oir":1}'>${ico('play')} Escuchar su respuesta</button>
     <button class="link" data-go="botellas">Después</button>`;
-  setTimeout(() => { if (cur !== 'respondio') return; const [x, y] = center(v.querySelector('.ob')); pop(); burst(x, y, [C.c, C.h, '#FFC93C', '#fff'], 64); }, RM ? 0 : 380);
+  setTimeout(() => { if (cur !== 'respondio') return; const [x, y] = center(v.querySelector('.ob')); snd('respondieron'); buzz(); burst(x, y, [C.c, C.h, '#FFC93C', '#fff'], 64); }, RM ? 0 : 380);
 }
 // la orilla grande llena lo que queda de pantalla sobre los filtros y el reproductor mini
 function fitShore() {
@@ -1251,7 +1402,7 @@ function renderPlan({ id = 'leo' } = {}) {
       <div class="tchips">${DAYS.map(t => `<button class="chip" style="${cvars(C)}" aria-pressed="${st.d === t}" data-k="d" data-o="${t}">${t}</button>`).join('')}</div>
       <div class="sec"><span class="h2">Hora</span></div>
       <div class="tchips">${HOURS.map(t => `<button class="chip" style="${cvars(C)}" aria-pressed="${st.h === t}" data-k="h" data-o="${t}">${t}</button>`).join('')}</div>
-      <button class="push btn c" id="pl" style="margin-top:32px">${ico('pin', C.on)} Enviar el plan</button>`;
+      <button class="push btn c" id="pl" style="margin-top:32px">${ico('pin')} Enviar el plan</button>`;
     v.querySelectorAll('[data-o]').forEach(b => b.onclick = () => { st[b.dataset.k] = b.dataset.o; draw(); });
     v.querySelector('#pl').onclick = () => { if (LIVE) { const b = v.querySelector('#pl'), undo = busyBtn(b, 'Enviando…'); rpc('send_plan', { p_convo: id, p_place: st.p, p_when: `${st.d} a las ${st.h}` }).then(() => loadMsgs(id)).then(() => { go('chat', { id }); setTimeout(() => toast('Plan enviado. Si le parece, lo confirma.', C.c), 400); }).catch(e => { undo(); toast(errMsg(e), INK); }); return; } store.set('plan.' + id, `${st.d} a las ${st.h} · ${st.p}`); go('chat', { id }); setTimeout(() => toast('Plan enviado. Si le parece, lo confirma.', C.c), 400); };
   };
@@ -1297,7 +1448,7 @@ function renderAvisos() {
     ${AVISOS.length > 6 ? `<div class="sec"><span class="h2">Antes</span></div><div class="box menu">${AVISOS.slice(6).map(row).join('')}</div>` : ''}
     <p class="k mute3" style="text-align:center;margin:24px 0 0">Elige qué avisos recibir en <u data-go="ajustes" role="button" style="display:inline-block;padding:15px 4px;margin:-15px 0">Ajustes</u></p>`;
   v.querySelectorAll('[data-a]').forEach(b => b.onclick = () => { const a = AVISOS.find(x => x.id === b.dataset.a), r = store.get('read', []); if (!r.includes(a.id)) { r.push(a.id); store.set('read', r); } go(a.go, a.p); });
-  const all = v.querySelector('#all'); if (all) all.onclick = () => { store.set('read', AVISOS.map(a => a.id)); pop(1100); renderAvisos(); };
+  const all = v.querySelector('#all'); if (all) all.onclick = () => { store.set('read', AVISOS.map(a => a.id)); buzz(); renderAvisos(); };
 }
 
 /* ================= LLAMADA ENTRANTE ================= */
@@ -1310,7 +1461,7 @@ function renderEntrante({ id = 'leo' } = {}) {
     <p class="mute" style="max-width:28ch;margin:0 auto">te está llamando. Solo sus voces, sin cámara.</p>
     <div class="sp"></div>
     <div class="callbtns"><span><button class="push hang" id="no" aria-label="Rechazar">${ico('x', '#fff')}</button><small>Ahora no</small></span><span><button class="push hang ok" id="yes" aria-label="Contestar">${ico('phone', '#fff')}</button><small>Contestar</small></span></div>`;
-  let ring = setInterval(() => { if (cur !== 'entrante') return clearInterval(ring); pop(1300); }, 1600);
+  let ring = setInterval(() => { if (cur !== 'entrante') return clearInterval(ring); snd('respondieron'); buzz(); }, 1600);
   v.querySelector('#yes').onclick = () => { clearInterval(ring); if (LIVE) { callAccept(); return; } go('llamada', { id }); };
   v.querySelector('#no').onclick = () => { clearInterval(ring); if (LIVE) { callEnd(''); } else go('chat', { id }); setTimeout(() => toast('Le avisamos que ahora no puedes. Puede dejarte una nota de voz.', C.c), 400); };
 }
@@ -1335,17 +1486,27 @@ function renderSinred() {
     <div class="box pend"><span class="tile" style="width:44px;height:44px">${bottle('amor')}</span><span class="tx"><b>1 botella esperando</b><small>Se envía sola, no tienes que hacer nada</small></span><span class="spin" aria-hidden="true"><i></i><i></i><i></i></span></div>
     <div class="sp"></div>
     <button class="push btn blue" id="rt">Intentar de nuevo</button>`;
-  v.querySelector('#rt').onclick = () => { const b = v.querySelector('#rt'); b.disabled = true; b.textContent = 'Buscando señal…'; setTimeout(() => { if (cur !== 'sinred') return; pop(); toast('Volvió la señal. Tu botella ya salió al mar.', '#2BA967'); go('playa'); }, 1400); };
+  v.querySelector('#rt').onclick = () => { const b = v.querySelector('#rt'); b.disabled = true; b.textContent = 'Buscando señal…'; setTimeout(() => { if (cur !== 'sinred') return; buzz(); toast('Volvió la señal. Tu botella ya salió al mar.', '#2BA967'); go('playa'); }, 1400); };
 }
-function renderMic() {
-  $('#v-mic').innerHTML = `${topbar('playa', '')}
-    <div class="micart" aria-hidden="true"><span class="push mic" style="--c:#E03B3B;--k:#9E2133;--hl:#FF9A8F;background:#D63434">${ico('mic', '#fff', '#D63434')}</span><span class="mlock box">${ico('lock', INK)}</span></div>
+// Cada teléfono lo esconde en un lugar distinto: los pasos son los del que tienes en la mano.
+function micSteps() {
+  const ua = navigator.userAgent, ios = /iPhone|iPad|iPod/.test(ua) || (/Mac/.test(ua) && navigator.maxTouchPoints > 1), app = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+  return ios && app ? ['Cierra Botella del todo y ábrela otra vez', 'Toca grabar', 'Cuando el teléfono pregunte, elige Permitir']
+    : ios ? ['Toca el botón de opciones, junto a la dirección', 'Entra a la configuración del sitio web', 'En Micrófono, elige Permitir']
+    : app ? ['Mantén presionado el ícono de Botella y toca Información', 'Entra a Permisos y luego a Micrófono', 'Elige Permitir y vuelve aquí']
+    : ['Toca el ícono junto a la dirección', 'Busca Micrófono y elige Permitir', 'Vuelve aquí y graba'];
+}
+function renderMic({ from, fp } = {}) {
+  const v = $('#v-mic'), back = VIEWS[from] && !['mic', 'llamada', 'entrante'].includes(from) ? from : 'playa';
+  v.innerHTML = `<div class="top"><button class="push sq" id="mb" aria-label="Volver">${ico('back')}</button></div>
+    <div class="micart" aria-hidden="true"><span class="push mic" style="--k:#9E2133;--hl:#FF9A8F;--cb:#D63434;--ob:#fff">${ico('mic', '#fff', '#D63434')}</span><span class="mlock box">${ico('lock', INK)}</span></div>
     <h1 class="hx">Botella necesita tu micrófono.</h1>
-    <p class="mute" style="margin:12px 0 0;font-size:16px">Sin micrófono no puedes grabar. Solo se usa cuando tocas el botón de grabar.</p>
-    <ol class="dsteps" style="margin-top:24px"><li><b>1</b>Toca el candado junto a la dirección</li><li><b>2</b>Busca Micrófono y elige Permitir</li><li><b>3</b>Vuelve aquí y graba</li></ol>
+    <p class="mute" style="margin:12px 0 0;font-size:16px">Está bloqueado para Botella. Solo se usa cuando tocas grabar.</p>
+    <ol class="dsteps" style="margin-top:24px">${micSteps().map((t, i) => `<li><b>${i + 1}</b>${t}</li>`).join('')}</ol>
     <div class="sp" style="min-height:32px"></div>
-    <button class="push btn blue" data-go="lanzar">Ya lo permití</button>
-    <button class="link" data-go="playa">Ahora no</button>`;
+    <button class="push btn blue" id="mk3">Ya lo permití</button>
+    <button class="link" id="mn">Ahora no</button>`;
+  v.querySelectorAll('#mb,#mk3,#mn').forEach(b => b.onclick = () => go(back, back === from ? fp || {} : {}));
 }
 
 /* ================= AJUSTES ================= */
@@ -1357,7 +1518,7 @@ function renderAjustes() {
     <div class="sec"><span class="h2">Avisos</span></div>
     <div class="box menu">${sw('n.resp', 'Cuando te responden', 'Una botella o una nota de voz')}${sw('n.hoy', 'Pregunta de hoy', 'Una vez al día, a las 8 de la mañana')}${sw('n.racha', 'Recordatorio de racha', 'Por la tarde, si ese día todavía no grabas', false)}${sw('n.mail', 'También por correo', 'Solo lo importante', false)}</div>
     <div class="sec"><span class="h2">Sonido</span></div>
-    <div class="box menu">${sw('snd', 'Sonidos de consola', 'Un pequeño “pop” al tocar, lanzar y destapar')}${sw('vib', 'Vibración', 'Al lanzar, enviar y destapar')}</div>
+    <div class="box menu">${sw('snd', 'Sonidos', 'Al destapar, al lanzar y cuando te responden')}${sw('vib', 'Vibración', 'Al lanzar, enviar y destapar')}</div>
     <div class="sec"><span class="h2">Tu cuenta</span></div>
     <div class="box menu">
       ${menuRow(ico('lock', INK), 'Cambiar contraseña', 'Te mandamos un enlace a tu correo', 'olvide')}
@@ -1365,7 +1526,7 @@ function renderAjustes() {
       ${menuRow(ico('flag', INK), 'Normas y privacidad', 'Pocas reglas, para que todos hablen', 'normas')}
       ${menuRow(ico('x', '#D63434'), '<span style="color:#C22E2E">Borrar mi cuenta</span>', 'Se borran tus botellas y tus voces', 'borrar', '', '#FDECEC')}</div>
     <button class="link" id="out">Cerrar sesión</button>`;
-  v.querySelectorAll('[data-sw]').forEach(b => b.onclick = () => { const on = b.getAttribute('aria-checked') !== 'true'; b.setAttribute('aria-checked', on); store.set(b.dataset.sw, on); if (on) pop(1200); });
+  v.querySelectorAll('[data-sw]').forEach(b => b.onclick = () => { const on = b.getAttribute('aria-checked') !== 'true'; b.setAttribute('aria-checked', on); store.set(b.dataset.sw, on); if (on) buzz(); });
   v.querySelector('#out').onclick = async () => { if (LIVE) await signOut(); store.set('onb', false); go('bienvenida'); };
 }
 function renderBloqueados() {
@@ -1441,6 +1602,8 @@ async function signed(paths) {
   const u = [...new Set(need)];
   if (u.length) { const { data } = await sb.storage.from('voice').createSignedUrls(u, 10800); (data || []).forEach(d => { if (d.signedUrl) { R.urls.set(d.path, d.signedUrl); R.urlx.set(d.path, now + 9e6); } }); }
 }
+// Si el envío falla después de subir la voz, al reintentar no se sube dos veces.
+const uploadTake = async (k, cat) => k.path || (k.path = await upload(k.blob, cat));
 async function upload(blob, cat) {
   if (!blob || !blob.size) throw { message: 'No se grabó nada. Graba otra vez.' };
   const ext = /mp4|aac|m4a/.test(blob.type) ? 'm4a' : 'webm', path = `${uid()}/${cat ? cat + '-' : ''}${crypto.randomUUID()}.${ext}`;
@@ -1470,7 +1633,7 @@ async function loadMine() {
 async function loadConvos() {
   const rows = (await rpc('my_convos')) || [], cc = store.get('ccat', {}), seen = store.get('seenc', {}); R.convos = rows;
   CONV.length = 0;
-  rows.forEach(c => CONV.push({ id: c.id, name: c.alias, cat: cc[c.id] || (tk(S2T(c.place)) || K5[hashS(c.id) % 5]), who: c.alias, eg: !!c.sample, raw: c, q: c.q || '', mine: !!c.last_mine, ended: !!(c.closed || c.cooled), ago: hhmm(c.last_at), st: c.my_key && c.other_key ? 3 : c.revealed ? 2 : 1,
+  rows.forEach(c => CONV.push({ id: c.id, name: c.alias, cat: tk(S2T(c.place)) || cc[c.id] || K5[hashS(c.id) % 5], who: c.alias, eg: !!c.sample, raw: c, q: c.q || '', mine: !!c.last_mine, ended: !!(c.closed || c.cooled), ago: hhmm(c.last_at), st: c.my_key && c.other_key ? 3 : c.revealed ? 2 : 1,
     last: c.closed ? 'La conversación terminó' : c.cooled ? 'Volvió al mar sin respuesta' : c.last_mine ? 'Le respondiste. Esperando su voz' : (seen[c.id] || '') >= c.last_at ? 'Te respondió con su voz' : 'Nota de voz nueva' }));
   // las respuestas de las personas de ejemplo llegan a los pocos segundos: se busca otra vez a esa hora
   clearTimeout(R.pt); const nx = rows.map(c => c.next_at ? new Date(c.next_at) - Date.now() : 0).filter(x => x > 0 && x < 3e5);
@@ -1480,7 +1643,7 @@ async function loadMsgs(cid) {
   const { data, error } = await sb.from('messages').select('*').eq('convo_id', cid).order('created_at'); if (error) throw error;
   await signed(data.filter(m => m.voice).map(m => m.voice)); R.msgs[cid] = data;
   const b = data.find(m => m.body && m.body.startsWith('#bottle|'));
-  if (b) { const cc = store.get('ccat', {}); cc[cid] = catOf(b.voice, b.body.split('|')[1], cid); store.set('ccat', cc); const c = CONV.find(x => x.id === cid); if (c) c.cat = cc[cid]; }
+  if (b) { const cc = store.get('ccat', {}); c = CONV.find(x => x.id === cid); cc[cid] = catOf(b.voice, b.body.split('|')[1], cid, c && c.raw && c.raw.place); store.set('ccat', cc); if (c) c.cat = cc[cid]; }
 }
 async function loadHome() { R.home = await rpc('home'); const t = R.home && R.home.tide; if (t) { HOY.q = t.question; } }
 const NK = { opened: ['up', 'viajar'], msg: ['voz', 'filo'], call: ['phone', 'filo'], tide: ['moon', 'dorada'], expiring: ['bot', 'ciudad'], cooling: ['voz', 'cine'], unlock: ['star', 'cine'], quest: ['star', 'viajar'] };
@@ -1523,44 +1686,43 @@ async function signUp(email, pass) {
 const fromDataURL = async du => { try { return du ? await (await fetch(du)).blob() : null; } catch (e) { return null; } };
 async function createProfile() {
   let r = R.intro; if (!r) { const b = await fromDataURL(localStorage.getItem('bp.presurl')); if (b && b.size) r = { blob: b, secs: (store.get('pres', { secs: 5 }).secs) || 5, w: store.get('preswave', null) }; }
-  if (!R.pend) { const pd = store.get('pend', null), b = await fromDataURL(localStorage.getItem('bp.pendurl')); if (pd && b && b.size && WEL[pd.id]) R.pend = { blob: b, secs: pd.secs || 5, w: pd.w, cat: pd.cat, bottle: WEL[pd.id][0] }; }
   let path = null;
   if (r && r.blob) path = await upload(r.blob, '');
   const { error } = await sb.from('profiles').insert({ id: uid(), name: (store.get('c.nombre', '') || 'Sin nombre').slice(0, 25), district: D2S(store.get('dist', 'Otro')), topics: S.temas.map(T2S), seeks: [], intro_voice: path, intro_secs: path ? Math.min(60, r.secs) : null, intro_peaks: path ? peaksOf(r.w) : null, code_used: store.get('code', '') });
   if (error) { if (/código/i.test(error.message)) { store.set('codeok', false); throw { message: 'Tu código de invitación ya no sirve. Pide otro a quien te invitó.' }; } if (!/duplicate/i.test(error.message)) throw error; }
   R.intro = null;
-  let first = null;
-  if (R.pend && R.pend.blob) { try { const p = await upload(R.pend.blob, R.pend.cat); const res = one(await rpc('welcome_answer', { p_bottle: R.pend.bottle, p_voice: p, p_secs: R.pend.secs, p_peaks: peaksOf(R.pend.w) })); first = res && res.convo; if (first) { const cc = store.get('ccat', {}); cc[first] = R.pend.cat; store.set('ccat', cc); } } catch (e) { console.warn(e); } }
-  R.pend = null; store.set('pend', null); localStorage.removeItem('bp.pendurl');
+  return sendPend();
+}
+// La respuesta que grabaste antes de tener cuenta. Si no sale, queda guardada y se intenta otra vez al entrar.
+async function sendPend() {
+  const pd = store.get('pend', null); if (!R.pend && pd) { const b = await fromDataURL(localStorage.getItem('bp.pendurl')); if (b && b.size && WEL[pd.id]) R.pend = { blob: b, secs: pd.secs || 5, w: pd.w, cat: pd.cat, bottle: WEL[pd.id][0] }; }
+  const k = R.pend; let first = null;
+  if (k && k.blob) { try { const p = await uploadTake(k, k.cat), res = one(await rpc('welcome_answer', { p_bottle: k.bottle, p_voice: p, p_secs: k.secs, p_peaks: peaksOf(k.w) })); first = res && res.convo; if (first) { const cc = store.get('ccat', {}); cc[first] = k.cat; store.set('ccat', cc); } }
+    catch (e) { console.warn(e); if (!/^(Ya|Esta)\b/.test(e.message || '')) return null; } }
+  R.pend = null; store.set('pend', null); try { localStorage.removeItem('bp.pendurl'); } catch (e) {} if (pd) DRAFT.delete('re:' + pd.id);
   return first;
 }
+const retryPend = () => { if (store.get('pend', null)) sendPend().then(f => { if (f) loadConvos().then(() => { if (cur === 'voces') renderVoces(); toast('Tu primera respuesta ya salió. Mírala en Voces.', '#2BA967'); }).catch(() => {}); }); };
 async function enter(to, p = {}) {
   await loadAll();
   if (!R.me) { go('sobre'); return; }
-  subscribe(); store.set('onb', true);
+  retryPend(); subscribe(); store.set('onb', true);
   const h = location.hash.slice(1);
   go(to || (NAVV.includes(h) ? h : 'playa'), p);
 }
 async function signOut() { try { await sb.auth.signOut(); } catch (e) {} R.ses = null; R.me = null; if (CH) { try { sb.removeChannel(CH); } catch (e) {} CH = null; } Object.keys(localStorage).filter(k => k.startsWith('bp.') && !/^bp\.(snd|vib|n\.)/.test(k)).forEach(k => localStorage.removeItem(k)); BOT.length = 0; BOT.push(...WB); S.mine.length = 0; CONV.length = 0; AVISOS.length = 0; S.temas.length = 0; }
 
 /* ---------- acciones ---------- */
-async function sendReply(b, r, btn) {
-  if (R.busy) return; R.busy = true; const undo = busyBtn(btn, 'Enviando tu voz…');
-  try {
-    const path = await upload(r.blob, b.cat);
-    const row = one(await rpc('answer_delivery', { p_id: b.id, p_voice: path, p_secs: Math.max(1, Math.min(120, r.secs)), p_peaks: peaksOf(r.w) }));
-    ev('respuesta_enviada', { primera: false, segundos: r.secs }); if (row) S.left = row.left_bottles;
-    if (row && row.convo) { const cc = store.get('ccat', {}); cc[row.convo] = b.cat; store.set('ccat', cc); }
-    toast(row && row.rewarded ? 'Tu respuesta va en camino. Ganaste una botella más.' : 'Tu respuesta va en camino.', CAT[b.cat].c);
-    await loadConvos().catch(() => {}); loadShore().catch(() => {});
-    go(row && row.convo ? 'chat' : 'voces', row && row.convo ? { id: row.convo } : {});
-  } catch (e) { undo(); toast(errMsg(e, 'No se pudo enviar. Tu grabación sigue aquí: intenta otra vez.'), '#D63434'); }
-  R.busy = false;
+async function sendReply(b, k) {
+  if (!LIVE) return null;
+  const path = await uploadTake(k, b.cat), row = one(await rpc('answer_delivery', { p_id: b.id, p_voice: path, p_secs: Math.max(1, Math.min(120, k.secs)), p_peaks: peaksOf(k.w) }));
+  ev('respuesta_enviada', { primera: false, segundos: k.secs }); if (row) S.left = row.left_bottles;
+  if (row && row.convo) { const cc = store.get('ccat', {}); cc[row.convo] = b.cat; store.set('ccat', cc); }
+  loadShore().catch(() => {}); await loadConvos().catch(() => {}); return row;
 }
-async function sendChat(id, r) {
-  const c = CONV.find(x => x.id === id), cat = c ? c.cat : 'viajar';
-  const path = await upload(r.blob, cat);
-  const { error } = await sb.from('messages').insert({ convo_id: id, sender: uid(), voice: path, voice_secs: Math.max(1, Math.min(120, r.secs)), voice_peaks: peaksOf(r.w) }); if (error) throw error;
+async function sendChat(id, k) {
+  const c = CONV.find(x => x.id === id), path = await uploadTake(k, c ? c.cat : 'viajar');
+  const { error } = await sb.from('messages').insert({ convo_id: id, sender: uid(), voice: path, voice_secs: Math.max(1, Math.min(120, k.secs)), voice_peaks: peaksOf(k.w) }); if (error) throw error;
   await loadMsgs(id).catch(() => {}); loadConvos().catch(() => {});
 }
 async function claim(item, el) {
@@ -1579,12 +1741,14 @@ function callJoin(C) {
     setTimeout(() => res(false), 8000);
   });
 }
+// Solo mira el volumen para dibujar la onda: no se conecta a ninguna salida ni toca la voz.
+function callHear(C, k, st) { try { const an = C.ac.createAnalyser(); an.fftSize = 1024; C.ac.createMediaStreamSource(st).connect(an); C.an = { ...C.an, [k]: { an, buf: new Uint8Array(an.fftSize) } }; } catch (e) {} }
 function callPC(C) {
-  const pc = C.pc = new RTCPeerConnection(RTC); C.stream.getTracks().forEach(t => pc.addTrack(t, C.stream));
+  const pc = C.pc = new RTCPeerConnection(RTC); callHear(C, 'yo', C.stream); C.stream.getTracks().forEach(t => pc.addTrack(t, C.stream));
   pc.onicecandidate = e => { if (e.candidate) callSig({ k: 'ice', c: e.candidate }); };
-  pc.ontrack = e => { const a = C.audio = C.audio || new Audio(); a.autoplay = true; a.setAttribute('playsinline', ''); a.srcObject = e.streams[0]; a.play().catch(() => {}); };
+  pc.ontrack = e => { const a = C.audio = C.audio || new Audio(); a.autoplay = true; a.setAttribute('playsinline', ''); a.srcObject = e.streams[0]; a.play().catch(() => {}); callHear(C, 'el', e.streams[0]); };
   pc.onconnectionstatechange = () => { if (CALL !== C) return; const st = pc.connectionState;
-    if (st === 'connected' && C.state !== 'live') { C.state = 'live'; C.t0 = Date.now(); clearTimeout(C.to); pop(1000); if (cur === 'llamada') renderLlamada({ id: C.convo }); }
+    if (st === 'connected' && C.state !== 'live') { C.state = 'live'; C.t0 = Date.now(); clearTimeout(C.to); buzz(); if (cur === 'llamada') renderLlamada({ id: C.convo }); }
     else if (st === 'failed') callEnd('No conectó. Con datos a veces pasa: prueba con wifi o déjale una nota de voz.'); };
   return pc;
 }
@@ -1601,15 +1765,17 @@ async function onSig(C, p) {
 function callEnd(msg, remote) {
   const C = CALL; if (!C) return; if (!remote) callSig({ k: 'bye' }); CALL = null; clearTimeout(C.to);
   try { C.stream && C.stream.getTracks().forEach(t => t.stop()); } catch (e) {} try { C.pc && C.pc.close(); } catch (e) {} try { if (C.audio) { C.audio.pause(); C.audio.srcObject = null; } } catch (e) {}
-  const ch = C.ch; if (ch) setTimeout(() => sb.removeChannel(ch), remote ? 0 : 400);
+  MIC.closeCtx(C.ac); const ch = C.ch; if (ch) setTimeout(() => sb.removeChannel(ch), remote ? 0 : 400);
   if (cur === 'llamada' || cur === 'entrante') go('chat', { id: C.convo });
   if (msg) setTimeout(() => toast(msg, INK), 400);
 }
-const callMic = async () => { try { return await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }); } catch (e) { go('mic'); return null; } };
+const callMic = async () => { stop(); try { return await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }); } catch (e) { go('mic'); return null; } };
+const callCtx = () => { try { const c = new (window.AudioContext || window.webkitAudioContext)(); c.resume().catch(() => {}); return c; } catch (e) { return null; } };
 async function callOut(id) {
   if (CALL) return; if (!window.RTCPeerConnection) return toast('Aquí no se puede llamar. Abre Botella en Safari o Chrome.', INK);
-  stop(); const stream = await callMic(); if (!stream) return;
-  const C = CALL = { convo: id, role: 'out', state: 'ringing', stream, q: [] }; go('llamada', { id });
+  const ac = callCtx(), stream = await callMic(); if (!stream) return MIC.closeCtx(ac);
+  if (cur !== 'chat') { stream.getTracks().forEach(t => t.stop()); return MIC.closeCtx(ac); }
+  const C = CALL = { convo: id, role: 'out', state: 'ringing', stream, ac, q: [] }; go('llamada', { id });
   if (!(await callJoin(C))) { if (CALL === C) callEnd('No se pudo iniciar la llamada. Revisa tu conexión.'); return; } if (CALL !== C) return;
   const { error } = await sb.from('messages').insert({ convo_id: id, sender: uid(), body: '#call|' + Date.now() }); if (error) { callEnd('No se pudo iniciar la llamada.'); return; }
   C.to = setTimeout(() => { if (CALL === C && C.state !== 'live') callEnd('No contestó. Déjale una nota de voz.'); }, 40000);
@@ -1619,7 +1785,7 @@ function callIncoming(c) {
   go('entrante', { id: c.id }); callJoin(C);
   C.to = setTimeout(() => { if (CALL === C && C.state === 'incoming') callEnd('Llamada perdida.', true); }, 40000);
 }
-async function callAccept() { const C = CALL; if (!C || C.role !== 'in') return; const stream = await callMic(); if (!stream) { callEnd(); return; } if (CALL !== C) { stream.getTracks().forEach(t => t.stop()); return; } C.stream = stream; C.state = 'connecting'; go('llamada', { id: C.convo }); callSig({ k: 'ready' }); }
+async function callAccept() { const C = CALL; if (!C || C.role !== 'in') return; C.ac = callCtx(); const stream = await callMic(); if (!stream) { callEnd(); return; } if (CALL !== C) { stream.getTracks().forEach(t => t.stop()); return; } C.stream = stream; C.state = 'connecting'; go('llamada', { id: C.convo }); callSig({ k: 'ready' }); }
 async function callTap(id) {
   const c = CONV.find(x => x.id === id); if (!c) return; const raw = c.raw;
   if (raw.closed) return toast('Esta conversación ya terminó.', INK);
@@ -1648,7 +1814,7 @@ async function onMsg(m) {
   const L = R.msgs[c.id]; if (L && !L.some(x => x.id === m.id)) L.push(m);
   loadConvos().then(() => { if (cur === 'voces') renderVoces(); }).catch(() => {});
   if (cur === 'chat' && R.chatId === c.id) { if (!MIC.on && !playing) renderChat({ id: c.id }); return; }
-  if (isNew) { loadMine().then(() => { if (cur === 'botellas') renderBotellas(); }).catch(() => {}); toast('¡Te respondieron una botella! Mírala en Voces.', CAT[c.cat].c); pop(); }
+  if (isNew) { loadMine().then(() => { if (cur === 'botellas') renderBotellas(); }).catch(() => {}); toast('¡Te respondieron una botella! Mírala en Voces.', CAT[c.cat].c); snd('respondieron'); buzz(); }
   else if (m.voice) toast(`${c.who} te mandó una nota de voz`, CAT[c.cat].c);
   else if (m.body && m.body.startsWith('#plan|')) toast(`${c.who} te propone un plan`, CAT[c.cat].c);
 }
@@ -1657,7 +1823,7 @@ async function onConvo(row) {
   const prev = R.convos.find(x => x.id === row.id), had = prev && prev.my_key && prev.other_key, wasRev = prev && prev.revealed;
   await loadConvos().catch(() => {}); const c = CONV.find(x => x.id === row.id); if (!c) return;
   if (!had && c.raw.my_key && c.raw.other_key) toast(`${c.who} también quiere llamar. Ya pueden hablar.`, CAT[c.cat].c);
-  else if (!wasRev && c.raw.revealed) { toast(`Ya saben sus nombres: ${c.name}`, CAT[c.cat].c); pop(); }
+  else if (!wasRev && c.raw.revealed) { toast(`Ya saben sus nombres: ${c.name}`, CAT[c.cat].c); buzz(); }
   if (cur === 'chat' && R.chatId === c.id && !MIC.on && !playing) renderChat({ id: c.id });
   else if (cur === 'voces') renderVoces();
 }
@@ -1665,17 +1831,17 @@ document.addEventListener('visibilitychange', () => { if (LIVE && R.me && !docum
 setInterval(() => { if (LIVE && R.me && !document.hidden && !CALL && !MIC.on && !playing) refresh(cur, cur === 'chat' ? { id: R.chatId } : {}); }, 30000);
 
 /* ---------- la conversación con datos reales ---------- */
-function renderChatLive({ id } = {}) {
+function renderChatLive({ id, oir } = {}) {
   const v = $('#v-chat'), c = CONV.find(x => x.id === id);
-  if (!c) { v.innerHTML = `${topbar('voces', 'Conversación')}<div class="box empty" style="margin-top:24px"><b>Buscando la conversación…</b></div>`; loadConvos().then(() => { if (cur !== 'chat') return; CONV.some(x => x.id === id) ? renderChatLive({ id }) : go('voces'); }).catch(() => {}); return; }
+  if (!c) { v.innerHTML = `${topbar('voces', 'Conversación')}<div class="box empty" style="margin-top:24px"><b>Buscando la conversación…</b></div>`; loadConvos().then(() => { if (cur !== 'chat') return; CONV.some(x => x.id === id) ? renderChatLive({ id, oir }) : go('voces'); }).catch(() => {}); return; }
   R.chatId = id; const raw = c.raw, C = CAT[c.cat] || CAT.azul, q = s => v.querySelector(s), me = uid(); v.setAttribute('style', cvars(C));
-  const L = R.msgs[id]; if (!L) loadMsgs(id).then(() => { if (cur === 'chat' && R.chatId === id) renderChatLive({ id }); }).catch(() => {});
+  const L = R.msgs[id]; if (!L) loadMsgs(id).then(() => { if (cur === 'chat' && R.chatId === id && !MIC.on) renderChatLive({ id, oir }); }).catch(() => {});
   const sc = store.get('seenc', {}); sc[id] = raw.last_at; store.set('seenc', sc);
   const list = L || [], now = new Date().toISOString();
   const bm = list.find(m => m.body && m.body.startsWith('#bottle|')), qtext = bm ? bm.body.split('|').slice(2).join('|') : '';
   const plans = list.filter(m => m.body && m.body.startsWith('#plan|')), lp = plans[plans.length - 1];
   const planOk = lp && list.some(m => m.body === '#planok|' && m.created_at > lp.created_at), plan = lp ? `${lp.body.split('|')[2]} · ${lp.body.split('|')[1]}` : null;
-  const msgs = list.filter(m => m.voice && m.created_at <= now).map(m => ({ me: m.sender === me ? 1 : 0, url: R.urls.get(m.voice), t: m.voice_secs || 5, w: toW(m.voice_peaks) || W(hashS(m.id) % 60 + 1) }));
+  const msgs = list.filter(m => m.voice && m.created_at <= now).map(m => ({ id: 'n:' + m.id, me: m.sender === me ? 1 : 0, path: m.voice, url: R.urls.get(m.voice), t: m.voice_secs || 5, w: toW(m.voice_peaks) || W(hashS(m.id) % 60 + 1) }));
   const nm = raw.revealed ? 2 : raw.my_reveal ? 1 : 0, myName = R.me ? R.me.name : 'Tú';
   const names = nm === 2 ? `<div class="reveal box pop"><span class="k" style="color:var(--k)">Ya saben sus nombres</span><b>${esc(c.name)} y ${esc(myName)}</b></div>`
     : nm === 1 ? `<div class="ncard box"><b>Le avisamos que quieres decir tu nombre.</b><small>Si también quiere, se muestran los dos al mismo tiempo.</small></div>`
@@ -1683,26 +1849,15 @@ function renderChatLive({ id } = {}) {
   const planH = plan ? `<div class="plan box pop"><span class="tile" style="width:44px;height:44px">${ico('pin', INK)}</span><span class="tx"><span class="k" style="color:var(--k)">${planOk ? 'Plan confirmado' : lp.sender === me ? 'Plan · esperando que confirme' : 'Te propone un plan'}</span><b>${esc(plan)}</b>${!planOk && lp.sender !== me ? '<button class="push btn sm" id="pok" style="margin-top:8px">Me parece bien</button>' : ''}</span></div>`
     : nm === 2 ? `<button class="push card" data-go="plan" data-p='{"id":"${id}"}'><span class="tile">${ico('pin', INK)}</span><span class="tx"><b>Proponer un plan</b><small>Un lugar público, un día y una hora</small></span>${ico('chev', INK)}</button>` : '';
   const st = planOk ? 4 : c.st;
-  v.innerHTML = `<h1 class="sr">Conversación</h1><div class="chead"><button class="push sq" data-go="voces" aria-label="Volver">${ico('back')}</button><div style="flex:1"><b>${esc(c.name)}</b><small>${raw.sample ? 'Voz de ejemplo · ' : ''}${nm === 2 ? 'Ya saben sus nombres' : 'Nombres ocultos por ahora'}</small></div>${raw.closed ? '' : `<button class="push sq" id="gift" data-id="${id}" aria-label="Regalarle una botella">${ico('gift')}</button>`}<button class="push sq" id="call" aria-label="Llamar">${ico('phone')}</button><button class="push sq" data-go="reportar" data-p='{"id":"${id}"}' aria-label="Reportar o bloquear">${ico('more')}</button></div>
-    <div class="box" style="padding:16px"><span class="badge">${C.n}</span><p class="q" style="font-size:16px;margin:12px 0">${qq(qtext)}</p>${pathH(st)}</div>
-    <div class="thread" id="th">${L ? msgs.map((m, i) => bubble(m, i, C)).join('') : '<p class="k mute3" style="text-align:center">Trayendo las voces…</p>'}${raw.next_at ? '<p class="k mute3" style="text-align:center;margin:8px 0">Está grabando su respuesta…</p>' : ''}${L ? names + planH : ''}</div>
-    ${raw.closed ? '' : presAsk(msgs, id)}${raw.closed ? '<div class="dock"><span class="hint2 box">Esta conversación terminó</span></div>' : `<div class="dock"><span class="hint2 box">Responde con tu voz</span><button class="push sq mic" style="width:64px;height:64px" id="cmic" aria-label="Grabar">${ico('mic', C.on, C.c)}</button></div>`}`;
-  v._msgs = msgs;
-  v.querySelectorAll('[data-pl]').forEach(el => el.onclick = () => playBubble(+el.dataset.pl, C));
+  v.innerHTML = `<h1 class="sr">Conversación</h1><div class="chead"><button class="push sq" data-go="voces" aria-label="Volver">${ico('back')}</button><div style="flex:1"><b>${esc(c.name)}</b><small>${raw.sample ? 'Voz de ejemplo · ' : ''}${nm === 2 ? 'Ya saben sus nombres' : 'Nombres ocultos'}</small></div>${raw.closed ? '' : `<button class="push sq" id="gift" data-id="${id}" aria-label="Regalarle una botella">${ico('gift')}</button>`}<button class="push sq" id="call" aria-label="Llamar">${ico('phone')}</button><button class="push sq" data-go="reportar" data-p='{"id":"${id}"}' aria-label="Reportar o bloquear">${ico('more')}</button></div>
+    <div class="box qbox" style="padding:16px"><span class="badge">${C.n}</span><p class="q" style="font-size:16px;margin:12px 0">${qq(qtext)}</p>${pathH(st)}</div>
+    <div class="thread" id="th">${L ? msgs.map(bubble).join('') : '<p class="k mute3" style="text-align:center">Trayendo las voces…</p>'}${raw.next_at ? '<p class="k mute3" style="text-align:center;margin:8px 0">Está grabando su respuesta…</p>' : ''}${L ? names + planH : ''}</div>
+    ${raw.closed ? '' : presAsk(msgs, id)}${raw.closed ? '<div class="dock"><span class="hint2">Esta conversación terminó</span></div>' : '<div class="dock"></div>'}`;
+  thread(v, msgs, c.name, L && oir);
   q('#call').onclick = () => callTap(id);
-  if (q('#nmb')) q('#nmb').onclick = async () => { const undo = busyBtn(q('#nmb'), 'Avisando…'); try { await rpc('set_reveal', { p_convo: id, p_on: true }); ev('nombres_compartidos'); pop(900); await loadConvos(); renderChatLive({ id }); const r = q('.reveal'); if (r) burst(...center(r), [C.c, C.h, '#FFC93C', '#fff'], 56); } catch (e) { undo(); toast(errMsg(e), INK); } };
-  if (q('#pok')) q('#pok').onclick = async () => { try { await rpc('accept_plan', { p_convo: id }); await loadMsgs(id); pop(); renderChatLive({ id }); toast('Plan confirmado. Lugar público y avísale a alguien de confianza.', C.c); } catch (e) { toast(errMsg(e), INK); } };
-  const mic = q('#cmic'); if (!mic) return;
-  let ct = null, cs = 0;
-  mic.onclick = async () => {
-    const hint = q('.hint2');
-    if (!MIC.on) { stop(); const ok = await MIC.start(); if (ok === false) { go('mic'); return; } if (ok !== true) return; cs = 0; mic.classList.add('live'); mic.innerHTML = ico('pause', C.on); hint.innerHTML = '<span class="recchip" style="height:auto;padding:0"><i></i>REC <span id="crt">0:00</span></span>'; ct = setInterval(() => { cs++; const e = q('#crt'); if (e) e.textContent = mmss(cs); if (cs >= 60) mic.click(); }, 1000); return; }
-    clearInterval(ct); const r = await MIC.stop(); mic.classList.remove('live'); mic.innerHTML = ico('mic', C.on, C.c);
-    if (!r || cs < 2) { hint.textContent = 'Muy cortita. Graba al menos 2 segundos.'; return; }
-    hint.textContent = 'Enviando tu voz…'; mic.disabled = true;
-    try { await sendChat(id, { blob: r.blob, secs: cs, w: r.w }); pop(800); if (cur === 'chat' && R.chatId === id) renderChatLive({ id }); toast('Nota de voz enviada.', C.c); }
-    catch (e) { mic.disabled = false; hint.textContent = 'Responde con tu voz'; toast(errMsg(e, 'No se pudo enviar. Graba otra vez.'), '#D63434'); }
-  };
+  if (q('#nmb')) q('#nmb').onclick = async () => { const undo = busyBtn(q('#nmb'), 'Avisando…'); try { await rpc('set_reveal', { p_convo: id, p_on: true }); ev('nombres_compartidos'); buzz(); await loadConvos(); renderChatLive({ id }); const r = q('.reveal'); if (r) burst(...center(r), [C.c, C.h, '#FFC93C', '#fff'], 56); } catch (e) { undo(); toast(errMsg(e), INK); } };
+  if (q('#pok')) q('#pok').onclick = async () => { try { await rpc('accept_plan', { p_convo: id }); await loadMsgs(id); buzz(); renderChatLive({ id }); toast('Plan confirmado. Lugar público y avísale a alguien de confianza.', C.c); } catch (e) { toast(errMsg(e), INK); } };
+  if (!raw.closed) chatDock(v, id, C, k => sendChat(id, k), () => { toast('Nota de voz enviada.', C.c); if (cur !== 'chat' || R.chatId !== id) return; renderChatLive({ id }); showLast(v); });
 }
 
 /* ---------- arranque ---------- */
@@ -1713,7 +1868,7 @@ async function liveBoot() {
   if (code) { const c = code.trim().toUpperCase(); store.set('code', c); store.set('vialink', true); ev('invitacion_abierta', { tipo: c.startsWith('L:') ? 'lectura' : c.startsWith('D:') ? 'duo' : 'codigo' }); history.replaceState(null, '', location.pathname + location.hash); rpc('check_code', { p_code: c }).then(ok => store.set('codeok', !!ok)).catch(() => {}); }
   sb.auth.onAuthStateChange((ev, ses) => { R.ses = ses; if (ev === 'PASSWORD_RECOVERY') setTimeout(() => go('olvide', { nueva: 1 }), 300); });
   try { const { data } = await sb.auth.getSession(); R.ses = data && data.session; } catch (e) {}
-  if (R.ses) { try { await loadAll(); } catch (e) { show('sinred', {}); return; } if (R.me) { subscribe(); store.set('onb', true); const h = location.hash.slice(1); show(VIEWS[h] && !['bienvenida', 'cuenta', 'entrar', 'primera', 'chat', 'llamada', 'entrante', 'respondio', 'lanzada', 'plan', 'reportar'].includes(h) ? h : 'playa', {}); return; } { const h = location.hash.slice(1); show(['sobre', 'temas'].includes(h) ? h : 'sobre', {}); } return; }
+  if (R.ses) { try { await loadAll(); } catch (e) { show('sinred', {}); return; } if (R.me) { retryPend(); subscribe(); store.set('onb', true); const h = location.hash.slice(1); show(VIEWS[h] && !['bienvenida', 'cuenta', 'entrar', 'primera', 'chat', 'llamada', 'entrante', 'respondio', 'lanzada', 'plan', 'reportar'].includes(h) ? h : 'playa', {}); return; } { const h = location.hash.slice(1); show(['sobre', 'temas'].includes(h) ? h : 'sobre', {}); } return; }
   const h = location.hash.slice(1); show(['entrar', 'olvide', 'normas'].includes(h) ? h : 'bienvenida', {});
 }
 
@@ -1783,7 +1938,7 @@ async function renderLecturaLive({ id } = {}) {
         <button class="link" id="lcl">Cerrar esta pregunta</button>` : ''}
       ${l.pending ? `<p class="from" style="margin-top:16px">${plur(l.pending, 'voz está', 'voces están')} en revisión. Aparecen aquí en un momento.</p>` : ''}`;
     bindVoices(v, r => { const j = +r.parentNode.dataset.j, a = as[j], b = r.parentNode.querySelector('.who'); if (b && b.disabled) { b.disabled = false; b.textContent = '¿Quién fue?'; } if (a && !a.heard) { a.heard = true; rpc('lectura_heard', { p_answer: a.id }).catch(() => {}); } });
-    v.querySelectorAll('.who').forEach((b, j) => b.onclick = () => { const a = as[j]; b.outerHTML = `<div class="reveal box pop" style="margin-top:12px;${cvars(CAT[P5[j % 5]])}"><span class="k" style="color:var(--k)">Fue</span><b>${esc(a.name || 'Alguien sin nombre')}</b></div>`; pop(); });
+    v.querySelectorAll('.who').forEach((b, j) => b.onclick = () => { const a = as[j]; b.outerHTML = `<div class="reveal box pop" style="margin-top:12px;${cvars(CAT[P5[j % 5]])}"><span class="k" style="color:var(--k)">Fue</span><b>${esc(a.name || 'Alguien sin nombre')}</b></div>`; buzz(); });
     const cp = v.querySelector('#lcp'); if (cp) cp.onclick = () => { copyTxt(lecLink(l.slug)); toast('Enlace copiado. Pégalo en WhatsApp o en tus historias.', '#368DDB'); };
     const cl = v.querySelector('#lcl'); if (cl) cl.onclick = async () => { const done = busyBtn(cl, 'Cerrando…'); try { await rpc('lectura_close', { p_id: l.id }); l.open = false; toast('Listo. Ya no llegan más voces a esta pregunta.', INK); draw(); } catch (e) { done(); toast(errMsg(e), '#D63434'); } };
   };
@@ -1801,14 +1956,9 @@ function renderLecnuevaLive({ q: q0 } = {}) {
     <div class="box menu" role="radiogroup" style="margin-top:24px">${shown.map(t => `<button class="mrow orow" role="radio" aria-checked="${t === sel}" data-o="${esc(t)}"><span class="rad"></span><span class="tx"><b>${esc(t)}</b></span></button>`).join('')}</div>
     <div id="lz"></div>`;
   v.querySelectorAll('[data-o]').forEach(b => b.onclick = () => { sel = b.dataset.o; v.querySelectorAll('[data-o]').forEach(x => x.setAttribute('aria-checked', x === b)); });
-  recorder(v.querySelector('#lz'), { C: CAT.azul, max: 30, seed: 74, cta: 'Crear el enlace', ico: 'link', tx: 'Hazles la pregunta con tu voz', onSend: async (secs, url, blob, w) => {
-    try {
-      const path = await upload(blob, '');
-      const d = await rpc('lectura_create', { p_question: sel, p_voice: path, p_secs: Math.max(1, Math.round(secs)), p_peaks: peaksOf(w) });
-      copyTxt(lecLink(d.slug)); await loadLecs().catch(() => {});
-      go('lectura', { id: d.id }); setTimeout(() => toast('Enlace copiado. Mándaselo a tus amigos.', '#368DDB'), 400);
-    } catch (e) { toast(errMsg(e), '#D63434'); }
-  } });
+  recorder(v.querySelector('#lz'), { key: 'pregunta', C: CAT.azul, max: 30, cta: 'Crear el enlace', ico: 'link', tx: 'Hazles la pregunta con tu voz',
+    send: async k => { const path = await uploadTake(k, ''), d = await rpc('lectura_create', { p_question: sel, p_voice: path, p_secs: k.secs, p_peaks: peaksOf(k.w) }); await loadLecs().catch(() => {}); return d; },
+    done: (k, d) => { copyTxt(lecLink(d.slug)); if (cur === 'lecnueva') go('lectura', { id: d.id }); setTimeout(() => toast('Enlace copiado. Mándaselo a tus amigos.', '#368DDB'), 400); } });
 }
 
 function renderSalidasLive() {
@@ -1818,10 +1968,10 @@ function renderSalidasLive() {
     <h1 class="h1">Salidas en grupo</h1>
     <p class="mute" style="margin:8px 0 24px">En lugares públicos. Cada uno paga lo suyo.</p>
     ${R.outs.length ? `<div class="cards">${R.outs.map((o, i) => { const C = CAT[P5[hashS(o.id) % 5]], full = o.taken >= o.cap; return `<div class="box out" style="${cvars(C)}"><span class="from row" style="gap:8px"><i class="dot" style="background:var(--c)"></i>${o.mine ? 'La propones tú' : 'Propone ' + esc(someone(o.host_place)).replace(/^A/, 'a')}</span><b>${esc(o.name)}</b><span class="mute row" style="gap:8px;font-size:14px">${ico('pin', '#4A4458')}${esc(o.place)} · ${esc(whenS(o.starts_at))}</span>${o.descr ? `<span class="mute" style="font-size:14px">${esc(o.descr)}</span>` : ''}
-      <span class="row" style="margin-top:12px"><span class="seats">${Array.from({ length: o.cap }, (_, j) => `<i class="${j < o.taken ? 'on' : ''}"></i>`).join('')}</span><span class="k mute3" style="flex:1">${full ? 'Completa' : 'Quedan ' + (o.cap - o.taken)}</span>${o.mine ? `<button class="push btn sm" data-x="${i}">Cancelar</button>` : `<button class="push btn sm ${o.joined ? 'c' : ''}" data-i="${i}" aria-pressed="${o.joined}">${o.joined ? ico('check', C.on) + ' Vas' : 'Voy'}</button>`}</span></div>`; }).join('')}</div>`
+      <span class="row" style="margin-top:12px"><span class="seats">${Array.from({ length: o.cap }, (_, j) => `<i class="${j < o.taken ? 'on' : ''}"></i>`).join('')}</span><span class="k mute3" style="flex:1">${full ? 'Completa' : 'Quedan ' + (o.cap - o.taken)}</span>${o.mine ? `<button class="push btn sm" data-x="${i}">Cancelar</button>` : `<button class="push btn sm ${o.joined ? 'c' : ''}" data-i="${i}" aria-pressed="${o.joined}">${o.joined ? ico('check') + ' Vas' : 'Voy'}</button>`}</span></div>`; }).join('')}</div>`
     : '<div class="box empty"><b>Todavía no hay salidas.</b><small>Propón la primera. Todos en Botella la ven y se pueden sumar.</small></div>'}
     <button class="push btn blue" data-go="proponer" style="margin-top:32px">Proponer una salida</button>`;
-  v.querySelectorAll('[data-i]').forEach(b => b.onclick = async () => { const o = R.outs[+b.dataset.i], on = !o.joined; if (on && o.taken >= o.cap) return toast('Ya está completa.'); const done = busyBtn(b, '…'); try { await rpc('outing_join', { p_id: o.id, p_on: on }); await loadOuts(); if (on) { pop(); burst(...center(b), [CAT.azul.c, '#fff'], 20); } if (cur === 'salidas') renderSalidasLive(); toast(on ? 'Listo. Ya estás en la lista.' : 'Ya no vas.', INK); } catch (e) { done(); toast(errMsg(e), '#D63434'); } });
+  v.querySelectorAll('[data-i]').forEach(b => b.onclick = async () => { const o = R.outs[+b.dataset.i], on = !o.joined; if (on && o.taken >= o.cap) return toast('Ya está completa.'); const done = busyBtn(b, '…'); try { await rpc('outing_join', { p_id: o.id, p_on: on }); await loadOuts(); if (on) { buzz(); burst(...center(b), [CAT.azul.c, '#fff'], 20); } if (cur === 'salidas') renderSalidasLive(); toast(on ? 'Listo. Ya estás en la lista.' : 'Ya no vas.', INK); } catch (e) { done(); toast(errMsg(e), '#D63434'); } });
   v.querySelectorAll('[data-x]').forEach(b => b.onclick = async () => { const o = R.outs[+b.dataset.x], done = busyBtn(b, '…'); try { await rpc('outing_cancel', { p_id: o.id }); await loadOuts(); if (cur === 'salidas') renderSalidasLive(); toast('Cancelaste la salida.', INK); } catch (e) { done(); toast(errMsg(e), '#D63434'); } });
 }
 // '5:00 p. m.' + 'Sábado' -> fecha real en este teléfono
@@ -1872,8 +2022,9 @@ function liveMes(L, mix) {
 function mineTap(m, i) {
   const C = CAT[m.cat] || CAT.azul;
   if (m.ans && m.convo) { const seen = store.get('seenAns', {}), was = m.nuevo; seen[m.id] = m.ans; store.set('seenAns', seen); m.nuevo = false; return was ? go('respondio', { cat: m.cat, i }) : go('chat', { id: m.convo }); }
-  signed([m.voice]).then(() => play({ url: R.urls.get(m.voice), t: m.t }, () => {})).catch(() => {});
-  toast(m.ans ? 'Escuchando tu botella. Ya te respondieron, así que dejó de viajar.' : 'Escuchando tu botella. Sigue llegando a más gente.', C.c);
+  const tx = (m.ans ? 'Escuchando tu botella. Ya te respondieron, así que dejó de viajar.' : 'Escuchando tu botella. Sigue llegando a más gente.'), o = () => ({ id: 'mine:' + m.id, url: R.urls.get(m.voice), path: m.voice, t: m.t, title: 'Tu voz' });
+  if (R.urls.get(m.voice)) return hearMine(o(), tx, C);
+  voxCue(); signed([m.voice]).then(() => R.urls.get(m.voice) ? hearMine(o(), tx, C) : toast('No cargó. Toca para reintentar.', '#D63434'));
 }
 // la pregunta de hoy: las voces de los demás se escuchan después de dejar la tuya
 function tideList() {
@@ -1881,54 +2032,43 @@ function tideList() {
   if (!list.length) return '<p class="mute" style="margin:12px 0 24px;font-size:16px">Tu voz ya está en el mar. Cuando lleguen las voces de los demás, te avisamos.</p>';
   const same = M.today && last.day === M.today.day;
   return `<p class="mute" style="margin:12px 0 24px;font-size:16px">${same ? 'Tú ya respondiste. Esto dijeron otros.' : `Mientras llegan las de hoy, escucha la pregunta anterior: ${qq(last.question)}`}</p>
-    <div class="vlist">${list.map((x, i) => { const k = K5[hashS(x.bottle) % 5]; return `<div><p class="from" style="margin:0 0 8px;display:flex;gap:8px;align-items:center"><i class="dot" style="background:${CAT[k].c}"></i>${esc(someone(x.place))}</p><div class="vrow box tide" style="${cvars(CAT[k])}" data-tb="${x.bottle}" data-k="${k}" data-s="${x.secs || 10}"><button class="push sq play" aria-label="Escuchar" style="background:var(--c);color:var(--on)">${ico('play', CAT[k].on)}</button><span class="vw" style="flex:1;display:flex">${wave(toW(x.peaks) || W(41 + i), CAT[k].c, 0, 6)}</span><span class="vl">${mmss(x.secs || 10)}</span></div></div>`; }).join('')}</div>`;
+    <div class="vlist">${list.map((x, i) => { const k = K5[hashS(x.bottle) % 5]; return `<div><p class="from" style="margin:0 0 8px;display:flex;gap:8px;align-items:center"><i class="dot" style="background:${CAT[k].c}"></i>${esc(someone(x.place))}</p><div class="vrow box tide" style="${cvars(CAT[k])}" data-tb="${x.bottle}" data-k="${k}" data-s="${x.secs || 10}"><button class="push sq play" data-pp></button><span class="pw" data-pw></span><span class="vl" data-pt></span></div></div>`; }).join('')}</div>`;
 }
 function bindTide(v) {
-  v.querySelectorAll('[data-tb]').forEach(r => r.querySelector('.play').onclick = async () => {
-    const C = CAT[r.dataset.k], btn = r.querySelector('.play'), wv = W(hashS(r.dataset.tb) % 60 + 1);
-    if (playing && btn.dataset.on) { stop(); btn.dataset.on = ''; btn.innerHTML = ico('play', C.on); return; }
-    try { const did = await rpc('marea_take', { p_bottle: r.dataset.tb }); await loadShore(); const d = R.shore.find(x => x.id === did); if (!d) throw { message: 'Esta voz ya no está en el mar.' };
-      btn.dataset.on = 1; btn.innerHTML = ico('pause', C.on);
-      play({ url: R.urls.get(d.voice), t: d.voice_secs }, p => r.querySelector('.vw').innerHTML = wave(wv, C.c, p, 6, true, C.h), () => { btn.dataset.on = ''; btn.innerHTML = ico('play', C.on); r.querySelector('.vw').innerHTML = wave(wv, C.c, 1, 6); });
-    } catch (e) { toast(errMsg(e), INK); }
-  });
+  v.querySelectorAll('[data-tb]').forEach((r, i) => { const x = (R.marea.last.voices || []).find(y => String(y.bottle) === r.dataset.tb) || {};
+    const o = { id: 'marea:' + r.dataset.tb, t: +r.dataset.s, w: toW(x.peaks) || W(41 + i), h: 6, title: someone(x.place), tap: async () => {
+      if (o.url || o.path) return toggle(o); voxCue(); voxBusy(o.id);
+      try { const did = await rpc('marea_take', { p_bottle: r.dataset.tb }); await loadShore(); const d = R.shore.find(y => y.id === did); if (!d) throw { message: 'Esta voz ya no está en el mar.' }; o.url = R.urls.get(d.voice); o.path = d.voice; if (r.isConnected && cur === 'hoy') play(o); } catch (e) { toast(errMsg(e), INK); }
+      voxBusy(o.id, false); } };
+    voice(r, o); });
 }
 function renderLlamadaLive(id) {
-  const c = CONV.find(x => x.id === id) || NOC, C = CAT[c.cat] || CAT.azul, v = $('#v-llamada'); v.setAttribute('style', cvars(C));
-  if (!CALL) { setTimeout(() => go('chat', { id }), 0); return; }
-  const lab = () => !CALL ? '' : CALL.state === 'live' ? mmss((Date.now() - CALL.t0) / 1000) : CALL.state === 'connecting' ? 'Conectando…' : 'Llamando…';
-  v.innerHTML = `<span class="k mute">Llamada de voz</span>
-    <div class="orb"><i></i><i></i><i></i><span class="core voice" id="oc">${wave(W(7).slice(0, 12), C.c, 1, 6)}</span></div>
-    <h1 class="h1">${esc(c.name)}</h1>
-    <span class="num" id="ct" style="font-size:36px">${lab()}</span>
-    <p class="mute" style="max-width:28ch;margin:0 auto">Solo sus voces. Su número de teléfono queda en privado.</p>
-    <button class="push hang" id="hang" aria-label="Colgar">${ico('phone', '#fff')}</button>`;
-  const t = setInterval(() => { const ct = $('#ct'); if (!ct || cur !== 'llamada' || !CALL) return clearInterval(t); ct.textContent = lab(); if (CALL.state === 'live') $('#oc').innerHTML = wave(W(7).slice(0, 12), C.c, 1, 6, true); }, 250);
-  $('#hang').onclick = () => { clearInterval(t); callEnd(CALL && CALL.state === 'live' ? 'La llamada terminó.' : ''); };
+  const c = CONV.find(x => x.id === id) || NOC, K = CALL;
+  if (!K) { setTimeout(() => go('chat', { id }), 0); return; }
+  const mic = off => K.stream && K.stream.getAudioTracks().forEach(t => t.enabled = !off); mic(false);
+  callView($('#v-llamada'), CAT[c.cat] || CAT.azul, { who: c.name, lab: () => K.state === 'live' ? mmss((Date.now() - K.t0) / 1000) : K.state === 'connecting' ? 'Conectando…' : 'Llamando…',
+    hang: () => callEnd(CALL && CALL.state === 'live' ? 'La llamada terminó.' : ''), mute: mic,
+    lv: () => { if (K.state !== 'live' || !K.an) return null; const r = {}; for (const k in K.an) r[k] = volume(K.an[k].an, K.an[k].buf); return r; } });
 }
 
 /* ================= NAVEGACIÓN ================= */
 // Lector de pantalla: una región viva fija para lo que pasa sin que se vea un aviso (grabar, abrir una botella).
 function say(m) { const r = $('#say'); if (!r) return; r.textContent = ''; setTimeout(() => { r.textContent = m; }, 60); }
-// Los botones de escuchar cambian a pausa mientras suena: su nombre cambia con el ícono (sirve para todos los reproductores).
-new MutationObserver(ms => { for (const m of ms) { const b = m.target.closest && m.target.closest('button'); if (!b || !b.querySelector('svg')) continue;
-  const on = !!b.querySelector(':scope > svg.i-pause'), lab = b.getAttribute('aria-label') || '';
-  if (on && !b.dataset.lab && /^Escuchar/.test(lab)) { b.dataset.lab = lab; b.setAttribute('aria-label', 'Pausar'); }
-  else if (!on && b.dataset.lab) { b.setAttribute('aria-label', b.dataset.lab); delete b.dataset.lab; } } }).observe(document.getElementById('app'), { childList: true, subtree: true });
 function toast(t, c) { const r = $('#toast-root'); r.innerHTML = `<div class="toast box">${sprite(['oooo', 'oooo', 'oooo', 'oooo'], { o: c || INK })}${esc(t)}</div>`; clearTimeout(r._t); r._t = setTimeout(() => r.innerHTML = '', 2800); }
 const VIEWS = { bienvenida: renderBienvenida, primera: renderPrimera, cuenta: renderCuenta, presenta: renderPresenta, sobre: renderSobre, temas: renderTemas, entrar: renderEntrar, olvide: renderOlvide, normas: renderNormas,
-  playa: () => { renderBeach(); renderLegend(); renderPlayer(true); $('#hoyc').innerHTML = hoyCard() + `<button class="push card dockc" data-go="muelle" style="margin-top:16px"><span class="tile">${ico('dock', INK)}</span><span class="tx"><small class="k" style="color:#1F5A9E">Muelle${newW() ? ' · hay botellas nuevas' : ''}</small><b>Consigue y usa tus botellas</b><small>Tienes ${totalW()} para lanzar o regalar</small></span>${ico('chev', INK)}</button>`; $('#invn').textContent = '×' + S.left; $('#bellw').innerHTML = bellBtn(); }, lanzar: renderLanzar, lanzada: renderLanzada, botellas: renderBotellas, voces: renderVoces, chat: renderChat, llamada: renderLlamada, tu: renderTu, mes: renderMes,
+  playa: () => { S.filt = null; renderBeach(); renderPlayer(true); $('#hoyc').innerHTML = hoyCard() + `<button class="push card dockc" data-go="muelle" style="margin-top:16px"><span class="tile">${ico('dock', INK)}</span><span class="tx"><small class="k" style="color:#1F5A9E">Muelle${newW() ? ' · hay botellas nuevas' : ''}</small><b>Consigue y usa tus botellas</b><small>Tienes ${totalW()} para lanzar o regalar</small></span>${ico('chev', INK)}</button>`; $('#invn').textContent = '×' + S.left; $('#bellw').innerHTML = bellBtn(); }, lanzar: renderLanzar, lanzada: renderLanzada, botellas: renderBotellas, voces: renderVoces, chat: renderChat, llamada: renderLlamada, tu: renderTu, mes: renderMes,
   hoy: renderHoy, respondio: renderRespondio, mar: renderMar, doradas: renderDoradas, plan: renderPlan, reportar: renderReportar,
   muelle: renderMuelle, racha: renderRacha, mapa: renderMapa, dos: renderDos, lecturas: renderLecturas, lectura: renderLectura, lecnueva: renderLecnueva, salidas: renderSalidas, proponer: renderProponer, invitar: renderInvitar,
   avisos: renderAvisos, entrante: renderEntrante, calma: renderCalma, sinred: renderSinred, mic: renderMic, ajustes: renderAjustes, bloqueados: renderBloqueados, borrar: renderBorrar };
 const NAVV = ['playa', 'botellas', 'voces', 'tu'], NONAV = Object.keys(VIEWS).filter(k => !NAVV.includes(k));
 const FULL = ['primera', 'presenta', 'sobre', 'entrar', 'olvide', 'hoy', 'respondio', 'entrante', 'calma', 'sinred', 'mic', 'borrar'];
 Object.keys(VIEWS).forEach(k => { if (!$('#v-' + k)) { const sct = document.createElement('section'); sct.className = 'view' + (FULL.includes(k) ? ' full' : '') + (['respondio', 'entrante'].includes(k) ? ' call' : ''); sct.id = 'v-' + k; $('#app').appendChild(sct); } });
-let cur = '';
+let cur = '', curP;
 function show(name, p) {
   if (LIVE && !R.me) { const pre = ['presenta', 'sobre', 'temas'].includes(name) && uid(), open = ['bienvenida', 'primera', 'cuenta', 'entrar', 'olvide', 'normas', 'mic', 'sinred'].includes(name) || (name === 'lanzar' && p && p.onb); if (!pre && !open) name = uid() ? 'presenta' : 'bienvenida'; }
   if (['playa', 'botellas', 'voces', 'tu'].includes(cur)) S.prev = cur;
-  const was = cur; cur = name;
+  const was = cur; cur = name; curP = p;
+  MIC.leave(); if (CALL && !['llamada', 'entrante'].includes(name)) callEnd(CALL.state === 'live' ? 'La llamada terminó.' : '');
   document.querySelectorAll('.view').forEach(v => v.classList.toggle('on', v.id === 'v-' + name));
   VIEWS[name](p);
   longLabels(name);
@@ -1946,7 +2086,7 @@ function longLabels(name) { document.querySelectorAll(`#v-${name} .btn, #v-${nam
 function go(name, p = {}) {
   document.querySelectorAll(".askb").forEach(x => x.remove()); // una ventana abierta no sigue a otra pantalla
   if (!VIEWS[name]) name = 'playa';
-  stop(); $('#ov').innerHTML = '';
+  MIC.leave(); if (!p.keep) stop(); $('#ov').innerHTML = '';
   const vt = document.startViewTransition && !RM && ((cur === 'voces' && name === 'chat') || (cur === 'chat' && name === 'voces'));
   if (vt) { const id = cur === 'chat' ? (S.chatId || p.id) : p.id, nm = (e, n) => e && (e.style.viewTransitionName = n), card = i => $(`#v-voces [data-c="${i}"]`), qbox = () => $('#v-chat .qbox');
     if (cur === 'voces') nm(card(id), 'pxcard'); else nm(qbox(), 'pxcard');
@@ -1956,7 +2096,7 @@ function go(name, p = {}) {
   if (!cur || name === 'lanzada' || (NAVV.includes(cur) && NAVV.includes(name))) show(name, p); else wipe(() => show(name, p));
 }
 document.addEventListener('click', e => {
-  const gg = e.target.closest('[data-go]'); if (gg) { e.preventDefault(); go(gg.dataset.go, gg.dataset.p ? JSON.parse(gg.dataset.p) : {}); return; }
+  const gg = e.target.closest('[data-go]'); if (gg) { e.preventDefault(); const p = gg.dataset.p ? JSON.parse(gg.dataset.p) : {}; if (p.oir) voxCue(); go(gg.dataset.go, p); return; }
   const b = e.target.closest('[data-b]'); if (b) { select(b.dataset.b); return; }
   if (e.target.closest('#beach')) { go('mar', { v: 'mapa' }); return; }
   const f = e.target.closest('[data-f]'); if (f) { S.filt = f.dataset.f || null; const l = BOT.filter(x => !S.filt || gk(x) === S.filt); const keep = l.some(x => x.id === S.sel); if (l.length && !keep) S.sel = l[0].id; renderBeach(); renderLegend(); renderPlayer(!keep); }
@@ -1964,12 +2104,12 @@ document.addEventListener('click', e => {
 $('#wm').innerHTML = [...'BOTELLA'].map((ch, i) => `<span style="animation-delay:${i * .12}s">${ch}</span>`).join('');
 $('#invb').innerHTML = bottle('viajar'); 
 document.querySelectorAll('[data-ic]').forEach(s => s.innerHTML = ico(s.dataset.ic, 'currentColor', s.dataset.ic === 'mic' ? '#368DDB' : '#fff'));
-$('#lb').innerHTML = bottle('viajar'); $('#lwv').innerHTML = `<svg class="px" viewBox="0 0 24 3"><rect x="0" y="1" width="24" height="2" fill="#63C4F2"/><rect x="3" y="0" width="4" height="1" fill="#fff"/><rect x="14" y="0" width="5" height="1" fill="#fff"/></svg>`;
 addEventListener('hashchange', () => { const h = location.hash.slice(1); if (h !== cur && VIEWS[h]) go(h); });
 const h0 = location.hash.slice(1);
 const booted = LIVE ? liveBoot().catch(e => { console.error(e); show('bienvenida', {}); }) : (show(VIEWS[h0] ? h0 : (store.get('onb', false) ? 'playa' : 'bienvenida'), {}), null);
-const ready = (document.fonts && document.fonts.ready) || Promise.resolve();
-Promise.all([ready, booted, new Promise(r => setTimeout(r, RM ? 0 : 700))]).then(() => { fitHero(); fitShore(); const l = $('#loader'); wipe(() => l.remove()); });
+// Sin espera fija: se entra apenas hay pantalla. A la letra se le dan 400 ms; si tarda más, llega después.
+const ready = Promise.race([new Promise(r => { const l = $('#gf'); l.ok ? r() : l.addEventListener('load', r, { once: true }); }).then(() => document.fonts && document.fonts.ready), new Promise(r => setTimeout(r, 400))]);
+Promise.all([ready, booted]).then(() => { fitHero(); fitShore(); const l = $('#loader'); wipe(() => l.remove()); });
 }
 </script>
 </body>

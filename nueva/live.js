@@ -6,7 +6,7 @@ window.LVsrc = () => {
   const CFG = window.BOTELLA || null;
   if (!(window.supabase && CFG && CFG.url) || /[?&]demo\b/.test(location.search)) return;
   const sb = window.supabase.createClient(CFG.url, CFG.key, { auth: { persistSession: true, autoRefreshToken: true } });
-  const D = { ses: null, me: null, urls: new Map(), urlx: new Map(), msgs: {}, convos: [], home: null, marea: null, busy: false };
+  const D = { ses: null, me: null, urls: new Map(), urlx: new Map(), paths: new Map(), msgs: {}, convos: [], home: null, marea: null, busy: false };
   // Las botellas de la bienvenida son las de ejemplo del servidor: tu primera respuesta le llega a esa persona.
   const WEL = { majo: '5a5ab000-0000-4000-8000-000000000001', leo: '5a5ab000-0000-4000-8000-000000000002', ivan: '5a5ab000-0000-4000-8000-000000000004', belen: '5a5ab000-0000-4000-8000-000000000007', caro: '5a5ab000-0000-4000-8000-000000000010' };
   const uid = () => D.ses && D.ses.user ? D.ses.user.id : null;
@@ -37,14 +37,13 @@ window.LVsrc = () => {
     if (u.length) { const { data } = await sb.storage.from('voice').createSignedUrls(u, 10800); (data || []).forEach(d => { if (d.signedUrl) { D.urls.set(d.path, d.signedUrl); D.urlx.set(d.path, now + 9e6); } }); }
   }
   // Cada voz queda en PK con su duración y su forma, así las pantallas la dibujan igual que las de ejemplo.
-  const voz = (path, secs, peaks, seed) => { const u = D.urls.get(path); if (!u) return 'x' + hashS(seed || path); PK[u] = [secs || 8, pk28(peaks) || fakePeaks(hashS(path) % 9)]; return u; };
+  const voz = (path, secs, peaks, seed) => { const u = D.urls.get(path); if (!u) return 'x' + hashS(seed || path); D.paths.set(u, path); PK[u] = [secs || 8, pk28(peaks) || fakePeaks(hashS(path) % 9)]; return u; };
   async function blobOf(r) { const b = r && r.url ? await AUD.blob(r.url) : null; if (!b || !b.size) throw { message: 'No se grabó nada. Graba otra vez.' }; return b; }
   async function upload(blob) {
     const ext = /mp4|aac|m4a/.test(blob.type) ? 'm4a' : 'webm', path = `${uid()}/${crypto.randomUUID()}.${ext}`;
     const { error } = await sb.storage.from('voice').upload(path, blob, { contentType: blob.type || 'audio/webm', upsert: false }); if (error) throw error;
     D.urls.set(path, URL.createObjectURL(blob)); D.urlx.set(path, Infinity); return path;
   }
-  const peaksNow = () => store.get('mypk', null);
 
   /* ---------- lo que trae el servidor, en la forma de las pantallas ---------- */
   function syncMe() { const m = D.me; if (!m) return; S.name = m.name; S.temas = (m.topics || []).slice(0, 3); S.left = m.bottles; X.far = m.far_left || 0; X.tide = m.tide_left || 0; X.gift = m.gifts_left || 0;
@@ -98,7 +97,7 @@ window.LVsrc = () => {
   /* al entrar a una pantalla se pinta con lo que hay y se vuelve a pintar si el servidor trae algo nuevo */
   const LOADERS = { mar: [loadShore, loadHome, () => loadConvos().then(loadMine)], charlas: [loadConvos], chat: [loadConvos], botellas: [() => loadConvos().then(loadMine)], perfil: [loadMe, () => loadConvos().then(loadMine)], muelle: [loadMe], hoy: [loadHome, loadMarea], lanzar: [loadMe] };
   const sig = () => JSON.stringify([S.shore, Object.values(S.convs).map(c => [c.msgs.length, c.stage, c.unread, c.typing]), S.sent.map(x => [x.reached, x.heard, x.ans]), S.left, X.far, X.tide, X.gift, HOY.q, D.home && D.home.tide, D.marea && D.marea.last && D.marea.last.voices && D.marea.last.voices.length, !!S.intro]);
-  const quiet = () => !!(document.querySelector('#rtm') || document.querySelector('.rec.live') || document.querySelector('.sheet') || (typeof curP !== 'undefined' && curP));
+  const quiet = () => !!(REC || document.querySelector('.scr:not(.leave) #sl, .scr:not(.leave) .dock.busy') || document.querySelector('.sheet') || (typeof curP !== 'undefined' && curP));
   function redraw(names) { if (names.includes(curName) && !quiet()) go(curName, { ...curPar, nohash: true, lv: 1 }); }
   function refresh(name) {
     const L = LOADERS[name]; if (!L || !D.me) return; const before = sig();
@@ -119,9 +118,9 @@ window.LVsrc = () => {
     if (!m || m.sender === uid()) return;
     if (m.body && m.body.startsWith('#call|')) { if (Date.now() - (+m.body.split('|')[1] || 0) < 45000) { await loadConvos().catch(() => {}); if (S.convs[m.convo_id]) callIncoming(m.convo_id); } return; }
     const had = !!S.convs[m.convo_id]; await loadConvos().catch(() => {}); loadMine().catch(() => {});
-    if (curName === 'chat' && curPar.id === m.convo_id) return redraw(['chat']);
+    if (curName === 'chat' && curPar.id === m.convo_id) { redraw(['chat']); return; }
     redraw(['charlas', 'mar']); if (!S.convs[m.convo_id]) return;
-    if (!had) { toast('¡Te respondieron una botella!', B[m.convo_id].c); popSound(); }
+    if (!had) { toast('¡Te respondieron una botella!', B[m.convo_id].c); sfx('resp'); }
     else if (m.voice) toast(`${B[m.convo_id].name || 'Alguien que ama ' + B[m.convo_id].theme} te mandó una nota de voz`, B[m.convo_id].c);
   }
   async function onDelivery() { const before = S.shore.length; await loadShore().catch(() => {}); if (S.shore.length > before) { if (curName === 'mar') redraw(['mar']); else if (!['lanzar', 'llamada', 'grabar'].includes(curName)) toast('Llegó una botella nueva al mar.'); } }
@@ -139,14 +138,18 @@ window.LVsrc = () => {
   async function createProfile() {
     const { error } = await sb.from('profiles').insert({ id: uid(), name: (S.name || store.get('cta', {}).n || 'Sin nombre').slice(0, 25), district: store.get('dist', '') || 'Otro', topics: S.temas, seeks: [], code_used: store.get('code', '') });
     if (error) { if (/código/i.test(error.message)) { store.set('codeok', false); throw { message: 'Tu código de invitación ya no sirve. Pide otro a quien te invitó.' }; } if (!/duplicate/i.test(error.message)) throw error; }
-    // tu primera respuesta viaja a la persona de la bienvenida
-    const p = store.get('pending'); let first = null;
-    if (p && WEL[p.id]) { try { const b = await blobOf(p), path = await upload(b); const r = one(await rpc('welcome_answer', { p_bottle: WEL[p.id], p_voice: path, p_secs: Math.max(1, Math.min(120, Math.round(p.secs))), p_peaks: peaksNow() })); first = r && r.convo; } catch (e) { console.warn(e); } }
-    store.set('pending', null); return first;
+    return sendFirst();
   }
-  async function enter(to, p = {}) { await loadAll(); if (!D.me) return go('temas'); subscribe(); store.set('onb', 1); go(to || 'mar', p); }
+  // Tu primera respuesta viaja a la persona de la bienvenida. Si falla el envío, la grabación se queda y se intenta otra vez cuando haya señal.
+  async function sendFirst() { const r = store.get('pending'); if (!r) return null; if (!WEL[r.id]) { store.set('pending', null); return null; } if (D.first) return null; D.first = 1;
+    try { const path = await upload(await blobOf(r)); const x = one(await rpc('welcome_answer', { p_bottle: WEL[r.id], p_voice: path, p_secs: Math.max(1, Math.min(120, Math.round(r.secs))), p_peaks: r.pk || null })); store.set('pending', null); return x && x.convo; }
+    catch (e) { console.warn(e); store.set('pending', { ...r, falta: (r.falta || 0) + 1 }); toast('Tu respuesta sigue guardada. La enviamos apenas se pueda.', '#FFE7B0'); return null; }
+    finally { D.first = 0; } }
+  const retryFirst = () => { const r = store.get('pending'); if (D.me && r && r.falta && r.falta < 6) sendFirst().then(c => c && loadConvos().then(() => { redraw(['mar', 'charlas']); toast('Tu respuesta ya va en camino.'); })).catch(() => {}); };
+  addEventListener('online', retryFirst);
+  async function enter(to, p = {}) { await loadAll(); if (!D.me) return go('temas'); subscribe(); setTimeout(retryFirst, 8000); store.set('onb', 1); go(to || 'mar', p); }
   async function signOut() { try { await sb.auth.signOut(); } catch (e) {} D.ses = null; D.me = null; if (CH) { try { sb.removeChannel(CH); } catch (e) {} CH = null; }
-    ['onb', 'pending', 'cta', 'route', 'draft', 'lzd', 'intro'].forEach(k => { try { localStorage.removeItem('bn.' + k); } catch (e) {} }); S.shore = []; S.convs = {}; S.sent = []; S.mine = null; S.intro = null; }
+    ['onb', 'pending', 'cta', 'route', 'drafts', 'oidas', 'lzd', 'intro'].forEach(k => { try { localStorage.removeItem('bn.' + k); } catch (e) {} }); S.shore = []; S.convs = {}; S.sent = []; S.mine = null; S.intro = null; }
 
   /* ---------- llamada de voz: de teléfono a teléfono, sin cámara ---------- */
   const RTC = { iceServers: (CFG && CFG.ice) || [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }] };
@@ -154,10 +157,14 @@ window.LVsrc = () => {
   const callSig = p => { try { CALL && CALL.ch && CALL.ch.send({ type: 'broadcast', event: 'sig', payload: p }); } catch (e) {} };
   const callJoin = C => new Promise(res => { C.ch = sb.channel('call-' + C.convo, { config: { broadcast: { self: false } } });
     C.ch.on('broadcast', { event: 'sig' }, ({ payload }) => onSig(C, payload)).subscribe(st => { if (st === 'SUBSCRIBED') res(true); else if (st === 'CHANNEL_ERROR' || st === 'TIMED_OUT') res(false); }); setTimeout(() => res(false), 8000); });
+  // Volumen de cada voz, solo para dibujar su onda: el audio no pasa por aquí ni se modifica.
+  function meter(C, stream) { try { const ac = C.ac = C.ac || new (window.AudioContext || window.webkitAudioContext)(), an = ac.createAnalyser(); ac.resume().catch(() => {}); an.fftSize = 512; ac.createMediaStreamSource(stream).connect(an); const b = new Uint8Array(an.fftSize);
+    return () => { an.getByteTimeDomainData(b); let q = 0; for (const x of b) q += (x - 128) ** 2; return Math.min(1, Math.sqrt(q / b.length) / 128 * 4.5); }; } catch (e) { return null; } }
   function callPC(C) {
     const pc = C.pc = new RTCPeerConnection(RTC); C.stream.getTracks().forEach(t => pc.addTrack(t, C.stream));
+    C.lm = meter(C, C.stream);
     pc.onicecandidate = e => { if (e.candidate) callSig({ k: 'ice', c: e.candidate }); };
-    pc.ontrack = e => { const a = C.audio = C.audio || new Audio(); a.autoplay = true; a.setAttribute('playsinline', ''); a.srcObject = e.streams[0]; a.play().catch(() => {}); };
+    pc.ontrack = e => { const a = C.audio = C.audio || new Audio(); a.autoplay = true; a.setAttribute('playsinline', ''); a.srcObject = e.streams[0]; a.play().catch(() => {}); C.lt = meter(C, e.streams[0]); };
     pc.onconnectionstatechange = () => { if (CALL !== C) return; const st = pc.connectionState;
       if (st === 'connected' && C.state !== 'live') { C.state = 'live'; C.t0 = Date.now(); clearTimeout(C.to); navigator.vibrate && navigator.vibrate(20); if (curName === 'llamada') go('llamada', { id: C.convo, nohash: true }); }
       else if (st === 'failed') callEnd('No conectó. Con datos a veces pasa: prueba con wifi o déjale una nota de voz.'); };
@@ -174,7 +181,7 @@ window.LVsrc = () => {
     } catch (e) { console.error(e); callEnd('No se pudo conectar la llamada.'); }
   }
   function callEnd(msg, remote) {
-    const C = CALL; if (!C) return; if (!remote) callSig({ k: 'bye' }); CALL = null; clearTimeout(C.to);
+    const C = CALL; if (!C) return; if (!remote) callSig({ k: 'bye' }); CALL = null; clearTimeout(C.to); if (C.ac) C.ac.close().catch(() => {});
     try { C.stream && C.stream.getTracks().forEach(t => t.stop()); } catch (e) {} try { C.pc && C.pc.close(); } catch (e) {} try { if (C.audio) { C.audio.pause(); C.audio.srcObject = null; } } catch (e) {}
     const ch = C.ch; if (ch) setTimeout(() => sb.removeChannel(ch), remote ? 0 : 400);
     if (curName === 'llamada') go('chat', { id: C.convo });
@@ -199,8 +206,8 @@ window.LVsrc = () => {
   /* ---------- pantallas que en vivo cambian por completo ---------- */
   function install() {
     // Conversación con datos reales: las mismas piezas que la de ejemplo, con acciones del servidor.
-    R.chat = ({ id }) => { const b = B[id], c = S.convs[id];
-      if (!b || !c) { setTimeout(() => loadConvos().then(() => S.convs[id] ? go('chat', { id, nohash: true }) : go('charlas')).catch(() => go('charlas')), 0); return { html: `${back('charlas')}<p class="sub mt3">Buscando la conversación…</p>` }; }
+    R.chat = p => { const { id, play } = p; delete p.play; const b = B[id], c = S.convs[id];
+      if (!b || !c) { setTimeout(() => loadConvos().then(() => S.convs[id] ? go('chat', { id, play, nohash: true }) : go('charlas')).catch(() => go('charlas')), 0); return { html: `${back('charlas')}<p class="sub mt3">Buscando la conversación…</p>` }; }
       const raw = c.raw; c.unread = false; const sn = (store.get('lvseen', {}) || {}); sn[id] = raw.last_at; store.set('lvseen', sn);
       const who = () => b.name || `Alguien que ama ${b.theme}`;
       return { cls: 'chat', html: `
@@ -211,7 +218,7 @@ window.LVsrc = () => {
       bind(el) {
         const th = $('#th', el), st = $('#st', el), next = $('#next', el); th.addEventListener('click', e => { const g = e.target.closest('[data-go]'); if (g) go(g.dataset.go); const ok = e.target.closest('#pok'); if (ok) acceptPlan(); });
         el.style.setProperty('--c', b.c);
-        const msgHTML = m => m.f === 'sys' ? `<p class="sys">${m.t}</p>` : m.f === 'intro' ? `<div class="plan introm"><small>La presentación de ${esc(b.name || '')}</small>${player(m.v, { secs: m.s })}</div>` : m.f === 'plan' ? `<div class="plan"><small>${m.ok ? 'Plan confirmado' : m.mine ? 'Propusiste · esperando que confirme' : 'Te propone un plan'}</small><b>${esc(m.t)}</b>${!m.ok && !m.mine ? '<button class="chip sm mt1" id="pok">Me parece bien</button>' : ''}</div>` : `<div class="msg ${m.f}">${player(m.v, { mine: m.f === 'me', secs: m.s })}</div>`;
+        const msgHTML = m => m.f === 'sys' ? `<p class="sys">${m.t}</p>` : m.f === 'intro' ? `<div class="plan introm"><small>La presentación de ${esc(b.name || '')}</small>${player(m.v, { secs: m.s, who: who() })}</div>` : m.f === 'plan' ? `<div class="plan"><small>${m.ok ? 'Plan confirmado' : m.mine ? 'Propusiste · esperando que confirme' : 'Te propone un plan'}</small><b>${esc(m.t)}</b>${!m.ok && !m.mine ? '<button class="chip sm mt1" id="pok">Me parece bien</button>' : ''}</div>` : `<div class="msg ${m.f}">${player(m.v, { mine: m.f === 'me', secs: m.s, who: m.f === 'me' ? '' : who() })}</div>`; let vd;
         const draw = () => {
           th.innerHTML = c.msgs.map(msgHTML).join('') + (c.typing ? '<div class="typing"><i></i><i></i><i></i></div>' : '');
           const k = { them: raw.other_voices, me: raw.my_voices }, need = Math.max(0, 2 - k.them) + Math.max(0, 2 - k.me);
@@ -220,10 +227,10 @@ window.LVsrc = () => {
             : c.stage === 1 ? (raw.my_key ? ['Le avisamos que quieres llamar. Se abre cuando los dos quieran.', null] : [`${I.phone}${raw.other_key ? 'Quiere llamarte. Yo también quiero' : 'Pedir una llamada'}`, askCall])
             : c.stage === 2 ? [`${I.phone}Llamar ahora`, () => callOut(id)] : [`${I.check}Plan listo`, null];
           const N2 = c.stage === 2 && !c.msgs.some(m => m.f === 'plan' && !m.ok) ? `<button class="next" id="pl2">${I.plan}Proponer un plan</button>` : '';
-          next.innerHTML = N[0]; next.disabled = !N[1]; next.onclick = N[1]; next.hidden = false;
+          next.innerHTML = N[0]; next.disabled = !N[1]; next.onclick = N[1]; next.hidden = !N[1]; st.hidden = !!raw.closed;
           st.innerHTML = stepRing(c.stage, N[1] ? ['Ya pueden compartir sus nombres, si los dos quieren.', 'Ya saben sus nombres. ¿Se escuchan en vivo?', 'Ya pueden llamarse. ¿Se ven en un lugar público?'][c.stage] || 'Tienen un plan. Disfrútenlo.' : c.stage === 3 ? 'Tienen un plan. Disfrútenlo.' : N[0]) + N2;
           const p2 = $('#pl2', el); p2 && (p2.onclick = askPlan);
-          requestAnimationFrame(() => el.scrollTop = el.scrollHeight);
+          vd && vd.wide(); requestAnimationFrame(() => el.scrollTop = el.scrollHeight);
         };
         const again = async () => { await loadConvos().catch(() => {}); if (curName === 'chat' && curPar.id === id) go('chat', { id, nohash: true }); };
         function askName() { sheet(`<h2 class="title">¿Compartir tu nombre?</h2><p class="sub">Solo se muestra si los dos aceptan. Al mismo tiempo se abre la presentación de cada uno.</p><div class="row-btns"><button class="btn btn-a" id="y">Compartir</button><button class="btn btn-q" data-close>Todavía no</button></div>`, (s, close) => $('#y', s).onclick = async () => { const u = busy($('#y', s), 'Avisando…'); try { await rpc('set_reveal', { p_convo: id, p_on: true }); track('nombres_compartidos', { id }); close(); again(); } catch (e) { u(); fail(e); } }); }
@@ -238,21 +245,12 @@ window.LVsrc = () => {
         const report = () => sheet(`<h2 class="title">¿Qué pasó?</h2><p class="sub">Lo revisa una persona del equipo. ${esc(who())} no sabe que lo reportaste.</p><div class="row-btns mt2" id="rsn">${RSN.map(r => `<button class="idea">${r}</button>`).join('')}</div>`, (sh, close) => $$('#rsn .idea', sh).forEach(x => x.onclick = () => { track('reporte_creado', { id, motivo: x.textContent }); close(); setTimeout(() => block(x.textContent), 220); }));
         const gift = async () => { if (!X.gift) return toast('No te quedan botellas de regalo. ' + GANA.gift); try { X.gift = await rpc('send_gift', { p_convo: id }); track('botella_regalada', { id }); again(); toast('Le regalaste una botella.', b.c); } catch (e) { fail(e); } };
         $('#menu', el).onclick = () => sheet(`<h2 class="title">${esc(who())}</h2><p class="sub">Nadie se entera de lo que elijas aquí, salvo el regalo.</p><div class="row-btns">${raw.closed ? '' : `<button class="btn btn-2" id="gf">${I.gift}Regalarle una botella</button>`}<button class="btn btn-2" id="rp">Reportar</button><button class="btn btn-2" id="bl">Bloquear</button><button class="btn btn-q" data-close>Cancelar</button></div>`, (s, close) => { const g = $('#gf', s); g && (g.onclick = () => { close(); gift(); }); $('#rp', s).onclick = () => { close(); setTimeout(report, 220); }; $('#bl', s).onclick = () => { close(); setTimeout(() => block(), 220); }; });
-        const rb = $('#rec', el); if (!rb) return draw();
-        let rec = null; const dock = $('.dock', el), live = document.createElement('div'); live.className = 'dlive'; live.hidden = true; dock.prepend(live);
-        const reset = () => { live.hidden = true; live.innerHTML = ''; rb.hidden = false; rb.classList.remove('live'); rb.innerHTML = I.mic; draw(); };
-        const sendMine = async r => { try { const bl = await blobOf(r), path = await upload(bl);
-            const { error } = await sb.from('messages').insert({ convo_id: id, sender: uid(), voice: path, voice_secs: Math.max(1, Math.min(120, Math.round(r.secs))), voice_peaks: peaksNow() }); if (error) throw error;
-            markDay(); c.msgs.push({ f: 'me', v: voz(path, Math.round(r.secs), peaksNow()), s: Math.round(r.secs) }); raw.my_voices++; draw(); loadConvos().catch(() => {}); }
-          catch (e) { fail(e, 'No se pudo enviar. Graba otra vez.'); } };
-        rb.onclick = async () => {
-          if (!rec) { live.hidden = false; next.hidden = true; live.innerHTML = `<span class="rdot"></span><b id="ct">0:00</b><span class="cap">Toca para terminar</span>`; rec = recorder(t => { const ct = $('#ct', el); ct && (ct.textContent = fmt(t)); }); rb.classList.add('live'); rb.innerHTML = '<span class="sq"></span>'; rb.setAttribute('aria-label', 'Terminar de grabar'); say('Grabando. Toca de nuevo para terminar.'); await rec.start(); return; }
-          const r = await rec.stop(); rec = null; rb.hidden = true; rb.setAttribute('aria-label', 'Grabar nota de voz');
-          live.innerHTML = `<button class="ib" id="dis" aria-label="Borrar nota">${I.x}</button><div class="slide sm" id="csl"></div>`;
-          $('#dis', el).onclick = () => { reset(); rb.focus(); say('Nota borrada.'); }; slider($('#csl', el), 'Desliza para enviar', () => { reset(); sendMine(r); });
-          $('#csl .knob', el).focus({ preventScroll: true }); say(`Nota lista, ${fmt(r.secs)}. Desliza para enviarla.`);
-        };
-        draw();
+        draw(); if (play) playP($$('.msg.them .player', th).pop()); if (!$('#rec', el)) return;
+        const sendMine = async r => { try { const path = await upload(await blobOf(r));
+            const { error } = await sb.from('messages').insert({ convo_id: id, sender: uid(), voice: path, voice_secs: Math.max(1, Math.min(120, r.secs)), voice_peaks: r.pk || null }); if (error) throw error;
+            c.msgs.push({ f: 'me', v: voz(path, r.secs, r.pk), s: r.secs }); raw.my_voices++; draw(); loadConvos().catch(() => {}); return true; }
+          catch (e) { fail(e, 'No se pudo enviar. Tu nota sigue aquí: intenta otra vez.'); return false; } };
+        vd = voiceDock(el, id, sendMine, () => { const l = c.msgs.filter(m => m.v).pop(); return l && l.f === 'me'; });
       } }; };
 
     // Llamada real: sonando, contestar, conectando y en vivo.
@@ -261,14 +259,14 @@ window.LVsrc = () => {
       const lab = () => !CALL ? '' : CALL.state === 'live' ? fmt((Date.now() - CALL.t0) / 1000) : CALL.state === 'incoming' ? 'Te está llamando' : CALL.state === 'connecting' ? 'Conectando…' : 'Llamando…';
       return { cls: 'call clear', html: `
       <p class="cap">Llamada de voz</p><h1 class="title">${esc(b.name || 'Alguien que ama ' + b.theme)}</h1><p class="sub" id="ct">${lab()}</p>
-      <div class="voiceorb" style="--c:${b.c}"></div>
+      ${callWaves(b.name || 'Su voz', b.c)}
       ${C.state === 'incoming' ? `<div class="row-btns" style="width:100%"><button class="btn btn-a" id="ok">${I.phone}Contestar</button><button class="btn btn-q" id="no">Ahora no</button></div>`
         : `<div class="cctl"><button class="cbt" id="mute" aria-pressed="false"><span>${I.micoff}</span>Silenciar</button><button class="hang" id="h" aria-label="Colgar">${I.phone}</button><span style="width:72px"></span></div>`}
       <p class="cap csafe">${I.lock}Solo voz. Tu número no se comparte.</p>`,
-      bind(el) { const t = setInterval(() => { const ct = $('#ct', el); if (!ct || !document.body.contains(el) || !CALL) return clearInterval(t); ct.textContent = lab(); el.classList.toggle('live', CALL.state === 'live'); }, 250);
+      bind(el) { runWaves(el, () => CALL && CALL.lt ? CALL.lt() : 0, () => CALL && CALL.lm && CALL.state === 'live' ? CALL.lm() : 0); const t = setInterval(() => { const ct = $('#ct', el); if (!ct || !document.body.contains(el) || !CALL) return clearInterval(t); ct.textContent = lab(); el.classList.toggle('live', CALL.state === 'live'); }, 250);
         const ok = $('#ok', el); ok && (ok.onclick = callAccept); const no = $('#no', el); no && (no.onclick = () => callEnd('', false));
         const h = $('#h', el); h && (h.onclick = () => { clearInterval(t); callEnd(CALL && CALL.state === 'live' ? 'La llamada terminó.' : ''); });
-        const m = $('#mute', el); m && (m.onclick = () => { const on = m.getAttribute('aria-pressed') !== 'true'; m.setAttribute('aria-pressed', on); el.classList.toggle('muted', on); CALL && CALL.stream && CALL.stream.getAudioTracks().forEach(tr => tr.enabled = !on); toast(on ? 'Silenciado. No te escucha.' : 'Te escucha otra vez.'); }); } }; };
+        const m = $('#mute', el); m && (m.onclick = () => { const on = m.getAttribute('aria-pressed') !== 'true'; muteUI(el, on); CALL && CALL.stream && CALL.stream.getAudioTracks().forEach(tr => tr.enabled = !on); }); if (m && C.stream && C.stream.getAudioTracks().some(x => !x.enabled)) muteUI(el, true); } }; };
 
     // Pregunta de hoy: la del servidor; al responder se escuchan las voces de la marea.
     R.hoy = () => { const t = D.home && D.home.tide, done = !!(t && t.answered), M = D.marea, last = M && M.last, list = last && last.unlocked ? (last.voices || []).filter(x => !x.mine).slice(0, 8) : [];
@@ -283,7 +281,8 @@ window.LVsrc = () => {
       <div class="grow"></div><div class="rec-wrap" id="rw"></div><div class="grow"></div><div id="after"></div>`}`,
       bind(el) {
         $$('[data-tb]', el).forEach(bt => bt.onclick = async () => { const u = busy(bt, 'Abriendo…'); try { const did = await rpc('marea_take', { p_bottle: bt.dataset.tb }); await loadShore(); if (!B[did]) throw { message: 'Esta voz ya no está en el mar.' }; go('abrir', { id: did }); } catch (e) { u(); fail(e); } });
-        if (!done) recUI(el, 'Desliza para enviar', async r => { try { const path = await upload(await blobOf(r)); await rpc('tide_answer', { p_voice: path, p_secs: Math.max(1, Math.min(60, Math.round(r.secs))), p_peaks: peaksNow() }); await Promise.all([loadHome(), loadMarea()]); go('hoy', { nohash: true }); toast('Respuesta enviada'); } catch (e) { fail(e, 'No se pudo enviar. Graba otra vez.'); go('hoy', { nohash: true }); } });
+        if (!done) recUI(el, 'Desliza para enviar', async r => { try { const path = await upload(await blobOf(r)); await rpc('tide_answer', { p_voice: path, p_secs: Math.max(1, Math.min(60, r.secs)), p_peaks: r.pk || null }); } catch (e) { fail(e, 'No se pudo enviar. Tu grabación sigue aquí: intenta otra vez.'); return false; }
+          await Promise.all([loadHome(), loadMarea()]); if (curName === 'hoy') go('hoy', { nohash: true }); toast('Respuesta enviada'); return true; });
       } }; };
     HOY.done = () => !!(D.home && D.home.tide && D.home.tide.answered);
 
@@ -312,7 +311,7 @@ window.LVsrc = () => {
       if (D.ses) {
         go('cargando', { nohash: true });   // el esqueleto del mar aparece al instante mientras llegan tus datos
         try { await loadAll(); } catch (e) { go('bienvenida'); toast('Sin señal. Revisa tu internet e intenta de nuevo.', '#FF7B7E'); return; }
-        if (D.me) { subscribe(); store.set('onb', 1); const ok = R[h] && !['bienvenida', 'cuenta', 'entrar', 'temas', 'abrir', 'grabar', 'respondio', 'lanzada', 'llamada'].includes(h); return go(ok ? h : 'mar', ok ? par : {}); }
+        if (D.me) { subscribe(); setTimeout(retryFirst, 1500); store.set('onb', 1); const ok = R[h] && !['bienvenida', 'cuenta', 'entrar', 'temas', 'abrir', 'grabar', 'respondio', 'lanzada', 'llamada'].includes(h); return go(ok ? h : 'mar', ok ? par : {}); }
         return go('temas');   // la cuenta se creó pero falta elegir los temas
       }
       store.set('onb', 0);
@@ -323,15 +322,15 @@ window.LVsrc = () => {
     // abrir y devolver una botella del mar
     open(id) { if (B[id] && B[id].live) rpc('open_delivery', { p_id: id }).catch(() => {}); },
     async pass(id) { try { await rpc('return_delivery', { p_id: id }); S.shore = S.shore.filter(x => x !== id); go('mar'); toast('Volvió al mar. Le llegará a otra persona.'); } catch (e) { fail(e); } },
-    async answer(id, r) { if (D.busy) return; D.busy = true;
-      try { const path = await upload(await blobOf(r)); const row = one(await rpc('answer_delivery', { p_id: id, p_voice: path, p_secs: Math.max(1, Math.min(120, Math.round(r.secs))), p_peaks: peaksNow() }));
+    async answer(id, r) { if (D.busy) return false; D.busy = true;
+      try { const path = await upload(await blobOf(r)); const row = one(await rpc('answer_delivery', { p_id: id, p_voice: path, p_secs: Math.max(1, Math.min(120, Math.round(r.secs))), p_peaks: r.pk || null }));
         if (row) S.left = row.left_bottles; S.shore = S.shore.filter(x => x !== id); await loadConvos().catch(() => {});
-        if (row && row.convo && S.convs[row.convo]) { S.convs[row.convo].cel = true; go('chat', { id: row.convo }); } else go('charlas');
-        toast(row && row.rewarded ? 'Tu respuesta va en camino. Ganaste una botella más.' : 'Tu respuesta va en camino.'); }
-      catch (e) { fail(e, 'No se pudo enviar. Tu grabación sigue aquí: intenta otra vez.'); go('grabar', { id, nohash: true }); }
-      D.busy = false; },
-    async intro(r) { try { const path = await upload(await blobOf(r)); const { error } = await sb.from('profiles').update({ intro_voice: path, intro_secs: Math.max(1, Math.min(60, Math.round(r.secs))), intro_peaks: peaksNow() }).eq('id', uid()); if (error) throw error;
-        await loadMe(); go('perfil'); toast('Presentación guardada'); } catch (e) { fail(e, 'No se pudo guardar. Graba otra vez.'); go('presentacion', { nohash: true }); } },
+        if (row && row.convo && S.convs[row.convo]) { S.convs[row.convo].cel = true; if (curName === 'grabar') go('chat', { id: row.convo }); } else if (curName === 'grabar') go('charlas');
+        toast(row && row.rewarded ? 'Tu respuesta va en camino. Ganaste una botella más.' : 'Tu respuesta va en camino.'); return true; }
+      catch (e) { fail(e, 'No se pudo enviar. Tu grabación sigue aquí: intenta otra vez.'); return false; }
+      finally { D.busy = false; } },
+    async intro(r) { try { const path = await upload(await blobOf(r)); const { error } = await sb.from('profiles').update({ intro_voice: path, intro_secs: Math.max(1, Math.min(60, Math.round(r.secs))), intro_peaks: r.pk || null }).eq('id', uid()); if (error) throw error;
+        await loadMe(); if (curName === 'presentacion') go('perfil'); toast('Presentación guardada'); return true; } catch (e) { fail(e, 'No se pudo guardar. Tu grabación sigue aquí: intenta otra vez.'); return false; } },
     // crear la cuenta: código (si falta), nombre, correo, contraseña y temas
     async code(v, ok, btn) { const u = busy(btn, 'Revisando…'); const c = v.trim().toUpperCase(); try { if (!(await rpc('check_code', { p_code: c }))) { u(); return toast('Ese código no sirve. Revisa las letras o pide otro a quien te invitó.', '#FF7B7E'); } store.set('code', c); store.set('codeok', true); ok(); } catch (e) { u(); fail(e); } },
     async signup(v, pass, btn) { const u = busy(btn, 'Creando tu cuenta…'); try { await signUp(v.e, pass); S.name = v.n; save(); track('cuenta_creada', { con_respuesta: !!store.get('pending'), invitado: !!store.get('vialink', false) }); go('temas'); } catch (e) { u(); fail(e, 'No pudimos crear tu cuenta. Intenta en unos minutos.'); } },
@@ -340,7 +339,7 @@ window.LVsrc = () => {
         if (edit) { const { error } = await sb.from('profiles').update({ topics: S.temas }).eq('id', uid()); if (error) throw error; await loadMe(); go('perfil'); toast('Temas guardados'); return; }
         if (!uid()) return go('cuenta');
         const first = await createProfile(); track('temas_elegidos', { n: S.temas.length, temas: S.temas });
-        await enter(first ? 'chat' : 'mar', first ? { id: first } : {}); toast(first ? 'Tu voz va en camino. Te avisamos cuando te responda.' : 'Ya estás en el mar. Abre la primera botella.');
+        await enter(first ? 'chat' : 'mar', first ? { id: first } : {}); toast(first ? 'Tu voz va en camino. Te avisamos cuando te responda.' : store.get('pending') ? 'Tu respuesta sigue guardada. La enviamos apenas se pueda.' : 'Ya estás en el mar. Abre la primera botella.');
       } catch (e) { u(); fail(e); } },
     async login(email, pass, btn) { const u = busy(btn, 'Entrando…'); const { data, error } = await sb.auth.signInWithPassword({ email, password: pass }); if (error) { u(); return fail(error); } D.ses = data.session; try { await enter(); } catch (e) { u(); fail(e); } },
     async reset(email, btn) { const u = busy(btn, 'Enviando…'); const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname }); u(); if (error) return fail(error); go('entrar', { i: 1 }); toast('Listo. Revisa tu correo: ahí está el enlace.'); },
@@ -348,16 +347,19 @@ window.LVsrc = () => {
     async out() { await signOut(); go('bienvenida'); },
     async del(btn) { const u = busy(btn, 'Borrando…'); try { await rpc('delete_me'); await signOut(); AUD.wipe(); go('bienvenida'); toast('Tu cuenta se borró.'); } catch (e) { u(); fail(e); } },
     // lanzar una botella
-    async launch({ kind, tema, idea, kindSp, r }) { if (D.busy) return; D.busy = true;
+    async launch({ kind, tema, idea, kindSp, r }) { if (D.busy) return false; D.busy = true;
       try { const path = await upload(await blobOf(r));
-        const row = one(await rpc('launch_bottle', { p_kind: kind, p_body: idea || null, p_voice: path, p_secs: Math.max(1, Math.min(60, Math.round(r.secs))), p_peaks: peaksNow(), p_type: kindSp === 'far' ? 'far' : 'free', p_topic: tema, p_district: null, p_featured: kindSp === 'tide' }));
+        const row = one(await rpc('launch_bottle', { p_kind: kind, p_body: idea || null, p_voice: path, p_secs: Math.max(1, Math.min(60, Math.round(r.secs))), p_peaks: r.pk || null, p_type: kindSp === 'far' ? 'far' : 'free', p_topic: tema, p_district: null, p_featured: kindSp === 'tide' }));
         const tm = (store.get('lvtema', {}) || {}); tm[row.bottle] = tema; store.set('lvtema', tm);
         S.left = row.left_bottles; X.far = row.left_far; X.tide = row.left_tide;
-        S.mine = { id: row.bottle, kind, tema, idea, heard: 0, reached: row.shores, far: kindSp === 'far', gold: kindSp === 'tide', url: voz(path, Math.round(r.secs), peaksNow()), ans: 0, when: 'Ahora', at: new Date().toISOString(), ansL: [] };
-        S.sent.unshift(S.mine); track('botella_lanzada', { tipo: kindSp === 'tide' ? 'dorada' : kindSp === 'far' ? 'lejos' : 'normal', tema }); go('lanzada'); }
-      catch (e) { window.__keepRec = r; await loadMe().catch(() => {}); go('lanzar', { nohash: true }); fail(e, 'No se pudo lanzar. Tu grabación sigue aquí: intenta otra vez.'); }
-      D.busy = false; },
+        S.mine = { id: row.bottle, kind, tema, idea, heard: 0, reached: row.shores, far: kindSp === 'far', gold: kindSp === 'tide', url: voz(path, Math.round(r.secs), r.pk), ans: 0, when: 'Ahora', at: new Date().toISOString(), ansL: [] };
+        S.sent.unshift(S.mine); track('botella_lanzada', { tipo: kindSp === 'tide' ? 'dorada' : kindSp === 'far' ? 'lejos' : 'normal', tema }); if (curName === 'lanzar') go('lanzada'); return true; }
+      catch (e) { loadMe().catch(() => {}); fail(e, 'No se pudo lanzar. Tu grabación sigue aquí: intenta otra vez.'); return false; }
+      finally { D.busy = false; } },
     invite: () => `${location.origin}${location.pathname}?c=${encodeURIComponent(store.get('code', '') || 'BOTELLA-01')}`,
+    // Cada voz se recuerda por su archivo (el enlace firmado cambia cada tres horas), y si un enlace venció se pide otro.
+    vkey: v => D.paths.get(v) || v,
+    async fresh(v) { const q = D.paths.get(v); if (!q || q.startsWith('seed/')) return null; D.urls.delete(q); await signed([q]); const u = D.urls.get(q); if (u) D.paths.set(u, q); return u; },
     streak: () => (D.me && D.me.streak) || 0,
     // Muelle: conseguir (beta_get), saldo y movimientos (my_moves) del servidor.
     async claim(item, btn) { const u = busy(btn, 'Consiguiendo…'); try { D.me = one(await rpc('beta_get', { p_item: item })); syncMe(); u(); return true; } catch (e) { u(); fail(e); return false; } },
