@@ -1344,3 +1344,28 @@ h1[tabindex="-1"]:focus,h2[tabindex="-1"]:focus,.who-is:focus{outline:none}
 .duoi svg{width:18px;height:18px;stroke:var(--fg-2);fill:none;stroke-width:1.8}
 .dockc.new{position:relative}
 .dockc.new::after{content:"";position:absolute;top:6px;right:6px;width:8px;height:8px;border-radius:50%;background:#FFC24B;box-shadow:0 0 0 2px rgb(var(--abyss) / .56)}
+
+/* ---------- Perfil: el que eligió Cesar (tarjeta del mes, Muelle grande, Tu voz y Con tus amigos a la vista) ---------- */
+.duo2{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
+.vcard{display:grid;gap:4px;padding:16px;border-radius:var(--r-m);background:var(--s1);text-align:left;transition:transform var(--d-tap) var(--in)}
+.vcard:active{transform:scale(.97)}
+.vcard b{font-weight:500;margin-top:8px}
+.vcard small{font-size:var(--fs-s);color:var(--fg-3);line-height:1.3}
+.cst i{position:absolute;left:var(--x);top:var(--y);width:var(--s);height:var(--s);margin:calc(var(--s)/-2);border-radius:50%;background:var(--c)}
+.cst em{position:absolute;left:50%;top:50%;width:10px;height:10px;margin:-5px;border-radius:50%;background:var(--fg)}
+.cst::before{content:"";position:absolute;left:50%;top:50%;width:66px;height:66px;margin:-33px;border-radius:50%;border:1px dashed var(--line-2)}
+.fl{display:grid;gap:8px;margin-top:12px}
+.dockhero{position:relative;display:grid;grid-template-columns:1fr auto;gap:16px 12px;width:100%;padding:20px;border-radius:var(--r-m);text-align:left;overflow:hidden;background:radial-gradient(120% 90% at 100% 0%,rgb(var(--gold) / .24),transparent 60%),linear-gradient(160deg,#2A2416,#141A20 70%);box-shadow:inset 0 0 0 1px rgb(var(--gold) / .24)}
+.dockhero:active{transform:scale(.985)}
+.dhart{grid-column:2;grid-row:1;display:flex;align-items:flex-end;gap:2px;height:80px;margin:-8px -4px 0 0}
+.dhart>span{display:block;width:28px;height:68px}
+.dhart .b2{width:34px;height:80px}
+.dhart .b3{height:58px}
+.dhart svg{width:100%;height:100%}
+.dhtx{display:contents}
+.dhk{grid-column:1;grid-row:1;align-self:start;display:inline-flex;align-items:center;gap:8px;font-size:var(--fs-s);color:#FFD27A;white-space:nowrap}
+.dhk svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8}
+.dhtx b{grid-column:1/-1;margin-top:-28px;font-size:var(--fs-2xl);line-height:1.1;letter-spacing:-.03em;font-weight:500;color:var(--fg);text-wrap:balance;max-width:15ch}
+.dhtx small{grid-column:1/-1;margin-top:-8px;font-size:var(--fs-s);line-height:1.45;color:rgb(var(--cream) / .72);max-width:32ch}
+.dhcta{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;height:48px;padding:0 16px;border-radius:var(--r-f);background:var(--warm);color:var(--ink);font-weight:500;font-size:var(--fs-m)}
+.dhcta svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2}

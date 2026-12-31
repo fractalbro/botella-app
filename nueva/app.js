@@ -1118,10 +1118,7 @@ R.bitacora = () => { const n = window.LV ? Math.max(streak(), LV.streak()) : str
   <div class="todayc mt3 ${done ? 'ok' : ''}">${done ? `${I.check}<span><b>Hoy ya grabaste.</b><small>Vuelve mañana y llegas a ${n + 1}.</small></span>` : `${I.mic}<span><b>Hoy todavía no grabas.</b><small>Graba algo hoy y sumas un día más.</small></span><button class="chip sm" data-go="lanzar">Grabar</button>`}</div>
   ${nx ? `<div class="next mt2"><span class="cap">Con ${nx[0]} días seguidos te regalamos</span><b>${nx[1]}</b><span class="bar"><i style="width:${Math.max(8, (n - prev) / (nx[0] - prev) * 100)}%"></i></span><span class="cap">${nx[0] - n === 1 ? 'Falta 1 día' : `Faltan ${nx[0] - n} días`}</span></div>` : ''}
   <p class="eyebrow">Regalos por días seguidos</p>
-  <div class="gifts">${UNLOCK.map(([d, t, c]) => `<div class="gft${d <= n ? ' got' : ''}"><span class="art">${bottleSVG(c)}</span><b>${t}</b><small>${d <= n ? 'Ya es tuyo' : `A los ${d} días`}</small></div>`).join('')}</div>
-  <p class="eyebrow">El vidrio de tus botellas</p>
-  <div class="tiles">${GLASS.map(([g, c]) => `<button class="tile glass" data-g="${g}" aria-pressed="${X.glass === g}"><span class="art">${bottleSVG(c)}</span><span>${g}</span></button>`).join('')}</div>`,
-  bind(el) { $$('[data-g]', el).forEach(b => b.onclick = () => { X.glass = b.dataset.g; saveX(); $$('[data-g]', el).forEach(x => x.setAttribute('aria-pressed', x === b)); toast(`Tus botellas viajan en vidrio ${X.glass.toLowerCase()}.`); }); } }; };
+  <div class="gifts">${UNLOCK.map(([d, t, c]) => `<div class="gft${d <= n ? ' got' : ''}"><span class="art">${bottleSVG(c)}</span><b>${t}</b><small>${d <= n ? 'Ya es tuyo' : `A los ${d} días`}</small></div>`).join('')}</div>` }; };
 
 // Botellas doradas: ya no tienen pantalla aparte. Salen primero en el Mar; la ruta vieja lleva allí.
 R.marea = () => R.mar();
